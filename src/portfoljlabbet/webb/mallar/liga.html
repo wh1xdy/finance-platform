@@ -1,0 +1,80 @@
+{% extends "bas.html" %}
+{% block titel %}{{ liga.namn }} – Portföljlabbet{% endblock %}
+{% block innehall %}
+<h1>{{ liga.namn }}</h1>
+{% set aktiv = 'portfolj' %}{% include "_flikar.html" %}
+
+<section class="kort">
+  <div class="nyckeltal">
+    <div><span class="etikett">Portföljvärde</span><span class="varde">{{ varde|kr }}</span></div>
+    <div><span class="etikett">Avkastning</span><span class="varde {{ 'upp' if avkastning >= 0 else 'ned' }}">{{ avkastning|procent(2, true) }}</span></div>
+    <div><span class="etikett">Kassa</span><span class="varde">{{ kassa|kr }}</span></div>
+  </div>
+  {% if kursdag %}<p class="dampad">Värderat till stängningskurserna {{ kursdag }}.</p>{% endif %}
+</section>
+
+{% if not slut %}
+<section class="kort">
+  <h2>Lägg order</h2>
+  {% if nasta %}
+  <p class="dampad">Nästa fyllning: <strong>{{ nasta.datum }}</strong> till stängningskurs. Lägg eller makulera order senast <strong>{{ ordertid }}</strong>.</p>
+  <form method="post" action="/liga/{{ liga.id }}/order" class="formular order">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <label>Aktie
+      <input name="ticker" list="tickers" value="{{ forval.ticker if forval else '' }}" placeholder="t.ex. VOLV B" autocapitalize="characters" autocomplete="off" required>
+    </label>
+    <datalist id="tickers">{% for t, a in tickers %}<option value="{{ t }}">{{ a.namn }}</option>{% endfor %}</datalist>
+    <div class="val">
+      <label><input type="radio" name="sida" value="kop" {% if not forval or forval.sida != 'salj' %}checked{% endif %}> Köp</label>
+      <label><input type="radio" name="sida" value="salj" {% if forval and forval.sida == 'salj' %}checked{% endif %}> Sälj</label>
+    </div>
+    <label>Antal aktier <input name="antal" type="number" inputmode="numeric" min="1" step="1" value="{{ forval.antal if forval else '' }}" required></label>
+    <button class="primar">Lägg order</button>
+  </form>
+  {% else %}
+  <p>Ligan tar inte emot fler order.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if oppna %}
+<section class="kort">
+  <h2>Väntande order</h2>
+  <ul class="lista">
+  {% for o in oppna %}
+    <li>
+      <div><strong>{{ SIDA[o.sida] }} {{ o.antal }} {{ o.ticker }}</strong>
+        <span class="dampad">{% if o.makulerad_nr %}makulerad efter ordertiden – gäller efter fyllningen{% else %}fylls {{ o.tillfalle.split('/')[0] }}{% endif %}</span></div>
+      {% if not o.makulerad_nr %}
+      <form method="post" action="/liga/{{ liga.id }}/order/{{ o.order_id }}/makulera" class="inline">
+        <input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sekundar liten">Makulera</button>
+      </form>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="kort">
+  <h2>Innehav</h2>
+  {% if innehav %}
+  <table class="tabell">
+    <thead><tr><th>Aktie</th><th class="tal">Antal</th><th class="tal">Kurs</th><th class="tal">Värde</th><th class="tal">Andel</th></tr></thead>
+    <tbody>
+    {% for i in innehav %}
+      <tr><td><strong>{{ i.ticker }}</strong><br><span class="dampad">{{ i.namn }}</span></td><td class="tal">{{ i.antal }}</td><td class="tal">{{ i.kurs|tal }}</td><td class="tal">{{ i.varde|tal(0) }}</td><td class="tal">{{ i.andel|procent }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="dampad">Inga innehav än. Hela kapitalet ligger i kassan.</p>
+  {% endif %}
+</section>
+
+<section class="kort">
+  <h2>Topplista {% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</h2>
+  {% include "_topplista.html" %}
+  <p><a href="/liga/{{ liga.id }}/topplista">Alla mått</a></p>
+</section>
+{% endblock %}

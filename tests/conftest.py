@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+
+from portfoljlabbet import stampel, tid
+from portfoljlabbet.config import Konfig
+from portfoljlabbet.kalender import stangningstid
+from portfoljlabbet.kurser import Dag, Svar
+from portfoljlabbet.tjanst import Labb
+from portfoljlabbet.tid import STOCKHOLM
+
+UNIVERSUM = {"namn": "test", "aktier": [
+    {"ticker": "AAA", "yahoo": "AAA.ST", "namn": "Aktie A", "isin": "SE0000000001"},
+    {"ticker": "BBB B", "yahoo": "BBB-B.ST", "namn": "Aktie B", "isin": "SE0000000002"},
+    {"ticker": "CCC", "yahoo": "CCC.ST", "namn": "Aktie C", "isin": "SE0000000003"},
+]}
+
+
+class FalskKalla:
+    """Deterministiska kurser: AAA 100 + dagindex, BBB B 50, CCC 10. Går att skriva över."""
+
+    namn = "falsk"
+
+    def __init__(self):
+        self.extra: dict[date, dict[str, str]] = {}
+        self.meta: dict[date, dict] = {}
+        self.stangt: set[date] = set()
+        self.anrop = 0
+
+    def hamta(self, symboler, fran, till):
+        self.anrop += 1
+        dagar = {}
+        d = fran
+        while d <= till:
+            if d.weekday() < 5 and d not in self.stangt:
+                i = (d - date(2026, 11, 1)).days
+                kurser = {"AAA": {"stangning": str(100 + i), "volym": 6_000_000},
+                          "BBB B": {"stangning": "50", "volym": 100_000},
+                          "CCC": {"stangning": "10", "volym": 1000}}
+                for t, v in self.extra.get(d, {}).items():
+                    kurser[t] = {"stangning": v, "volym": kurser.get(t, {}).get("volym", 1000)}
+                kurser = {t: v for t, v in kurser.items() if t in symboler}
+                slut = stangningstid(d).astimezone(timezone.utc)
+                dag = Dag(d, kurser, slut.isoformat(timespec="seconds"),
+                          (slut - timedelta(seconds=5)).isoformat(timespec="seconds"))
+                for k, v in self.meta.get(d, {}).items():
+                    setattr(dag, k, v)
+                dagar[d] = dag
+            d += timedelta(days=1)
+        return Svar(self.namn, dagar, b'{"falsk": true}', "json", {})
+
+
+def stockholm(y, m, d, hh=10, mm=0) -> datetime:
+    return datetime(y, m, d, hh, mm, tzinfo=STOCKHOLM)
+
+
+@pytest.fixture
+def klocka():
+    def satt(t: datetime):
+        tid.satt_nu(t.astimezone(timezone.utc))
+    satt(stockholm(2026, 12, 2))
+    yield satt
+    tid.satt_nu(None)
+
+
+@pytest.fixture
+def tsa(monkeypatch):
+    """Falsk TSA som stämplar med aktuell (styrd) tid, eller en vald tid."""
+    lage = {"tid": None}
+    utfardade: dict[bytes, stampel.Stampelinfo] = {}
+    riktig_tolka = stampel.tolka_svar
+
+    def hamta(url, hash_hex):
+        t = lage["tid"] or tid.iso(tid.nu())
+        der = b"falsk-tsr:" + hash_hex.encode()
+        utfardade[der] = stampel.Stampelinfo(t, 1, "Falsk TSA")
+        return der, utfardade[der]
+
+    def tolka(der, digest, nonce=None):
+        if der.startswith(b"falsk-tsr:"):
+            if der != b"falsk-tsr:" + digest.hex().encode():
+                raise stampel.Fel("Tidsstämpeln gäller en annan hash.")
+            return utfardade[der]
+        return riktig_tolka(der, digest, nonce)
+
+    monkeypatch.setattr(stampel, "hamta", hamta)
+    monkeypatch.setattr(stampel, "tolka_svar", tolka)
+    return lage
+
+
+@pytest.fixture
+def labb(tmp_path, klocka, tsa):
+    k = Konfig(hem=tmp_path / "hem", tsa=("falsk",), kurskalla="falsk", bas_url="http://test", saker_cookie=False)
+    return Labb(k, FalskKalla())
+
+
+@pytest.fixture
+def ligafil(tmp_path):
+    def skapa(**over):
+        rader = {"namn": '"Testligan"', "start": '"2026-12-07"', "slut": '"2026-12-11"',
+                 "startkapital": '"100000"', "riskfri_ranta_ar": '"0"'}
+        rader.update({k: v for k, v in over.items()})
+        text = "\n".join(f"{k} = {v}" for k, v in rader.items())
+        text += "\n[universum]\nnamn = \"test\"\n"
+        for a in UNIVERSUM["aktier"]:
+            text += "[[universum.aktier]]\n" + "\n".join(f'{k} = "{v}"' for k, v in a.items()) + "\n"
+        f = tmp_path / "liga.toml"
+        f.write_text(text)
+        return f
+    return skapa

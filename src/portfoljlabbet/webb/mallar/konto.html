@@ -1,0 +1,44 @@
+{% extends "bas.html" %}
+{% block titel %}Konto – Portföljlabbet{% endblock %}
+{% block innehall %}
+<h1>Konto: {{ s.smeknamn }}</h1>
+<section class="kort">
+  <h2>API-nycklar</h2>
+  <p class="dampad">För att handla från egna skript. Se <a href="/api">API-beskrivningen</a>. Skript och webb följer samma regler och fylls vid samma tillfälle.</p>
+  {% if ny_nyckel %}
+    <p class="meddelande ok">Din nya nyckel visas bara nu. Spara den på ett säkert ställe:<br><code class="hash">{{ ny_nyckel }}</code></p>
+  {% endif %}
+  {% if nycklar %}
+  <ul class="lista">
+    {% for n in nycklar %}
+    <li><div><strong>{{ n.namn }}</strong> <code>{{ n.prefix }}…</code><br><span class="dampad">skapad {{ n.skapad[:10] }}{% if n.senast_anvand %}, senast använd {{ n.senast_anvand }}{% endif %}</span></div>
+      <form method="post" action="/konto/nyckel/{{ n.id }}/aterkalla" class="inline"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sekundar liten">Återkalla</button></form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form method="post" action="/konto/nyckel" class="formular rad-form">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <label>Namn på nyckeln <input name="namn" maxlength="40" placeholder="t.ex. momentum-bot"></label>
+    <button class="sekundar">Skapa nyckel</button>
+  </form>
+</section>
+<section class="kort">
+  <h2>Byt lösenord</h2>
+  <form method="post" action="/konto/losenord" class="formular">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <label>Nuvarande lösenord <input name="nuvarande" type="password" autocomplete="current-password" required></label>
+    <label>Nytt lösenord (minst 10 tecken) <input name="nytt" type="password" minlength="10" autocomplete="new-password" required></label>
+    <label>Nya lösenordet igen <input name="nytt2" type="password" minlength="10" autocomplete="new-password" required></label>
+    <button class="sekundar">Byt lösenord</button>
+  </form>
+</section>
+<section class="kort">
+  <h2>Ta bort kontot</h2>
+  <p class="dampad">Smeknamn, lösenord och nycklar raderas. Dina affärer finns kvar i ligans händelsekedja under ett slumpat id, märkta "borttaget konto", så att de andras resultat fortfarande går att kontrollera.</p>
+  <form method="post" action="/konto/ta-bort" class="formular">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <label>Skriv ditt smeknamn för att bekräfta <input name="bekrafta" autocomplete="off" required></label>
+    <button class="fara">Ta bort mitt konto</button>
+  </form>
+</section>
+{% endblock %}

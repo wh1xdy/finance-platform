@@ -1,0 +1,182 @@
+"""Kommandon för den som driver servern: labbet <kommando>."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import click
+
+from portfoljlabbet import Fel, granskning, kedja
+from portfoljlabbet.tjanst import Labb
+
+
+def _labb() -> Labb:
+    return Labb()
+
+
+def _kor(f):
+    try:
+        return f()
+    except Fel as e:
+        click.echo(f"Fel: {e}", err=True)
+        sys.exit(1)
+
+
+@click.group()
+def main():
+    """Portföljlabbet – simulator för aktieinvesteringar med påhittat kapital."""
+
+
+@main.command()
+def init():
+    """Skapa datakatalog och databas."""
+    labb = _labb()
+    click.echo(f"Datakatalog: {labb.konfig.hem}")
+
+
+@main.command("skapa-admin")
+@click.argument("smeknamn")
+def skapa_admin(smeknamn):
+    """Skapa ett administratörskonto (frågar efter lösenord)."""
+    losen = click.prompt("Lösenord (minst 10 tecken)", hide_input=True, confirmation_prompt=True)
+    _kor(lambda: click.echo(_labb().skapa_anvandare(smeknamn, losen, admin=True)))
+
+
+@main.group()
+def universum():
+    """Aktieurval."""
+
+
+@universum.command("hamta")
+@click.option("--namn", default="stockholm-large-mid")
+def universum_hamta(namn):
+    """Hämta Large Cap + Mid Cap från Nasdaq och kontrollera symbolerna mot Yahoo."""
+    from portfoljlabbet import universum as u
+
+    aktier = u.hamta_nasdaq()
+    ok, fel = u.kontrollera_symboler(aktier)
+    for a in fel:
+        click.echo(f"Utan kurser hos Yahoo, utesluten: {a['ticker']} ({a['yahoo']})")
+    click.echo(f"Sparad: {u.spara(namn, ok, 'Nasdaq Nordic, kontrollerad mot Yahoo')} ({len(ok)} aktier)")
+
+
+@main.group()
+def liga():
+    """Ligor."""
+
+
+@liga.command("skapa")
+@click.argument("fil", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+def liga_skapa(fil):
+    """Skapa en liga ur en TOML-fil. Parametrarna låses i kedjan och kan inte ändras."""
+    import tomllib
+
+    from portfoljlabbet.tjanst import bygg_parametrar
+    from portfoljlabbet.tid import idag_stockholm
+
+    with open(fil, "rb") as f:
+        p = _kor(lambda: bygg_parametrar(tomllib.load(f), idag_stockholm()))
+    k = p["kostnader"]
+    click.echo(f"{p['namn']}: {p['start']} – {p['slut']}, startkapital {p['startkapital']} {p['valuta']}")
+    click.echo(f"Aktier: {len(p['universum']['aktier'])} ({p['universum']['namn']})")
+    click.echo(f"Courtage {k['courtage_bps']} punkter (minst {k['courtage_min_kr']} kr), slippage halv spread: "
+               + ", ".join(f"≥{int(g) / 1e6:g} MSEK → {b}" for g, b in k["spread_nivaer"]))
+    click.echo(f"Ordertid {p['fyllning']['minuter_fore']} min före stängning, riskfri ränta {p['riskfri_ranta_ar']}, "
+               f"investeringskrav {p['min_investeringsgrad']}")
+    if not click.confirm("Parametrarna kan aldrig ändras. Skapa ligan?"):
+        return
+    l = _kor(lambda: _labb().skapa_liga(fil))
+    click.echo(f"Liga {l.id} skapad. Parametrarnas hash: {l.parametrar_hash}")
+    click.echo(f"Bjud in: labbet liga inbjudan {l.id} --antal 4")
+
+
+@liga.command("inbjudan")
+@click.argument("liga_id")
+@click.option("--antal", default=1)
+@click.option("--dagar", default=14)
+def liga_inbjudan(liga_id, antal, dagar):
+    """Skapa engångslänkar för inbjudan."""
+    for lank in _kor(lambda: _labb().skapa_inbjudningar(liga_id, antal, dagar)):
+        click.echo(lank)
+
+
+@liga.command("lista")
+def liga_lista():
+    labb = _labb()
+    namn = labb.smeknamn()
+    for l in labb.tillstand().ligor.values():
+        click.echo(f"{l.id}  {l.namn}  {l.start} – {l.slut}  deltagare: "
+                   + ", ".join(namn.get(a, a) for a in l.deltagare))
+
+
+@liga.command("topplista")
+@click.argument("liga_id")
+def liga_topplista(liga_id):
+    labb = _labb()
+    click.echo(granskning.topplista_text(labb.tillstand(), liga_id, labb.smeknamn()))
+
+
+@main.command()
+def tick():
+    """Körs av systemd var femte minut: stänger ordertid, hämtar kurser, fyller, stämplar."""
+    _kor(lambda: _labb().tick())
+
+
+@main.command()
+def stampla():
+    """Tidsstämpla kedjans huvud nu."""
+    h = _kor(lambda: _labb().stampla())
+    click.echo(f"Stämplad: händelse {h.data['handelse']} {h.data['tid']}" if h else "Inget nytt att stämpla.")
+
+
+@main.command()
+@click.option("--openssl", is_flag=True, help="Kontrollera stämplarnas signaturer med openssl.")
+def verifiera(openssl):
+    """Räkna om hela kedjan, alla fyllningar, arkivet och stämplarna."""
+    labb = _labb()
+    problem = granskning.kontrollera_allt(labb, openssl)
+    h = kedja.huvud(labb.db)
+    click.echo(f"{h.nr if h else 0} händelser, huvud {h.hash if h else '-'}")
+    for p in problem:
+        click.echo(f"  PROBLEM: {p}")
+    click.echo("Allt stämmer." if not problem else f"{len(problem)} problem.")
+    sys.exit(1 if problem else 0)
+
+
+@main.command("verifiera-export")
+@click.argument("fil", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--kvitton", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--openssl", is_flag=True)
+def verifiera_export(fil, kvitton, openssl):
+    """Kontrollera en export (från ligasidan) och dina kvitton. Kräver ingen server."""
+    export = json.loads(fil.read_text())
+    kv = json.loads(kvitton.read_text()) if kvitton else None
+    with tempfile.TemporaryDirectory() as tmp:
+        problem, t = granskning.kontrollera_export(export, kv, openssl, Path(tmp))
+    click.echo(f"{len(export['kedja'])} händelser kontrollerade, {len(kv or [])} kvitton.")
+    for p in problem:
+        click.echo(f"  PROBLEM: {p}")
+    if export["liga_id"] in t.ligor:
+        click.echo(granskning.topplista_text(t, export["liga_id"]))
+    click.echo("Allt stämmer." if not problem else f"{len(problem)} problem.")
+    sys.exit(1 if problem else 0)
+
+
+@main.command()
+@click.argument("smeknamn")
+def aterstall(smeknamn):
+    """Skapa en länk för nytt lösenord (loggas öppet i kedjan)."""
+    click.echo(_kor(lambda: _labb().skapa_aterstallning(smeknamn)))
+
+
+@main.command()
+@click.option("--port", default=8080)
+@click.option("--vard", default="127.0.0.1")
+def webb(port, vard):
+    """Starta webbservern (bakom Cloudflare Tunnel i drift)."""
+    import uvicorn
+
+    uvicorn.run("portfoljlabbet.webb.app:app", host=vard, port=port, access_log=False, proxy_headers=False)

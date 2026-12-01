@@ -1,0 +1,32 @@
+{% extends "bas.html" %}
+{% block titel %}API – Portföljlabbet{% endblock %}
+{% block innehall %}
+<h1>API</h1>
+<section class="kort">
+  <p>Skapa en nyckel under <a href="/konto">Konto</a> och skicka den i varje anrop: <code>Authorization: Bearer lab_…</code>. Allt är JSON. Order från API:et följer exakt samma regler som order från webben: de fylls till stängningskurs vid nästa tillfälle, så det finns ingen fördel i att vara snabb.</p>
+  <p class="dampad">Maskinläsbar beskrivning: <a href="/api/openapi.json">/api/openapi.json</a></p>
+</section>
+<section class="kort">
+  <h2>Anrop</h2>
+  <dl class="regler api">
+    <dt>GET /api/v1/ligor</dt><dd>Dina ligor, regler, nästa tillfälle och ordertid.</dd>
+    <dt>GET /api/v1/ligor/{liga}/aktier</dt><dd>Aktieurvalet med senaste kurs och modellerad spread för nästa fyllning.</dd>
+    <dt>GET /api/v1/kurser?fran=ÅÅÅÅ-MM-DD&amp;ticker=…</dt><dd>Registrerade stängningskurser och volymer, samma som motorn använder.</dd>
+    <dt>GET /api/v1/ligor/{liga}/portfolj</dt><dd>Kassa, innehav och värde.</dd>
+    <dt>GET /api/v1/ligor/{liga}/order?status=oppen</dt><dd>Dina order.</dd>
+    <dt>POST /api/v1/ligor/{liga}/order</dt><dd>1–500 order på en gång, allt eller inget. Svaret är kvitton; spara dem.</dd>
+    <dt>DELETE /api/v1/ligor/{liga}/order/{order_id}</dt><dd>Makulera före ordertiden.</dd>
+    <dt>GET /api/v1/ligor/{liga}/topplista</dt><dd>Sharpe, Sortino, volatilitet, största nedgång.</dd>
+    <dt>GET /api/v1/ligor/{liga}/kvitton · /export</dt><dd>Kvitton och export för granskning.</dd>
+  </dl>
+</section>
+<section class="kort">
+  <h2>Exempel</h2>
+<pre>curl -s -H "Authorization: Bearer $LABBET_NYCKEL" \
+  -H "Content-Type: application/json" \
+  -d '{"ordrar": [{"ticker": "VOLV B", "sida": "kop", "antal": 10},
+                  {"ticker": "ERIC B", "sida": "salj", "antal": 5}]}' \
+  {{ bas }}/api/v1/ligor/LIGA/order</pre>
+  <p>Ett färdigt Python-exempel med ombalansering mot målvikter finns i <code>klient/</code> i repot.</p>
+</section>
+{% endblock %}

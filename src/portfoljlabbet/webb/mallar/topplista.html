@@ -1,0 +1,37 @@
+{% extends "bas.html" %}
+{% block titel %}Topplista – {{ liga.namn }}{% endblock %}
+{% block innehall %}
+<h1>{{ liga.namn }}</h1>
+{% set aktiv = 'topplista' %}{% include "_flikar.html" %}
+<section class="kort">
+  <h2>Topplista {% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</h2>
+  <p class="dampad">Rangordnad efter Sharpekvot: medelvärdet av den dagliga avkastningen utöver räntan på kassan, delat med hur mycket den varierar, uppräknat till årstakt. Hög avkastning med jämn utveckling ger hög Sharpe.</p>
+  <div class="rulla">
+  <table class="tabell">
+    <thead><tr><th>#</th><th>Smeknamn</th><th class="tal">Sharpe</th><th class="tal">Sortino</th><th class="tal">Avkastning</th><th class="tal">Volatilitet</th><th class="tal">Största nedgång</th><th class="tal">Investerat</th><th class="tal">Värde</th></tr></thead>
+    <tbody>
+    {% for m, namn in tl.rader %}
+      <tr class="{{ 'egen' if m.anvandare_id == s.anvandare_id }}{{ ' ej-krav' if not m.uppfyller_krav }}">
+        <td>{{ loop.index }}</td><td>{{ namn }}</td>
+        <td class="tal"><strong>{{ m.sharpe|tal(2) }}</strong></td><td class="tal">{{ m.sortino|tal(2) }}</td>
+        <td class="tal {{ 'upp' if m.avkastning >= 0 else 'ned' }}">{{ m.avkastning|procent(2, true) }}</td>
+        <td class="tal">{{ m.volatilitet|procent(1) }}</td><td class="tal">{{ (-m.max_nedgang)|procent(1) }}</td>
+        <td class="tal">{{ m.investeringsgrad|procent(0) }}</td><td class="tal">{{ m.varde|tal(0) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="kort">
+  <h2>Måtten</h2>
+  <dl class="regler">
+    <dt>Sharpe</dt><dd>Överavkastning per dag delat med dess standardavvikelse, gånger √252. Över 1 är bra; över 2 är mycket ovanligt under lång tid.</dd>
+    <dt>Sortino</dt><dd>Som Sharpe, men bara nedgångar räknas som risk.</dd>
+    <dt>Volatilitet</dt><dd>Hur mycket portföljens värde svänger, uppräknat till ett år.</dd>
+    <dt>Största nedgång</dt><dd>Största fallet från en topp till en senare botten.</dd>
+    <dt>Investerat</dt><dd>Genomsnittlig andel av portföljen som legat i aktier.</dd>
+  </dl>
+  <p class="dampad">Med få handelsdagar är måtten osäkra. Skillnader i Sharpe på några tiondelar efter några veckor kan vara slump.</p>
+</section>
+{% endblock %}

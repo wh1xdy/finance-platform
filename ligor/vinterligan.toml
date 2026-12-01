@@ -1,0 +1,32 @@
+# Första ligan. Skapa med: labbet liga skapa ligor/vinterligan.toml
+# Allt här låses i kedjan när ligan skapas och kan aldrig ändras.
+
+namn = "Vinterligan 2026/27"
+start = "2026-12-07"
+slut = "2027-01-29"
+startkapital = "100000"
+universum = "stockholm-large-mid"
+
+# Riksbankens styrränta när ligan skapas (0.0175 = 1,75 %). Kassan får denna
+# ränta och den är riskfri ränta i Sharpekvoten. Kontrollera på riksbank.se.
+riskfri_ranta_ar = "0"
+
+# Andel av portföljen som i snitt måste vara investerad för att rankas överst.
+min_investeringsgrad = "0.5"
+min_dagar_for_rankning = 20
+
+[fyllning]
+typ = "stangning"
+minuter_fore = 15
+
+[kostnader]
+courtage_bps = "5"          # 0,05 %
+courtage_min_kr = "0"
+slippage = "halv_spread"
+# Median daglig omsättning (SEK) de senaste 20 handelsdagarna -> modellerad spread
+# i punkter (1 punkt = 0,01 %). Slippage är halva spreaden. Nivåerna kommer från
+# Nasdaqs köp- och säljkurser för Large och Mid Cap 2026-12-01 (median per grupp).
+spread_nivaer = [["500000000", "5"], ["100000000", "8"], ["25000000", "14"], ["5000000", "25"], ["0", "50"]]
+omsattning_dagar = 20
+min_dagar_historik = 5
+spread_utan_historik_bps = "50"

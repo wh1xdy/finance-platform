@@ -1,0 +1,562 @@
+"""Webbgränssnitt (för mobilen) och API (för skript). Samma regler och samma kod
+för båda: en order från en bot och en order från mobilen går genom
+`Labb.lagg_ordrar` och fylls vid samma tillfälle till samma pris.
+"""
+
+from __future__ import annotations
+
+import json
+import secrets
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
+
+from portfoljlabbet import Fel, __version__, granskning, kalender, kedja
+from portfoljlabbet.motor import Liga
+from portfoljlabbet.statistik import preliminar, topplista
+from portfoljlabbet.tid import STOCKHOLM, lokal, nu
+from portfoljlabbet.tjanst import Labb
+
+HAR = Path(__file__).parent
+mallar = Jinja2Templates(directory=HAR / "mallar")
+app = FastAPI(title="Portföljlabbet", version=__version__, docs_url=None, redoc_url=None,
+              openapi_url="/api/openapi.json")
+app.mount("/statiskt", StaticFiles(directory=HAR / "statiskt"), name="statiskt")
+
+_labb: Labb | None = None
+
+
+def labb() -> Labb:
+    global _labb
+    if _labb is None:
+        _labb = Labb()
+    return _labb
+
+
+def satt_labb(l: Labb | None) -> None:
+    global _labb
+    _labb = l
+
+
+def _commit() -> str:
+    """Den commit som körs, så att alla kan se att det är den publicerade koden."""
+    try:
+        git = Path(__file__).resolve().parents[3] / ".git"
+        ref = (git / "HEAD").read_text().strip()
+        if ref.startswith("ref: "):
+            return (git / ref[5:]).read_text().strip()[:12]
+        return ref[:12]
+    except OSError:
+        return "okänd"
+
+
+COMMIT = _commit()
+
+# ---------- formatering ----------
+
+
+def kr(x, decimaler: int = 2) -> str:
+    v = float(x)
+    text = f"{abs(v):,.{decimaler}f}".replace(",", " ").replace(".", ",")
+    return ("−" if v < 0 else "") + text + " kr"
+
+
+def tal(x, decimaler: int = 2) -> str:
+    if x is None:
+        return "–"
+    return f"{float(x):,.{decimaler}f}".replace(",", " ").replace(".", ",").replace("-", "−")
+
+
+def procent(x, decimaler: int = 1, tecken: bool = False) -> str:
+    if x is None:
+        return "–"
+    t = f"{float(x) * 100:{'+' if tecken else ''}.{decimaler}f}".replace(".", ",").replace("-", "−")
+    return t + " %"
+
+
+mallar.env.filters.update(kr=kr, tal=tal, procent=procent)
+mallar.env.globals.update(version=__version__, commit=COMMIT)
+
+SIDA = {"kop": "Köp", "salj": "Sälj"}
+STATUS = {"oppen": "Väntar på fyllning", "fylld": "Fylld", "delvis": "Delvis fylld", "avvisad": "Avvisad",
+          "makulerad": "Makulerad", "utgangen": "Utgången"}
+OK = {"order": "Ordern är lagd. Den fylls vid nästa stängning.", "makulerad": "Ordern är makulerad.",
+      "med": "Du är med i ligan.", "losen": "Lösenordet är bytt.", "nyckel": "Nyckeln är återkallad."}
+mallar.env.globals.update(SIDA=SIDA, STATUS=STATUS)
+
+
+@app.middleware("http")
+async def sakerhetshuvuden(request: Request, call_next):
+    svar = await call_next(request)
+    svar.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; style-src 'self'; "
+                                               "script-src 'self'; form-action 'self'; frame-ancestors 'none'; "
+                                               "base-uri 'none'")
+    svar.headers["X-Content-Type-Options"] = "nosniff"
+    svar.headers["Referrer-Policy"] = "no-referrer"
+    svar.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith(("/api/", "/liga/", "/konto")):
+        svar.headers["Cache-Control"] = "no-store"
+    return svar
+
+
+# ---------- sessioner ----------
+
+
+def cookienamn() -> str:
+    return "__Host-labbet" if labb().konfig.saker_cookie else "labbet"
+
+
+def inloggad(request: Request):
+    return labb().session(request.cookies.get(cookienamn()))
+
+
+def kraver_inloggning(request: Request):
+    s = inloggad(request)
+    if s is None:
+        raise HTTPException(status_code=303, headers={"Location": "/logga-in"})
+    return s
+
+
+def kolla_csrf(s, csrf: str) -> None:
+    if not s or not secrets.compare_digest(s["csrf"], csrf or ""):
+        raise HTTPException(status_code=400, detail="Formuläret har gått ut. Ladda om sidan och försök igen.")
+
+
+def sida(request: Request, mall: str, s=None, status: int = 200, **ctx) -> HTMLResponse:
+    ctx.update(request=request, s=s, ok=OK.get(request.query_params.get("ok", "")))
+    return mallar.TemplateResponse(request, mall, ctx, status_code=status)
+
+
+def satt_session(svar: Response, anvandare_id: str) -> Response:
+    token, _ = labb().ny_session(anvandare_id)
+    svar.set_cookie(cookienamn(), token, max_age=30 * 86400, httponly=True, samesite="lax",
+                    secure=labb().konfig.saker_cookie, path="/")
+    return svar
+
+
+@app.exception_handler(HTTPException)
+async def http_fel(request: Request, e: HTTPException):
+    if e.status_code == 303:
+        return RedirectResponse(e.headers["Location"], status_code=303)
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"fel": e.detail}, status_code=e.status_code)
+    return sida(request, "fel.html", inloggad(request), status=e.status_code, fel=e.detail)
+
+
+# ---------- vyer ----------
+
+
+def liga_vy(l: Liga, anvandare_id: str) -> dict:
+    t = labb().tillstand()
+    dl = l.deltagare[anvandare_id]
+    senaste_dag = max(t.kurser) if t.kurser else None
+    innehav = []
+    varde = dl.kassa
+    for ticker, q in sorted(dl.innehav.items()):
+        k = t.kurs(ticker, senaste_dag) if senaste_dag else None
+        v = q * k if k is not None else Decimal(0)
+        varde += v
+        innehav.append({"ticker": ticker, "namn": l.universum[ticker]["namn"], "antal": q, "kurs": k, "varde": v})
+    for i in innehav:
+        i["andel"] = i["varde"] / varde if varde else 0
+    nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
+    ordrar = sorted((o for o in l.ordrar.values() if o.anvandare_id == anvandare_id), key=lambda o: -o.nr)
+    return {
+        "liga": l, "kassa": dl.kassa, "varde": varde, "avkastning": varde / l.startkapital - 1, "innehav": innehav,
+        "nasta": nasta, "ordertid": lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
+        "oppna": [o for o in ordrar if o.status == "oppen"], "senaste": [o for o in ordrar if o.status != "oppen"][:20],
+        "kursdag": senaste_dag, "startat": nu() >= l.forsta_ordertid(), "slut": l.slut.isoformat() in l.fyllda,
+    }
+
+
+def min_liga(liga_id: str, s) -> Liga:
+    try:
+        l = labb().liga(liga_id)
+    except Fel:
+        raise HTTPException(404, "Ligan finns inte.")
+    if s["anvandare_id"] not in l.deltagare:
+        raise HTTPException(403, "Du är inte med i den här ligan.")
+    return l
+
+
+def topplista_vy(l: Liga) -> dict:
+    namn = labb().smeknamn()
+    return {"rader": [(m, namn.get(m.anvandare_id, "?")) for m in topplista(l)], "preliminar": preliminar(l),
+            "dagar": len(l.varden), "krav": float(Decimal(l.parametrar["min_investeringsgrad"]))}
+
+
+@app.get("/", response_class=HTMLResponse)
+def start(request: Request):
+    s = inloggad(request)
+    if s is None:
+        return sida(request, "valkommen.html")
+    ligor = labb().mina_ligor(s["anvandare_id"])
+    return sida(request, "start.html", s, ligor=[liga_vy(l, s["anvandare_id"]) for l in ligor])
+
+
+@app.get("/logga-in", response_class=HTMLResponse)
+def logga_in_sida(request: Request):
+    return sida(request, "logga_in.html")
+
+
+@app.post("/logga-in")
+def logga_in(request: Request, smeknamn: str = Form(""), losenord: str = Form("")):
+    try:
+        aid = labb().logga_in(smeknamn.strip(), losenord)
+    except Fel as e:
+        return sida(request, "logga_in.html", status=400, fel=str(e), smeknamn=smeknamn)
+    return satt_session(RedirectResponse("/", status_code=303), aid)
+
+
+@app.post("/logga-ut")
+def logga_ut(request: Request, csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    labb().avsluta_session(request.cookies.get(cookienamn()))
+    svar = RedirectResponse("/", status_code=303)
+    svar.delete_cookie(cookienamn(), path="/")
+    return svar
+
+
+@app.get("/inbjudan/{kod}", response_class=HTMLResponse)
+def inbjudan_sida(request: Request, kod: str):
+    s = inloggad(request)
+    try:
+        l = labb().inbjudan(kod)
+    except Fel as e:
+        return sida(request, "fel.html", s, status=404, fel=str(e))
+    return sida(request, "inbjudan.html", s, liga=l, kod=kod)
+
+
+@app.post("/inbjudan/{kod}")
+def inbjudan(request: Request, kod: str, godkant: str = Form(""), smeknamn: str = Form(""),
+             losenord: str = Form(""), losenord2: str = Form(""), csrf: str = Form("")):
+    s = inloggad(request)
+    try:
+        l = labb().inbjudan(kod)
+    except Fel as e:
+        return sida(request, "fel.html", s, status=404, fel=str(e))
+    try:
+        if s:
+            kolla_csrf(s, csrf)
+            labb().anvand_inbjudan(kod, s["anvandare_id"], godkant)
+            return RedirectResponse(f"/liga/{l.id}?ok=med", status_code=303)
+        if losenord != losenord2:
+            raise Fel("Lösenorden är inte lika.")
+        if godkant != l.parametrar_hash:
+            raise Fel("Du måste godkänna ligans regler och kostnader.")
+        if nu() >= l.forsta_ordertid():
+            raise Fel("Ligan har redan startat.")
+        aid = labb().skapa_anvandare(smeknamn.strip(), losenord)
+        labb().anvand_inbjudan(kod, aid, godkant)
+    except Fel as e:
+        return sida(request, "inbjudan.html", s, status=400, liga=l, kod=kod, fel=str(e), smeknamn=smeknamn)
+    return satt_session(RedirectResponse(f"/liga/{l.id}?ok=med", status_code=303), aid)
+
+
+@app.get("/liga/{liga_id}", response_class=HTMLResponse)
+def liga_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    return sida(request, "liga.html", s, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
+                tickers=sorted(l.universum.items()))
+
+
+@app.post("/liga/{liga_id}/order")
+def order(request: Request, liga_id: str, ticker: str = Form(""), sida_: str = Form("", alias="sida"),
+          antal: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    l = min_liga(liga_id, s)
+    try:
+        labb().lagg_ordrar(liga_id, s["anvandare_id"], [{"ticker": ticker, "sida": sida_, "antal": antal}], "webb")
+    except Fel as e:
+        return sida(request, "liga.html", s, status=400, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
+                    tickers=sorted(l.universum.items()), fel=str(e), forval={"ticker": ticker, "sida": sida_,
+                                                                            "antal": antal})
+    return RedirectResponse(f"/liga/{liga_id}?ok=order", status_code=303)
+
+
+@app.post("/liga/{liga_id}/order/{order_id}/makulera")
+def makulera(request: Request, liga_id: str, order_id: str, csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    l = min_liga(liga_id, s)
+    try:
+        labb().makulera(liga_id, s["anvandare_id"], order_id)
+    except Fel as e:
+        return sida(request, "liga.html", s, status=400, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
+                    tickers=sorted(l.universum.items()), fel=str(e))
+    return RedirectResponse(f"/liga/{liga_id}?ok=makulerad", status_code=303)
+
+
+@app.get("/liga/{liga_id}/topplista", response_class=HTMLResponse)
+def topplista_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    return sida(request, "topplista.html", s, liga=l, tl=topplista_vy(l))
+
+
+@app.get("/liga/{liga_id}/regler", response_class=HTMLResponse)
+def regler_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    return sida(request, "regler.html", s, liga=l)
+
+
+def aktielista(l: Liga) -> list[dict]:
+    t = labb().tillstand()
+    dag = max(t.kurser) if t.kurser else None
+    nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
+    sdag = nasta.datum if nasta else l.slut
+    ut = []
+    for ticker, a in sorted(l.universum.items()):
+        ut.append({"ticker": ticker, "namn": a["namn"], "isin": a["isin"],
+                   "kurs": t.kurs(ticker, dag) if dag else None,
+                   "spread_bps": t.spread_bps(l, ticker, sdag)})
+    return ut
+
+
+@app.get("/liga/{liga_id}/aktier", response_class=HTMLResponse)
+def aktier_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    t = labb().tillstand()
+    return sida(request, "aktier.html", s, liga=l, aktier=aktielista(l), kursdag=max(t.kurser) if t.kurser else None)
+
+
+@app.get("/liga/{liga_id}/historik", response_class=HTMLResponse)
+def historik_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    ordrar = sorted((o for o in l.ordrar.values() if o.anvandare_id == s["anvandare_id"]), key=lambda o: -o.nr)
+    return sida(request, "historik.html", s, liga=l, ordrar=ordrar, varden=[
+        (d, v[s["anvandare_id"]]) for d, v, _ in l.varden if s["anvandare_id"] in v][::-1])
+
+
+def mina_kvitton(l: Liga, anvandare_id: str) -> list[dict]:
+    nr = {o.nr for o in l.ordrar.values() if o.anvandare_id == anvandare_id}
+    return [{"order_id": h.data["order_id"], "nr": h.nr, "tid": h.tid, "hash": h.hash, "innehall": h.innehall,
+             "data": h.data} for h in kedja.alla(labb().db) if h.nr in nr]
+
+
+@app.get("/liga/{liga_id}/kvitton.json")
+def kvitton(liga_id: str, s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    return JSONResponse(mina_kvitton(l, s["anvandare_id"]),
+                        headers={"Content-Disposition": f'attachment; filename="kvitton-{liga_id}.json"'})
+
+
+@app.get("/liga/{liga_id}/export.json")
+def export(liga_id: str, s=Depends(kraver_inloggning)):
+    min_liga(liga_id, s)
+    return Response(json.dumps(granskning.exportera(labb(), liga_id, s["anvandare_id"]), ensure_ascii=False),
+                    media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="export-{liga_id}.json"'})
+
+
+@app.get("/konto", response_class=HTMLResponse)
+def konto_sida(request: Request, s=Depends(kraver_inloggning), ny_nyckel: str | None = None):
+    nycklar = labb().db.execute("SELECT * FROM api_nyckel WHERE anvandare_id = ? AND aterkallad IS NULL ORDER BY id",
+                                (s["anvandare_id"],)).fetchall()
+    return sida(request, "konto.html", s, nycklar=nycklar, ny_nyckel=ny_nyckel)
+
+
+@app.post("/konto/nyckel")
+def ny_nyckel(request: Request, namn: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    nyckel = labb().ny_api_nyckel(s["anvandare_id"], namn.strip())
+    return konto_sida(request, s, ny_nyckel=nyckel)
+
+
+@app.post("/konto/nyckel/{nyckel_id}/aterkalla")
+def aterkalla(nyckel_id: int, csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    labb().aterkalla_api_nyckel(s["anvandare_id"], nyckel_id)
+    return RedirectResponse("/konto?ok=nyckel", status_code=303)
+
+
+@app.post("/konto/losenord")
+def byt_losenord(request: Request, nuvarande: str = Form(""), nytt: str = Form(""), nytt2: str = Form(""),
+                 csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    try:
+        labb().logga_in(s["smeknamn"], nuvarande)
+        if nytt != nytt2:
+            raise Fel("De nya lösenorden är inte lika.")
+        labb().byt_losenord(s["anvandare_id"], nytt)
+    except Fel as e:
+        return sida(request, "konto.html", s, status=400, fel=str(e), nycklar=[])
+    return satt_session(RedirectResponse("/konto?ok=losen", status_code=303), s["anvandare_id"])
+
+
+@app.post("/konto/ta-bort")
+def ta_bort(request: Request, bekrafta: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    if bekrafta != s["smeknamn"]:
+        return sida(request, "konto.html", s, status=400, fel="Skriv ditt smeknamn för att bekräfta.", nycklar=[])
+    labb().ta_bort_konto(s["anvandare_id"])
+    svar = RedirectResponse("/", status_code=303)
+    svar.delete_cookie(cookienamn(), path="/")
+    return svar
+
+
+@app.get("/aterstall/{kod}", response_class=HTMLResponse)
+def aterstall_sida(request: Request, kod: str):
+    return sida(request, "aterstall.html", kod=kod)
+
+
+@app.post("/aterstall/{kod}")
+def aterstall(request: Request, kod: str, nytt: str = Form(""), nytt2: str = Form("")):
+    try:
+        if nytt != nytt2:
+            raise Fel("Lösenorden är inte lika.")
+        aid = labb().anvand_aterstallning(kod, nytt)
+    except Fel as e:
+        return sida(request, "aterstall.html", status=400, kod=kod, fel=str(e))
+    return satt_session(RedirectResponse("/", status_code=303), aid)
+
+
+@app.get("/om", response_class=HTMLResponse)
+def om(request: Request):
+    return sida(request, "om.html", inloggad(request))
+
+
+@app.get("/api", response_class=HTMLResponse)
+def api_dok(request: Request):
+    return sida(request, "api.html", inloggad(request), bas=labb().konfig.bas_url)
+
+
+# ---------- API ----------
+
+
+def api_anvandare(request: Request) -> str:
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("bearer "):
+        raise HTTPException(401, "Ange Authorization: Bearer <API-nyckel>.")
+    aid = labb().api_anvandare(auth[7:].strip())
+    if aid is None:
+        raise HTTPException(401, "Ogiltig eller återkallad API-nyckel.")
+    return aid
+
+
+def api_liga(liga_id: str, aid: str) -> Liga:
+    try:
+        l = labb().liga(liga_id)
+    except Fel:
+        raise HTTPException(404, "Ligan finns inte.")
+    if aid not in l.deltagare:
+        raise HTTPException(403, "Du är inte med i ligan.")
+    return l
+
+
+class OrderIn(BaseModel):
+    ticker: str
+    sida: str
+    antal: int
+    ref: str = ""
+
+
+class OrdrarIn(BaseModel):
+    ordrar: list[OrderIn]
+
+
+def _liga_json(l: Liga) -> dict:
+    nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
+    p = {k: v for k, v in l.parametrar.items() if k != "universum"}
+    return {"liga_id": l.id, "namn": l.namn, "parametrar": p, "parametrar_hash": l.parametrar_hash,
+            "antal_aktier": len(l.universum),
+            "nasta_tillfalle": nasta.nyckel if nasta else None,
+            "ordertid": nasta.ordertid(l.minuter_fore).isoformat() if nasta else None}
+
+
+@app.get("/api/v1/ligor")
+def api_ligor(aid: str = Depends(api_anvandare)):
+    return [_liga_json(l) for l in labb().mina_ligor(aid)]
+
+
+@app.get("/api/v1/ligor/{liga_id}")
+def api_liga_info(liga_id: str, aid: str = Depends(api_anvandare)):
+    return _liga_json(api_liga(liga_id, aid))
+
+
+@app.get("/api/v1/ligor/{liga_id}/aktier")
+def api_aktier(liga_id: str, aid: str = Depends(api_anvandare)):
+    """Ligans aktieurval med senaste registrerade stängningskurs och modellerad spread för nästa tillfälle."""
+    l = api_liga(liga_id, aid)
+    return [dict(a, kurs=str(a["kurs"]) if a["kurs"] is not None else None, spread_bps=str(a["spread_bps"]))
+            for a in aktielista(l)]
+
+
+@app.get("/api/v1/kurser")
+def api_kurser(fran: date | None = None, ticker: str | None = None, aid: str = Depends(api_anvandare)):
+    """Registrerade stängningskurser och volymer (samma som motorn använder)."""
+    t = labb().tillstand()
+    ut = {}
+    for d in sorted(t.kurser):
+        if fran and d < fran or t.kursmeta[d].get("ingen_handel"):
+            continue
+        k = t.kurser[d]
+        ut[d.isoformat()] = {ticker: k[ticker]} if ticker and ticker in k else ({} if ticker else k)
+    return ut
+
+
+@app.get("/api/v1/ligor/{liga_id}/portfolj")
+def api_portfolj(liga_id: str, aid: str = Depends(api_anvandare)):
+    v = liga_vy(api_liga(liga_id, aid), aid)
+    return {"kassa": str(v["kassa"]), "varde": str(v["varde"]), "kursdag": str(v["kursdag"]) if v["kursdag"] else None,
+            "innehav": [{"ticker": i["ticker"], "antal": i["antal"], "kurs": str(i["kurs"]), "varde": str(i["varde"])}
+                        for i in v["innehav"]]}
+
+
+@app.get("/api/v1/ligor/{liga_id}/order")
+def api_ordrar(liga_id: str, status: str | None = None, aid: str = Depends(api_anvandare)):
+    l = api_liga(liga_id, aid)
+    return [o.som_dict() for o in sorted(l.ordrar.values(), key=lambda o: o.nr)
+            if o.anvandare_id == aid and (status is None or o.status == status)]
+
+
+@app.post("/api/v1/ligor/{liga_id}/order")
+def api_lagg_order(liga_id: str, body: OrdrarIn, aid: str = Depends(api_anvandare)):
+    """Lägg 1–500 order på en gång (allt eller inget). Svaret är kvitton: spara dem."""
+    api_liga(liga_id, aid)
+    try:
+        kv = labb().lagg_ordrar(liga_id, aid, [o.model_dump() for o in body.ordrar], "api")
+    except Fel as e:
+        raise HTTPException(400, str(e))
+    return {"kvitton": [k.som_dict() for k in kv]}
+
+
+@app.delete("/api/v1/ligor/{liga_id}/order/{order_id}")
+def api_makulera(liga_id: str, order_id: str, aid: str = Depends(api_anvandare)):
+    api_liga(liga_id, aid)
+    try:
+        h = labb().makulera(liga_id, aid, order_id)
+    except Fel as e:
+        raise HTTPException(400, str(e))
+    return {"nr": h.nr, "hash": h.hash}
+
+
+@app.get("/api/v1/ligor/{liga_id}/topplista")
+def api_topplista(liga_id: str, aid: str = Depends(api_anvandare)):
+    tl = topplista_vy(api_liga(liga_id, aid))
+    return {"preliminar": tl["preliminar"], "dagar": tl["dagar"],
+            "rader": [dict(m.__dict__, smeknamn=n) for m, n in tl["rader"]]}
+
+
+@app.get("/api/v1/ligor/{liga_id}/kvitton")
+def api_kvitton(liga_id: str, aid: str = Depends(api_anvandare)):
+    return mina_kvitton(api_liga(liga_id, aid), aid)
+
+
+@app.get("/api/v1/ligor/{liga_id}/export")
+def api_export(liga_id: str, aid: str = Depends(api_anvandare)):
+    api_liga(liga_id, aid)
+    return granskning.exportera(labb(), liga_id, aid)
+
+
+@app.get("/halsa")
+def halsa():
+    h = kedja.huvud(labb().db)
+    return {"version": __version__, "commit": COMMIT, "huvud": h.hash if h else None, "nr": h.nr if h else 0,
+            "tid": nu().astimezone(STOCKHOLM).isoformat(timespec="seconds")}
+
+

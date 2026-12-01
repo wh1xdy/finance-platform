@@ -1,0 +1,13 @@
+{% extends "bas.html" %}
+{% block titel %}Nytt lösenord – Portföljlabbet{% endblock %}
+{% block innehall %}
+<section class="kort smal">
+  <h1>Välj nytt lösenord</h1>
+  <form method="post" class="formular">
+    <label>Nytt lösenord (minst 10 tecken) <input name="nytt" type="password" minlength="10" autocomplete="new-password" required></label>
+    <label>Lösenordet igen <input name="nytt2" type="password" minlength="10" autocomplete="new-password" required></label>
+    <button class="primar">Spara</button>
+  </form>
+  <p class="dampad">Att en länk för nytt lösenord skapats syns för alla i dina ligor, så att ingen kan ta över ett konto i smyg.</p>
+</section>
+{% endblock %}

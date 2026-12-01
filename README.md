@@ -1,0 +1,110 @@
+# Portföljlabbet
+
+En öppen simulator för att öva på aktieinvesteringar med påhittat kapital. Vänner
+tävlar i ligor med riktiga stängningskurser från Stockholmsbörsen. Topplistan
+mäter riskjusterad avkastning (Sharpe), och varje order och värdering går att
+granska i efterhand, även när den som driver sajten själv är med och spelar.
+
+Inga riktiga pengar används och ingenting kan vinnas eller förloras.
+
+## Grundregeln
+
+**En order fylls aldrig till ett pris som gick att känna till när ordern lades.**
+
+- Alla order fylls till dagens stängningskurs. Ordertiden stänger 15 minuter före
+  börsens stängning. Order som kommer senare fylls nästa handelsdag. Webben och
+  API:et följer samma regel, så det finns ingen fördel i att vara snabb.
+- När ordertiden stänger skickas kedjans huvud till en extern tidsstämplingstjänst
+  (RFC 3161). Bara order som fanns i kedjan före stämpeln fylls. Kommer stämpeln
+  efter handelns slut, eller visar kursdatan avslut före stämpeln (t.ex. en halvdag
+  som kalendern missat), fylls ingenting den dagen och ordrarna väntar.
+- En makulering som loggats efter stängningen gäller först efter fyllningen.
+
+## Förtroendemodellen
+
+| Hot | Skydd |
+|---|---|
+| Operatören ändrar en order eller en fyllning i efterhand | Hashkedjad logg; spelarna har kvitton med orderns hash; SQLite-triggers stoppar ändringar |
+| Operatören lägger in en order efter att ha sett stängningskursen | Ordern hamnar efter den stämplade stängningen i kedjan och fylls inte |
+| Operatören påstår ett fördelaktigt fyllningspris | `fyllning` är bara ett påstående; motorn räknar alltid om ur reglerna, och omräkningen gäller |
+| Operatören ändrar kostnaderna för att gynna sin bot | Parametrarna låses i `liga_skapad`; det finns ingen funktion för att ändra dem; varje deltagare godkänner deras hash |
+| Operatören tar över ett konto | Återställning av lösenord loggas synligt för ligan |
+| Någon kopierar en annans order innan de fylls | Exporten visar andras ofyllda order bara som hashar |
+| Kursdatan manipuleras | Källans råa svar arkiveras med SHA-256 i händelsen; vem som helst kan jämföra med källan |
+
+Kontrollera själv:
+
+```
+pip install git+https://github.com/wh1xdy/finance-platform
+labbet verifiera-export export.json --kvitton kvitton.json --openssl
+```
+
+## Kostnadsmodellen
+
+Courtage och slippage är ligaparametrar som låses när ligan skapas. Standard:
+
+- **Courtage** 0,05 % utan minimiavgift.
+- **Slippage** halva en modellerad spread, ur aktiens medianomsättning de 20
+  senaste handelsdagarna *före* fyllningsdagen (känd i förväg, samma för alla):
+
+  | Omsättning per dag | Spread | Slippage |
+  |---|---|---|
+  | ≥ 500 MSEK | 0,05 % | 0,025 % |
+  | ≥ 100 MSEK | 0,08 % | 0,04 % |
+  | ≥ 25 MSEK | 0,14 % | 0,07 % |
+  | ≥ 5 MSEK | 0,25 % | 0,125 % |
+  | lägre | 0,50 % | 0,25 % |
+
+  Nivåerna kommer från Nasdaqs köp- och säljkurser för Large och Mid Cap
+  (2026-12-01, median per omsättningsgrupp).
+
+Varför inte noll? Med nollkostnad och fyllning till stängningskurs blir bid-ask
+bounce en falsk edge: mean reversion på stängningskurser ser fantastisk ut på
+ren mätfelseffekt. Simulatorn ska belöna riktiga edges.
+
+## Topplistan
+
+Sharpe = medel(r − r_f) / std(r − r_f) · √252 på dagliga värden vid stängning, där
+r_f är ligans riskfria ränta (samma som räntan på kassan, så att bara kassa ger
+Sharpe 0). Dessutom Sortino, volatilitet, största nedgång och investeringsgrad. Den
+som i snitt haft mindre än `min_investeringsgrad` investerat rankas efter de andra.
+De första 20 handelsdagarna är listan preliminär.
+
+## Arkitektur
+
+Python, FastAPI, SQLite och serverrenderad HTML utan byggsteg och utan externa resurser.
+
+- `kedja.py` – hashkedjad händelselogg (`innehall = sha256(data)`, `hash = sha256(nr, tid, typ, foregaende, innehall)`).
+- `motor.py` – ren omräkning av ligorna ur händelserna; samma kod live och vid granskning.
+- `kalender.py` – Nasdaq Stockholms handelsdagar, halvdagar och ordertider.
+- `kurser/` – utbytbara kurskällor (`yahoo.py` nu; en betald källa är en ny klass med samma `hamta`).
+- `tjanst.py` – allt som skriver till kedjan, plus `tick` (stäng ordertid, hämta kurser, fyll, stämpla).
+- `granskning.py` – export, kontroll av export och kvitton, full verifiering.
+- `statistik.py` – Sharpe, Sortino, volatilitet, största nedgång.
+- `webb/` – mobilgränssnitt och API (`/api/v1`, beskrivning på `/api`).
+- `klient/` – Python-klient med ombalansering mot målvikter, och en exempelstrategi.
+
+Händelsetyper: `liga_skapad`, `medlem`, `order`, `order_makulerad`, `ordertid_stangd`,
+`tidsstampel`, `kurser`, `fyllning`, `losenord_aterstallning`.
+
+## Personuppgifter
+
+Smeknamn och lösenordshash (argon2), inget annat. Kedjan känner bara slumpade id:n,
+så ett konto kan tas bort utan att kedjan bryts. Inga spårningskakor, inga externa
+skript, inga IP-loggar i applikationen.
+
+## Utveckling
+
+```
+uv venv --python 3.13 .venv && uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/pytest -q
+```
+
+Lokalt: `LABBET_HOME=/tmp/labbet LABBET_SAKER_COOKIE=nej LABBET_TSA= .venv/bin/labbet webb`
+
+Drift: se [deploy/README.md](deploy/README.md).
+
+## Datakällor
+
+Kurser från Yahoo Finance (inofficiellt, utan garantier). Aktielistan från Nasdaq
+Nordic. Tidsstämplar från DigiCert, med Sectigo som reserv.

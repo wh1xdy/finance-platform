@@ -1,0 +1,7 @@
+<nav class="flikar">
+  <a href="/liga/{{ liga.id }}" {% if aktiv == 'portfolj' %}aria-current="page"{% endif %}>Portfölj</a>
+  <a href="/liga/{{ liga.id }}/topplista" {% if aktiv == 'topplista' %}aria-current="page"{% endif %}>Topplista</a>
+  <a href="/liga/{{ liga.id }}/aktier" {% if aktiv == 'aktier' %}aria-current="page"{% endif %}>Aktier</a>
+  <a href="/liga/{{ liga.id }}/historik" {% if aktiv == 'historik' %}aria-current="page"{% endif %}>Historik</a>
+  <a href="/liga/{{ liga.id }}/regler" {% if aktiv == 'regler' %}aria-current="page"{% endif %}>Regler</a>
+</nav>

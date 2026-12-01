@@ -1,0 +1,26 @@
+{% extends "bas.html" %}
+{% block titel %}Inbjudan – {{ liga.namn }}{% endblock %}
+{% block innehall %}
+<section class="kort">
+  <h1>Inbjudan till {{ liga.namn }}</h1>
+  <p class="ingress">Läs reglerna och kostnaderna. De är låsta och gäller alla i ligan på samma sätt.</p>
+  {% include "_regler.html" %}
+</section>
+<section class="kort smal">
+  <form method="post" class="formular">
+    <input type="hidden" name="godkant" value="{{ liga.parametrar_hash }}">
+    {% if s %}
+      <input type="hidden" name="csrf" value="{{ s.csrf }}">
+      <p>Du är inloggad som <strong>{{ s.smeknamn }}</strong>.</p>
+    {% else %}
+      <h2>Skapa konto</h2>
+      <p class="dampad">Välj ett smeknamn, inte ditt riktiga namn. Vi sparar bara smeknamnet och ett krypterat lösenord, ingen e-post.</p>
+      <label>Smeknamn <input name="smeknamn" value="{{ smeknamn or '' }}" minlength="2" maxlength="20" pattern="[A-Za-z0-9åäöÅÄÖ_\-]+" autocomplete="username" autocapitalize="none" required></label>
+      <label>Lösenord (minst 10 tecken) <input name="losenord" type="password" minlength="10" autocomplete="new-password" required></label>
+      <label>Lösenordet igen <input name="losenord2" type="password" minlength="10" autocomplete="new-password" required></label>
+    {% endif %}
+    <label class="kryss"><input type="checkbox" required> Jag har läst reglerna och kostnaderna och godkänner dem.</label>
+    <button class="primar">Gå med i ligan</button>
+  </form>
+</section>
+{% endblock %}

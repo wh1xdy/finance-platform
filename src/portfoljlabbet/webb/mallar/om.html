@@ -1,0 +1,39 @@
+{% extends "bas.html" %}
+{% block titel %}Om – Portföljlabbet{% endblock %}
+{% block innehall %}
+<h1>Om Portföljlabbet</h1>
+<section class="kort">
+  <h2>Vad det är</h2>
+  <p>En simulator för att öva på aktieinvesteringar och testa strategier. Alla har samma påhittade startkapital. Kurserna är riktiga stängningskurser från Stockholmsbörsen. Inga riktiga pengar används, och det finns inget att vinna eller förlora.</p>
+  <p>Simulatorn ger inga investeringsråd. Hur en strategi går här säger lite om hur den skulle gå med riktiga pengar.</p>
+</section>
+<section class="kort" id="rattvisa">
+  <h2>Varför du kan lita på resultaten</h2>
+  <p>Den som driver sajten är ofta själv med i ligan. Därför är reglerna gjorda så att man inte behöver lita på den personen:</p>
+  <ol>
+    <li><strong>Allt är händelser i en kedja.</strong> Ligans regler, varje order, varje makulering, varje dags kurser och varje fyllning läggs till i en logg där varje post innehåller hashen av den föregående. Den som ändrar en gammal post bryter kedjan.</li>
+    <li><strong>Reglerna är låsta.</strong> Courtage, slippage, period och aktieurval står i ligans första händelse. Det finns ingen funktion för att ändra dem.</li>
+    <li><strong>Ingen kan handla på ett känt pris.</strong> Ordertiden stänger före börsens stängning. Kedjans dåvarande huvud skickas då till en extern tidsstämplingstjänst (RFC 3161), som signerar att kedjan fanns vid den tidpunkten. Bara order som fanns i kedjan före den stämpeln fylls. Kom stämpeln för sent, eller visar kursdatan att priserna redan var kända, fylls ingenting den dagen.</li>
+    <li><strong>Fyllningen räknas om.</strong> Serverns resultat är bara ett påstående. Vem som helst kan räkna fram alla fyllningar, portföljer och topplistan ur kedjan med den öppna koden och se att de stämmer.</li>
+    <li><strong>Du får kvitton.</strong> Varje order ger ett kvitto med sin hash. Ändras eller försvinner din order syns det när kvittot kontrolleras mot en senare export.</li>
+    <li><strong>Koden är öppen.</strong> Sidfoten visar vilken version av koden som körs.</li>
+  </ol>
+</section>
+<section class="kort" id="granska">
+  <h2>Så granskar du själv</h2>
+  <p>Ladda ner kvitton och export under fliken Historik i din liga. Sedan, med Python installerat:</p>
+  <pre>pip install git+https://github.com/wh1xdy/finance-platform
+labbet verifiera-export export.json --kvitton kvitton.json --openssl</pre>
+  <p>Exporten visar allt i ligan fram till senaste fyllningen. Andras order som ännu inte fyllts visas bara som hashar, så att ingen kan kopiera dem innan de fyllts.</p>
+</section>
+<section class="kort" id="integritet">
+  <h2>Integritet</h2>
+  <ul>
+    <li>Vi sparar ett smeknamn, ett krypterat lösenord (argon2) och det du gör i simulatorn. Ingen e-post, inget namn, ingen ålder.</li>
+    <li>Inga spårningskakor, ingen statistiktjänst och inga externa skript. Den enda kakan behövs för inloggningen.</li>
+    <li>Simulatorn loggar inte IP-adresser. Sajten nås via Cloudflare, som förmedlar trafiken och ser den på vägen.</li>
+    <li>Händelsekedjan känner bara till ett slumpat id, inte ditt smeknamn. Tar du bort kontot raderas smeknamn och lösenord. Dina affärer ligger kvar under id:t, så att de andras resultat fortfarande går att kontrollera.</li>
+    <li>Det enda som lämnar servern är kedjans hash till tidsstämplingstjänsten och aktiernas symboler till kurskällan.</li>
+  </ul>
+</section>
+{% endblock %}

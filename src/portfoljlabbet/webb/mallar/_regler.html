@@ -1,0 +1,18 @@
+{% set p = liga.parametrar %}{% set k = p.kostnader %}
+<dl class="regler">
+  <dt>Period</dt><dd>{{ p.start }} – {{ p.slut }}</dd>
+  <dt>Startkapital</dt><dd>{{ p.startkapital|kr(0) }} (påhittat)</dd>
+  <dt>Aktier</dt><dd>{{ p.universum.aktier|length }} aktier på Stockholmsbörsen ({{ p.universum.namn }})</dd>
+  <dt>Fyllning</dt><dd>Alla order fylls till dagens stängningskurs. Ordertiden stänger {{ p.fyllning.minuter_fore }} minuter före börsens stängning (17:15 en vanlig dag). Order som kommer senare fylls nästa handelsdag. Samma regel gäller order från webben och från API:et.</dd>
+  <dt>Courtage</dt><dd>{{ (k.courtage_bps|float / 100)|tal(3) }} % av beloppet{% if k.courtage_min_kr|float > 0 %}, minst {{ k.courtage_min_kr|kr }}{% else %}, ingen minimiavgift{% endif %}.</dd>
+  <dt>Slippage</dt><dd>Halva den modellerade spreaden: köp sker något över och sälj något under stängningskursen. Spreaden beror på aktiens medianomsättning de senaste {{ k.omsattning_dagar }} handelsdagarna:
+    <table class="liten"><thead><tr><th>Omsättning per dag</th><th>Spread</th><th>Slippage</th></tr></thead><tbody>
+    {% for g, b in k.spread_nivaer %}<tr><td>{% if g|float > 0 %}minst {{ (g|float / 1000000)|tal(0) }} MSEK{% else %}lägre{% endif %}</td><td>{{ (b|float / 100)|tal(2) }} %</td><td>{{ (b|float / 200)|tal(3) }} %</td></tr>{% endfor %}
+    </tbody></table>
+    Saknas historik räknas spreaden som {{ (k.spread_utan_historik_bps|float / 100)|tal(2) }} %.</dd>
+  <dt>Kassa</dt><dd>Kassan får {{ (p.riskfri_ranta_ar|float * 100)|tal(2) }} % ränta per år. Det är också den riskfria räntan i Sharpekvoten.</dd>
+  <dt>Topplista</dt><dd>Rangordnas efter Sharpekvot (riskjusterad avkastning) på dagliga värden vid stängning. Den som i snitt haft mindre än {{ (p.min_investeringsgrad|float * 100)|tal(0) }} % investerat hamnar efter de andra. De första {{ p.min_dagar_for_rankning }} handelsdagarna är listan preliminär.</dd>
+  <dt>Order</dt><dd>Köp och sälj av hela aktier. Ingen blankning och inga lån. Ett köp som kassan inte räcker till fylls så långt kassan räcker.</dd>
+  <dt>Utdelningar och splittar</dt><dd>Utdelningar sätts in i kassan på x-dagen. Vid split räknas innehavet om, och delar av aktier betalas ut till stängningskursen.</dd>
+  <dt>Låsta regler</dt><dd>Reglerna ovan är låsta i ligans första händelse och kan inte ändras av någon, inte heller av den som driver sajten. Kontrollsumma: <code class="hash">{{ liga.parametrar_hash }}</code></dd>
+</dl>

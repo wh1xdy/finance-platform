@@ -1,0 +1,490 @@
+"""Tjänstelagret: allt som skriver till kedjan går härigenom.
+
+Det finns medvetet ingen funktion som ändrar en ligas parametrar, en order, en
+kassa eller ett innehav. Det enda som ändrar en portfölj är `fyllning`, och den
+räknas fram av motorn ur reglerna.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import secrets
+import threading
+import tomllib
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError, VerifyMismatchError
+
+from portfoljlabbet import Fel, db as dbmod, kalender, kedja, universum
+from portfoljlabbet.config import Konfig, konfig as las_konfig
+from portfoljlabbet.kalender import Tillfalle
+from portfoljlabbet.kedja import Handelse
+from portfoljlabbet.kurser import Kurskalla, kalla as valj_kalla
+from portfoljlabbet.motor import Liga, Tillstand
+from portfoljlabbet.tid import STOCKHOLM, fran_iso, iso, nu
+
+HISTORIKDAGAR = 25
+MAX_ANTAL = 10_000_000
+SMEKNAMN = re.compile(r"^[A-Za-z0-9åäöÅÄÖ_\-]{2,20}$")
+_ph = PasswordHasher()
+
+
+def _h(s: str) -> str:
+    return hashlib.sha256(s.encode()).hexdigest()
+
+
+def standardparametrar() -> dict:
+    return {
+        "valuta": "SEK",
+        "riskfri_ranta_ar": "0",
+        "min_investeringsgrad": "0.5",
+        "min_dagar_for_rankning": 20,
+        "krav_tidsstampel": True,
+        "fyllning": {"typ": "stangning", "minuter_fore": 15},
+        "kostnader": {
+            "courtage_bps": "5",
+            "courtage_min_kr": "0",
+            "slippage": "halv_spread",
+            "spread_nivaer": [["500000000", "5"], ["100000000", "8"], ["25000000", "14"], ["5000000", "25"],
+                              ["0", "50"]],
+            "omsattning_dagar": 20,
+            "min_dagar_historik": 5,
+            "spread_utan_historik_bps": "50",
+        },
+        "order": {"max_oppna_per_deltagare": 2000, "hela_aktier": True, "blankning": False},
+    }
+
+
+def _sla_ihop(bas: dict, over: dict) -> dict:
+    ut = dict(bas)
+    for k, v in over.items():
+        ut[k] = _sla_ihop(bas[k], v) if isinstance(v, dict) and isinstance(bas.get(k), dict) else v
+    return ut
+
+
+def bygg_parametrar(fil: dict, idag: date) -> dict:
+    p = _sla_ihop(standardparametrar(), fil)
+    for nyckel in ("namn", "start", "slut", "startkapital", "universum"):
+        if nyckel not in p:
+            raise Fel(f"Ligafilen saknar {nyckel}")
+    start, slut = date.fromisoformat(p["start"]), date.fromisoformat(p["slut"])
+    if not kalender.handelsdag(start):
+        raise Fel(f"Startdagen {start} är ingen handelsdag.")
+    if slut <= start:
+        raise Fel("Slutdagen måste vara efter startdagen.")
+    if start < idag:
+        raise Fel("Startdagen har redan passerat.")
+    if Decimal(p["startkapital"]) <= 0:
+        raise Fel("Startkapitalet måste vara positivt.")
+    k = p["kostnader"]
+    if Decimal(k["courtage_bps"]) < 0 or Decimal(k["courtage_min_kr"]) < 0:
+        raise Fel("Kostnaderna får inte vara negativa.")
+    if k["slippage"] != "halv_spread":
+        raise Fel("Okänd slippagemodell.")
+    granser = [Decimal(g) for g, _ in k["spread_nivaer"]]
+    if granser != sorted(granser, reverse=True) or granser[-1] != 0:
+        raise Fel("spread_nivaer ska ha fallande omsättningsgränser och sluta med 0.")
+    if p["fyllning"].get("typ") != "stangning" or not 0 < int(p["fyllning"]["minuter_fore"]) <= 240:
+        raise Fel("Fyllningen ska vara typ stangning med minuter_fore mellan 1 och 240.")
+    if p["order"].get("blankning") or not p["order"].get("hela_aktier", True):
+        raise Fel("Blankning och delar av aktier finns inte ännu.")
+    r = Decimal(p["riskfri_ranta_ar"])
+    # Räntan per handelsdag, låst med tolv decimaler så att alla räknar likadant.
+    p["kassaranta_dag"] = format((Decimal(1) + r) ** (Decimal(1) / Decimal(252)) - 1, "f")[:14] if r else "0"
+    if isinstance(p["universum"], str):
+        namn = p["universum"]
+        p["universum"] = {"namn": namn, "aktier": [{k_: a[k_] for k_ in ("ticker", "yahoo", "namn", "isin")}
+                                                   for a in universum.ladda(namn)]}
+    return p
+
+
+@dataclass
+class Kvitto:
+    order_id: str
+    nr: int
+    tid: str
+    hash: str
+    innehall: str
+    data: dict
+
+    def som_dict(self) -> dict:
+        return self.__dict__.copy()
+
+
+class Labb:
+    def __init__(self, konfig: Konfig | None = None, kalla: Kurskalla | None = None):
+        self.konfig = konfig or las_konfig()
+        self.konfig.skapa_kataloger()
+        self.db = dbmod.oppna(self.konfig.databas)
+        self._kalla = kalla
+        self._las = threading.RLock()
+        self._tillstand = Tillstand()
+        self._inloggningsfel: dict[str, list[datetime]] = {}
+
+    @property
+    def kalla(self) -> Kurskalla:
+        if self._kalla is None:
+            self._kalla = valj_kalla(self.konfig.kurskalla)
+        return self._kalla
+
+    # ---------- kedjan ----------
+
+    def tillstand(self) -> Tillstand:
+        with self._las:
+            for h in kedja.alla(self.db, self._tillstand.nr):
+                self._tillstand.tillampa(h)
+            return self._tillstand
+
+    def logga(self, typ: str, data: dict) -> Handelse:
+        with self._las:
+            h = kedja.logga(self.db, typ, data)
+            self.tillstand()
+            return h
+
+    def arkivera(self, innehall: bytes, typ: str) -> tuple[str, str]:
+        sha = hashlib.sha256(innehall).hexdigest()
+        rel = f"{sha[:2]}/{sha}.{typ}"
+        fil = self.konfig.arkiv / rel
+        if not fil.exists():
+            fil.parent.mkdir(parents=True, exist_ok=True)
+            fil.write_bytes(innehall)
+            fil.chmod(0o444)
+        return sha, rel
+
+    def stampla(self) -> Handelse | None:
+        """Tidsstämpla kedjans huvud hos första TSA som svarar. Loggar `tidsstampel`."""
+        from portfoljlabbet import stampel
+
+        if not self.konfig.tsa:
+            return None
+        h = kedja.huvud(self.db)
+        if h is None or h.typ == "tidsstampel":
+            return None
+        fel = []
+        for url in self.konfig.tsa:
+            try:
+                der, info = stampel.hamta(url, h.hash)
+            except Fel as e:
+                fel.append(str(e))
+                continue
+            fil = f"{h.nr:07d}-{h.hash[:16]}.tsr"
+            (self.konfig.stamplar / fil).write_bytes(der)
+            return self.logga("tidsstampel", {"handelse": h.nr, "hash": h.hash, "tsa": url, "tsa_namn": info.tsa_namn,
+                                              "tid": info.tid, "serienummer": str(info.serienummer), "fil": fil})
+        raise Fel("Ingen tidsstämplingstjänst svarade: " + "; ".join(fel))
+
+    # ---------- konton ----------
+
+    def skapa_anvandare(self, smeknamn: str, losenord: str, admin: bool = False) -> str:
+        if not SMEKNAMN.match(smeknamn):
+            raise Fel("Smeknamnet ska vara 2–20 tecken: bokstäver, siffror, - och _.")
+        if len(losenord) < 10:
+            raise Fel("Lösenordet ska vara minst 10 tecken.")
+        if self.db.execute("SELECT 1 FROM anvandare WHERE smeknamn = ?", (smeknamn,)).fetchone():
+            raise Fel("Smeknamnet är upptaget.")
+        aid = "u_" + secrets.token_hex(8)
+        self.db.execute("INSERT INTO anvandare (id, smeknamn, losenord, admin, skapad) VALUES (?, ?, ?, ?, ?)",
+                        (aid, smeknamn, _ph.hash(losenord), int(admin), iso(nu())))
+        return aid
+
+    def logga_in(self, smeknamn: str, losenord: str) -> str:
+        nyckel = smeknamn.lower()
+        nar = nu()
+        fel = [t for t in self._inloggningsfel.get(nyckel, []) if nar - t < timedelta(minutes=15)]
+        if len(fel) >= 10:
+            raise Fel("För många misslyckade försök. Vänta en kvart.")
+        r = self.db.execute("SELECT * FROM anvandare WHERE smeknamn = ? AND borttagen IS NULL", (smeknamn,)).fetchone()
+        try:
+            if r is None:
+                raise VerifyMismatchError
+            _ph.verify(r["losenord"], losenord)
+        except VerificationError:
+            fel.append(nar)
+            self._inloggningsfel[nyckel] = fel
+            raise Fel("Fel smeknamn eller lösenord.") from None
+        self._inloggningsfel.pop(nyckel, None)
+        return r["id"]
+
+    def ny_session(self, anvandare_id: str) -> tuple[str, str]:
+        token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
+        t = iso(nu())
+        self.db.execute("INSERT INTO session VALUES (?, ?, ?, ?, ?)", (_h(token), anvandare_id, csrf, t, t))
+        return token, csrf
+
+    def session(self, token: str | None):
+        if not token:
+            return None
+        r = self.db.execute("SELECT s.*, a.smeknamn, a.admin FROM session s JOIN anvandare a ON a.id = s.anvandare_id "
+                            "WHERE s.token_hash = ? AND a.borttagen IS NULL", (_h(token),)).fetchone()
+        if r is None or nu() - fran_iso(r["senast"]) > timedelta(days=30):
+            return None
+        return r
+
+    def avsluta_session(self, token: str) -> None:
+        self.db.execute("DELETE FROM session WHERE token_hash = ?", (_h(token),))
+
+    def byt_losenord(self, anvandare_id: str, nytt: str) -> None:
+        if len(nytt) < 10:
+            raise Fel("Lösenordet ska vara minst 10 tecken.")
+        self.db.execute("UPDATE anvandare SET losenord = ? WHERE id = ?", (_ph.hash(nytt), anvandare_id))
+        self.db.execute("DELETE FROM session WHERE anvandare_id = ?", (anvandare_id,))
+
+    def ny_api_nyckel(self, anvandare_id: str, namn: str) -> str:
+        nyckel = "lab_" + secrets.token_urlsafe(32)
+        self.db.execute("INSERT INTO api_nyckel (anvandare_id, hash, prefix, namn, skapad) VALUES (?, ?, ?, ?, ?)",
+                        (anvandare_id, _h(nyckel), nyckel[:10], namn[:40] or "nyckel", iso(nu())))
+        return nyckel
+
+    def api_anvandare(self, nyckel: str) -> str | None:
+        r = self.db.execute("SELECT k.id, k.anvandare_id FROM api_nyckel k JOIN anvandare a ON a.id = k.anvandare_id "
+                            "WHERE k.hash = ? AND k.aterkallad IS NULL AND a.borttagen IS NULL",
+                            (_h(nyckel),)).fetchone()
+        if r is None:
+            return None
+        self.db.execute("UPDATE api_nyckel SET senast_anvand = ? WHERE id = ?", (iso(nu())[:10], r["id"]))
+        return r["anvandare_id"]
+
+    def aterkalla_api_nyckel(self, anvandare_id: str, nyckel_id: int) -> None:
+        self.db.execute("UPDATE api_nyckel SET aterkallad = ? WHERE id = ? AND anvandare_id = ?",
+                        (iso(nu()), nyckel_id, anvandare_id))
+
+    def ta_bort_konto(self, anvandare_id: str) -> None:
+        """Smeknamn och lösenord raderas. Kedjan känner bara id:t, så portföljen
+        ligger kvar i ligan som 'borttaget konto' och kedjan går fortfarande att kontrollera."""
+        with dbmod.transaktion(self.db):
+            self.db.execute("DELETE FROM session WHERE anvandare_id = ?", (anvandare_id,))
+            self.db.execute("UPDATE api_nyckel SET aterkallad = ? WHERE anvandare_id = ?", (iso(nu()), anvandare_id))
+            self.db.execute("UPDATE anvandare SET smeknamn = NULL, losenord = NULL, borttagen = ? WHERE id = ?",
+                            (iso(nu()), anvandare_id))
+
+    def smeknamn(self) -> dict[str, str]:
+        return {r["id"]: r["smeknamn"] or "borttaget konto" for r in self.db.execute("SELECT id, smeknamn FROM anvandare")}
+
+    def skapa_aterstallning(self, smeknamn: str) -> str:
+        r = self.db.execute("SELECT id FROM anvandare WHERE smeknamn = ? AND borttagen IS NULL", (smeknamn,)).fetchone()
+        if r is None:
+            raise Fel("Ingen sådan användare.")
+        kod = secrets.token_urlsafe(24)
+        self.db.execute("INSERT INTO aterstallning VALUES (?, ?, ?, NULL)",
+                        (_h(kod), r["id"], iso(nu() + timedelta(hours=24))))
+        # Loggas öppet: operatören kan inte i smyg ta över ett konto.
+        self.logga("losenord_aterstallning", {"anvandare_id": r["id"]})
+        return f"{self.konfig.bas_url}/aterstall/{kod}"
+
+    def anvand_aterstallning(self, kod: str, nytt: str) -> str:
+        r = self.db.execute("SELECT * FROM aterstallning WHERE kod_hash = ? AND anvand IS NULL", (_h(kod),)).fetchone()
+        if r is None or fran_iso(r["giltig_till"]) < nu():
+            raise Fel("Länken är ogiltig eller har gått ut.")
+        self.byt_losenord(r["anvandare_id"], nytt)
+        self.db.execute("UPDATE aterstallning SET anvand = ? WHERE kod_hash = ?", (iso(nu()), _h(kod)))
+        return r["anvandare_id"]
+
+    # ---------- ligor ----------
+
+    def skapa_liga(self, fil: Path) -> Liga:
+        with open(fil, "rb") as f:
+            p = bygg_parametrar(tomllib.load(f), nu().astimezone(STOCKHOLM).date())
+        liga_id = "l_" + secrets.token_hex(4)
+        self.logga("liga_skapad", {"liga_id": liga_id, "parametrar": p, "parametrar_hash": kedja.innehallshash(p)})
+        self.stampla_tyst()
+        return self.tillstand().ligor[liga_id]
+
+    def liga(self, liga_id: str) -> Liga:
+        liga = self.tillstand().ligor.get(liga_id)
+        if liga is None:
+            raise Fel("Ligan finns inte.")
+        return liga
+
+    def skapa_inbjudningar(self, liga_id: str, antal: int, dagar: int = 14) -> list[str]:
+        self.liga(liga_id)
+        ut = []
+        for _ in range(antal):
+            kod = secrets.token_urlsafe(16)
+            self.db.execute("INSERT INTO inbjudan VALUES (?, ?, ?, ?, NULL, NULL)",
+                            (_h(kod), liga_id, iso(nu()), iso(nu() + timedelta(days=dagar))))
+            ut.append(f"{self.konfig.bas_url}/inbjudan/{kod}")
+        return ut
+
+    def inbjudan(self, kod: str) -> Liga:
+        r = self.db.execute("SELECT * FROM inbjudan WHERE kod_hash = ?", (_h(kod),)).fetchone()
+        if r is None or r["anvand"] or fran_iso(r["giltig_till"]) < nu():
+            raise Fel("Inbjudan är ogiltig, redan använd eller har gått ut.")
+        return self.liga(r["liga_id"])
+
+    def anvand_inbjudan(self, kod: str, anvandare_id: str, godkant: str) -> Liga:
+        with self._las:
+            liga = self.inbjudan(kod)
+            self.ga_med(liga.id, anvandare_id, godkant)
+            self.db.execute("UPDATE inbjudan SET anvand = ?, anvand_av = ? WHERE kod_hash = ?",
+                            (iso(nu()), anvandare_id, _h(kod)))
+            return liga
+
+    def ga_med(self, liga_id: str, anvandare_id: str, godkant: str) -> None:
+        with self._las:
+            liga = self.liga(liga_id)
+            if godkant != liga.parametrar_hash:
+                raise Fel("Du måste godkänna ligans regler och kostnader (de kan ha ändrats sedan sidan laddades).")
+            if anvandare_id in liga.deltagare:
+                raise Fel("Du är redan med i ligan.")
+            if nu() >= liga.forsta_ordertid():
+                raise Fel("Ligan har redan startat.")
+            self.logga("medlem", {"liga_id": liga_id, "anvandare_id": anvandare_id, "godkant": godkant})
+
+    def mina_ligor(self, anvandare_id: str) -> list[Liga]:
+        return [l for l in self.tillstand().ligor.values() if anvandare_id in l.deltagare]
+
+    # ---------- order ----------
+
+    def lagg_ordrar(self, liga_id: str, anvandare_id: str, ordrar: list[dict], kanal: str) -> list[Kvitto]:
+        """Lägger en eller flera order (allt eller inget). Varje order blir en händelse."""
+        with self._las:
+            liga = self.liga(liga_id)
+            if anvandare_id not in liga.deltagare:
+                raise Fel("Du är inte med i ligan.")
+            t = kalender.nasta_tillfalle(nu(), liga.start, liga.slut, liga.minuter_fore)
+            if t is None:
+                raise Fel("Ligan har slutat – inga fler order.")
+            if not 1 <= len(ordrar) <= 500:
+                raise Fel("En begäran får innehålla 1–500 order.")
+            oppna = sum(1 for o in liga.ordrar.values() if o.anvandare_id == anvandare_id and o.status == "oppen")
+            if oppna + len(ordrar) > int(liga.parametrar["order"]["max_oppna_per_deltagare"]):
+                raise Fel("För många öppna order.")
+            uni = liga.universum
+            rena = []
+            for i, o in enumerate(ordrar, 1):
+                ticker = str(o.get("ticker", "")).strip().upper()
+                sida = {"kop": "kop", "köp": "kop", "salj": "salj", "sälj": "salj"}.get(str(o.get("sida", "")).lower())
+                try:
+                    antal = int(o.get("antal"))
+                except (TypeError, ValueError):
+                    antal = 0
+                if ticker not in uni:
+                    raise Fel(f"Order {i}: {ticker or '(tom)'} finns inte i ligans aktieurval.")
+                if sida is None:
+                    raise Fel(f"Order {i}: sida ska vara kop eller salj.")
+                if not 1 <= antal <= MAX_ANTAL:
+                    raise Fel(f"Order {i}: antal ska vara ett heltal 1–{MAX_ANTAL}.")
+                rena.append({"liga_id": liga_id, "anvandare_id": anvandare_id, "order_id": "o_" + secrets.token_hex(8),
+                             "ticker": ticker, "sida": sida, "antal": antal, "tillfalle": t.nyckel, "kanal": kanal,
+                             "ref": str(o.get("ref", ""))[:64]})
+            kvitton = []
+            with dbmod.transaktion(self.db):
+                for d in rena:
+                    h = kedja.logga(self.db, "order", d)
+                    kvitton.append(Kvitto(d["order_id"], h.nr, h.tid, h.hash, h.innehall, d))
+            self.tillstand()
+            return kvitton
+
+    def makulera(self, liga_id: str, anvandare_id: str, order_id: str) -> Handelse:
+        with self._las:
+            liga = self.liga(liga_id)
+            o = liga.ordrar.get(order_id)
+            if o is None or o.anvandare_id != anvandare_id:
+                raise Fel("Ordern finns inte.")
+            if o.status != "oppen" or o.makulerad_nr is not None:
+                raise Fel("Ordern är inte öppen.")
+            if self.order_last(liga, o.nr):
+                raise Fel("Ordertiden har passerat. Ordern fylls vid dagens stängning och kan inte makuleras.")
+            return self.logga("order_makulerad", {"liga_id": liga_id, "anvandare_id": anvandare_id, "order_id": order_id})
+
+    def order_last(self, liga: Liga, nr: int) -> bool:
+        """Sant om ordern ingår i ett tillfälle vars ordertid passerats men som inte fyllts än."""
+        t = self.tillstand()
+        for nyckel, st in t.stangningar.items():
+            d = nyckel.split("/")[0]
+            if d not in liga.fyllda and liga.start.isoformat() <= d <= liga.slut.isoformat() and nr <= st.sista_nr:
+                return True
+        idag = nu().astimezone(STOCKHOLM).date()
+        if kalender.handelsdag(idag) and liga.start <= idag <= liga.slut and idag.isoformat() not in liga.fyllda:
+            return nu() >= Tillfalle(idag).ordertid(liga.minuter_fore)
+        return False
+
+    # ---------- schemalagt jobb ----------
+
+    def tick(self, logg=print) -> None:
+        """Körs var femte minut. Idempotent: stänger ordertid, hämtar kurser, fyller och stämplar."""
+        loggat = False
+        t = self.tillstand()
+        idag = nu().astimezone(STOCKHOLM).date()
+        aktiva = [l for l in t.ligor.values() if l.slut.isoformat() not in l.fyllda]
+        if not aktiva:
+            return
+
+        # 1. Stäng ordertiden.
+        if kalender.handelsdag(idag):
+            berorda = [l for l in aktiva if l.start <= idag <= l.slut]
+            tf = Tillfalle(idag)
+            if berorda and tf.nyckel not in t.stangningar and \
+                    nu() >= max(tf.ordertid(l.minuter_fore) for l in berorda) and nu() < kalender.stangningstid(idag):
+                h = kedja.huvud(self.db)
+                self.logga("ordertid_stangd", {"tillfalle": tf.nyckel, "sista_nr": h.nr if h else 0})
+                logg(f"Ordertiden för {tf.nyckel} stängd.")
+                self.stampla_tyst(logg)
+
+        # 2. Kurser för dagar som saknas (inklusive historik före start för spreadmodellen).
+        behov: set[date] = set()
+        for l in aktiva:
+            behov.update(kalender.handelsdagar_fore(l.start, HISTORIKDAGAR))
+            behov.update(kalender.handelsdagar(l.start, min(idag, l.slut)))
+        saknas = sorted(d for d in behov if d not in t.kursmeta
+                        and nu() >= kalender.stangningstid(d) + timedelta(minutes=45))
+        if saknas:
+            symboler: dict[str, str] = {}
+            for l in aktiva:
+                symboler.update({a["ticker"]: a["yahoo"] for a in l.parametrar["universum"]["aktier"]})
+            loggat |= self.registrera_kurser(symboler, saknas, idag, logg)
+
+        # 3. Fyll och värdera, dag för dag i ordning.
+        t = self.tillstand()
+        for l in aktiva:
+            for d in kalender.handelsdagar(l.start, min(idag, l.slut)):
+                if d.isoformat() in l.fyllda:
+                    continue
+                if d not in t.kursmeta:
+                    break
+                res = t.berakna_fyllning(l, d)
+                self.logga("fyllning", res.data)
+                loggat = True
+                logg(f"{l.namn}: {d} {'fylld' if res.data['giltig'] else 'ej fylld: ' + res.data['orsak']}, "
+                     f"{len(res.data['affarer'])} affärer.")
+        if loggat:
+            self.stampla_tyst(logg)
+
+    def registrera_kurser(self, symboler: dict[str, str], dagar: list[date], idag: date, logg=print) -> bool:
+        svar = self.kalla.hamta(symboler, dagar[0], dagar[-1])
+        if svar.fel:
+            logg(f"Kurskällan gav fel för {len(svar.fel)} aktier: " + ", ".join(sorted(svar.fel)[:10]))
+        if not svar.dagar:
+            logg("Kurskällan gav inga kurser alls – försöker igen senare.")
+            return False
+        sha, rel = self.arkivera(svar.ra, svar.ra_typ)
+        loggat = False
+        for d in dagar:
+            dag = svar.dagar.get(d)
+            tackning = len(dag.kurser) / len(symboler) if dag else 0.0
+            if tackning < 0.05 and d < idag:
+                data = {"datum": d.isoformat(), "kalla": svar.kalla, "ra_sha256": sha, "ra_fil": rel,
+                        "ingen_handel": True}
+            elif tackning >= 0.8 or (dag and d < idag):
+                data = {"datum": d.isoformat(), "kalla": svar.kalla, "ra_sha256": sha, "ra_fil": rel,
+                        "ingen_handel": False, "kurser": dag.kurser, "handelns_slut": dag.handelns_slut,
+                        "senast_handlad": dag.senast_handlad, "utdelningar": dag.utdelningar,
+                        "splittar": dag.splittar, "hamtad_i_efterhand": d < idag}
+            else:
+                logg(f"Kurser för {d}: bara {tackning:.0%} av aktierna – väntar.")
+                break
+            self.logga("kurser", data)
+            loggat = True
+            logg(f"Kurser för {d} registrerade ({len(data.get('kurser', {}))} aktier).")
+        return loggat
+
+    def stampla_tyst(self, logg=print) -> None:
+        try:
+            self.stampla()
+        except Fel as e:
+            logg(f"VARNING: {e}")

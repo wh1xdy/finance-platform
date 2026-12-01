@@ -1,0 +1,18 @@
+[Unit]
+Description=Portföljlabbet: stäng ordertid, hämta kurser, fyll, stämpla
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=labbet
+Group=labbet
+WorkingDirectory=/opt/portfoljlabbet
+EnvironmentFile=/etc/portfoljlabbet.env
+ExecStart=/opt/portfoljlabbet/.venv/bin/labbet tick
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/portfoljlabbet
+UMask=0077

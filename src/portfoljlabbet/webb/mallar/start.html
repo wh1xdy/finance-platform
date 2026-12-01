@@ -1,0 +1,12 @@
+{% extends "bas.html" %}
+{% block innehall %}
+<h1>Mina ligor</h1>
+{% for v in ligor %}
+  <a class="kort ligakort" href="/liga/{{ v.liga.id }}">
+    <div class="rad"><strong>{{ v.liga.namn }}</strong><span class="dampad">{{ v.liga.start }} – {{ v.liga.slut }}</span></div>
+    <div class="rad stor"><span>{{ v.varde|kr }}</span><span class="{{ 'upp' if v.avkastning >= 0 else 'ned' }}">{{ v.avkastning|procent(2, true) }}</span></div>
+  </a>
+{% else %}
+  <p class="kort">Du är inte med i någon liga än. Be om en inbjudan.</p>
+{% endfor %}
+{% endblock %}

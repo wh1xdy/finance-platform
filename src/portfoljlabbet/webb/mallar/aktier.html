@@ -1,0 +1,22 @@
+{% extends "bas.html" %}
+{% block titel %}Aktier – {{ liga.namn }}{% endblock %}
+{% block innehall %}
+<h1>{{ liga.namn }}</h1>
+{% set aktiv = 'aktier' %}{% include "_flikar.html" %}
+<section class="kort">
+  <h2>Aktier ({{ aktier|length }})</h2>
+  <p class="dampad">Senaste registrerade stängningskurs{% if kursdag %} ({{ kursdag }}){% endif %}. Slippage är vad nästa fyllning kostar utöver courtaget, enligt ligans spreadmodell.</p>
+  <input type="search" class="filter" data-filter="#aktielista" placeholder="Sök aktie" aria-label="Sök aktie">
+  <div class="rulla">
+  <table class="tabell" id="aktielista">
+    <thead><tr><th>Aktie</th><th class="tal">Kurs</th><th class="tal">Slippage</th></tr></thead>
+    <tbody>
+    {% for a in aktier %}
+      <tr><td><strong>{{ a.ticker }}</strong><br><span class="dampad">{{ a.namn }}</span></td>
+        <td class="tal">{{ a.kurs|tal }}</td><td class="tal">{{ (a.spread_bps|float / 200)|tal(3) }} %</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
