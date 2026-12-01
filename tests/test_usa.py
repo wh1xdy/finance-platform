@@ -46,3 +46,29 @@ def test_order_efter_stockholms_ordertid_hinner_till_usa(labb, ligafil, klocka):
                                   {"ticker": "AAA", "sida": "kop", "antal": 1}], "api")
     assert k[0].data["tillfalle"] == "2026-12-07/stangning_us"
     assert k[1].data["tillfalle"] == "2026-12-08/stangning"
+
+
+def test_strypning_ger_ingen_lucka(labb, ligafil, klocka, monkeypatch):
+    """Ger kurskällan 429 för många aktier registreras inget; nästa körning hämtar om allt."""
+    from portfoljlabbet.kurser import Svar
+
+    riktig = labb.kalla.hamta
+
+    def strypt(symboler, fran, till):
+        svar = riktig(symboler, fran, till)
+        for dag in svar.dagar.values():
+            dag.kurser.pop("BBB B", None)
+            dag.kurser.pop("CCC", None)
+        return Svar(svar.kalla, svar.dagar, svar.ra, svar.ra_typ, {"BBB B": "HTTP 429", "CCC": "HTTP 429"})
+
+    klocka(stockholm(2026, 12, 2))
+    lid = labb.skapa_liga(ligafil()).id
+    monkeypatch.setattr(labb.kalla, "hamta", strypt)
+    klocka(stockholm(2026, 12, 4, 20))
+    labb.tick(tyst)
+    assert not labb.tillstand().kursmeta
+    monkeypatch.setattr(labb.kalla, "hamta", riktig)
+    labb.tick(tyst)
+    t = labb.tillstand()
+    assert t.kursmeta and all({"AAA", "BBB B", "CCC"} <= set(k) for k in t.kurser.values())
+    assert lid in t.ligor

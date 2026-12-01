@@ -572,6 +572,12 @@ class Labb:
         svar = self.kalla.hamta(alla, dagar[0], dagar[-1])
         if svar.fel:
             logg(f"Kurskällan gav fel för {len(svar.fel)} aktier ({marknad}): " + ", ".join(sorted(svar.fel)[:10]))
+        # Tillfälliga fel (strypning, nätverk, serverfel) får inte bli luckor i kedjan: då väntar vi och
+        # hämtar om. Bara "finns inte" (404) och obegripliga svar räknas som att aktien saknar kurs.
+        tillfalliga = [t for t, e in svar.fel.items() if not e.startswith(("HTTP 404", "kunde inte tolka"))]
+        if len(tillfalliga) > max(1, len(alla) // 100):
+            logg(f"{len(tillfalliga)} tillfälliga fel från kurskällan ({marknad}) – försöker igen vid nästa körning.")
+            return False
         if not svar.dagar:
             logg(f"Kurskällan gav inga kurser alls för {marknad} – försöker igen senare.")
             return False
