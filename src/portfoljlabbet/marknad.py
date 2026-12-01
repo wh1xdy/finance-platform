@@ -264,7 +264,7 @@ def berakna(historik: list[list], utdelningar: list[list], tidsserie: list, valu
     k = [abs(v) for _, v, _ in r.kvartal("NetIncome")[-4:]]
     if len(k) == 4:
         storst, ovriga = max(k), sorted(k)[:3]
-        n["engangspost"] = storst > 3 * max(sum(ovriga) / 3, 1e-9) and storst > 0.6 * abs(r.tolv("NetIncome") or 0)
+        n["engangspost"] = storst > 4 * max(sum(ovriga) / 3, 1e-9) and storst > 0.7 * abs(r.tolv("NetIncome") or 0)
     else:
         n["engangspost"] = False
 

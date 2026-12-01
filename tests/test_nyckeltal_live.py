@@ -156,6 +156,9 @@ def test_engangspost_och_investerat_kapital():
     n = marknad.berakna([["2026-11-30", 90.0]], [], rap, {"SEK": 1.0}, date(2026, 12, 1))
     assert n["engangspost"] is True
     assert marknad.berakna([["2026-11-30", 90.0]], [], rapport(), {"SEK": 1.0}, date(2026, 12, 1))["engangspost"] is False
+    tillvaxt = rapport()
+    tillvaxt[2] = kv("NetIncome", [64, 3.7, 21.5, 61.5, 148.5])  # Yubico: starkt kvartal, ingen engångspost
+    assert marknad.berakna([["2026-11-30", 90.0]], [], tillvaxt, {"SEK": 1.0}, date(2026, 12, 1))["engangspost"] is False
     # ROIC på eget kapital + nettoskuld (snitt), inte Yahoos InvestedCapital (300 i testdatan).
     n = marknad.berakna([["2026-11-30", 90.0]], [], rapport(), {"SEK": 1.0}, date(2026, 12, 1))
     assert n["roic"] == pytest.approx(60 * 0.8 / (200 + 40))
