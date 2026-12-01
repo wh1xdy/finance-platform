@@ -11,6 +11,10 @@ den lades. Ett fyllningstillfälle är giltigt bara om
   3. kursdatan inte visar avslut efter den tidpunkten saknas (dvs. priset var okänt).
 Bara order som ligger i kedjan före stängningen fylls. En makulering som loggats
 efter stängningen gäller först efter fyllningen.
+
+Förseglade order (`order_forseglad`) är tidslåst krypterade till drand-rundan
+direkt efter ordertiden och får innehåll först med `order_oppnad`. Bara öppnade
+order fylls; klartexten måste höra till rätt användare, liga och order-id.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
 
+from portfoljlabbet import forsegling
 from portfoljlabbet.kalender import Tillfalle, stangningstid
 from portfoljlabbet.kedja import Handelse, innehallshash, kanonisk
 from portfoljlabbet.tid import fran_iso
@@ -63,6 +68,9 @@ class Order:
     belopp: str | None = None
     kommentar: str = ""
     fylld_datum: str | None = None
+    forseglad: bool = False
+    runda: int | None = None
+    oppnad: bool = False
 
     def som_dict(self) -> dict:
         return {k: getattr(self, k) for k in self.__dataclass_fields__}
@@ -191,6 +199,52 @@ class Tillstand:
         liga.ordrar[d["order_id"]] = Order(d["order_id"], h.nr, h.tid, d["liga_id"], d["anvandare_id"], d["ticker"],
                                            d["sida"], int(d["antal"]), d["tillfalle"], d.get("kanal", ""),
                                            d.get("ref", ""))
+
+    def _order_forseglad(self, h: Handelse, d: dict) -> None:
+        liga = self.ligor.get(d["liga_id"])
+        if liga is None or d["anvandare_id"] not in liga.deltagare:
+            return self._avvikelse(h, "förseglad order från någon som inte är med i ligan")
+        if not forsegling.ORDER_ID.match(d["order_id"]) or d["order_id"] in liga.ordrar:
+            return self._avvikelse(h, "ogiltigt eller upprepat order-id")
+        t = Tillfalle.fran_nyckel(d["tillfalle"])
+        ordertid = t.ordertid(liga.minuter_fore)
+        if fran_iso(h.tid) >= ordertid:
+            return self._avvikelse(h, "ordern lades efter ordertiden för sitt tillfälle")
+        try:
+            rubrik = forsegling.rubrik(d["chiffer"])
+        except Exception:
+            return self._avvikelse(h, "kryptotexten saknar giltig tlock-rubrik")
+        runda = forsegling.runda_for_ordertid(ordertid)
+        if d["runda"] != runda or rubrik != (runda, forsegling.KEDJA):
+            return self._avvikelse(h, "ordern är inte förseglad till rundan direkt efter ordertiden")
+        liga.ordrar[d["order_id"]] = Order(d["order_id"], h.nr, h.tid, d["liga_id"], d["anvandare_id"], "", "", 0,
+                                           d["tillfalle"], d.get("kanal", ""), "", forseglad=True, runda=runda)
+
+    def _order_oppnad(self, h: Handelse, d: dict) -> None:
+        liga = self.ligor.get(d["liga_id"])
+        o = liga.ordrar.get(d["order_id"]) if liga else None
+        if o is None or not o.forseglad or o.oppnad:
+            return self._avvikelse(h, "öppning av okänd eller redan öppnad förseglad order")
+        if fran_iso(h.tid).timestamp() < forsegling.rundans_tid(o.runda):
+            return self._avvikelse(h, "ordern öppnades före drand-rundan – omöjligt")
+        o.oppnad = True
+        fel = d.get("fel", "")
+        if d.get("ok"):
+            try:
+                k = forsegling.tolka_klartext(d["klartext"])
+                antal = k.get("antal")
+                if (k.get("liga_id"), k.get("anvandare_id"), k.get("order_id")) != (liga.id, o.anvandare_id, o.order_id):
+                    fel = "kryptotexten hör till en annan order"
+                elif k.get("ticker") not in liga.universum:
+                    fel = f"{k.get('ticker')} finns inte i ligans aktieurval"
+                elif k.get("sida") not in ("kop", "salj") or not isinstance(antal, int) or isinstance(antal, bool) or not 1 <= antal <= 10_000_000:
+                    fel = "ogiltig sida eller antal"
+                else:
+                    o.ticker, o.sida, o.antal, o.ref = k["ticker"], k["sida"], antal, str(k.get("ref", ""))[:64]
+                    return
+            except (ValueError, TypeError, AttributeError):
+                fel = "klartexten är inte giltig"
+        o.status, o.kommentar = "avvisad", f"förseglad order kunde inte användas: {fel or 'kunde inte öppnas'}"
 
     def _order_makulerad(self, h: Handelse, d: dict) -> None:
         liga = self.ligor.get(d["liga_id"])
@@ -340,6 +394,7 @@ class Tillstand:
         if giltig:
             st = self.stangningar[t.nyckel]
             aktuella = [o for o in oppna if o.nr <= st.sista_nr and o.tillfalle <= t.nyckel
+                        and (not o.forseglad or o.oppnad)
                         and (o.makulerad_nr is None or o.makulerad_nr > st.sista_nr)]
         else:
             aktuella = []

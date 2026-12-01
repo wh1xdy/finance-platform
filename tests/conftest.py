@@ -4,7 +4,11 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from portfoljlabbet import stampel, tid
+import base64
+import json
+import secrets
+
+from portfoljlabbet import forsegling, stampel, tid
 from portfoljlabbet.config import Konfig
 from portfoljlabbet.kalender import stangningstid
 from portfoljlabbet.kurser import Dag, Svar
@@ -110,3 +114,29 @@ def ligafil(tmp_path):
         f.write_text(text)
         return f
     return skapa
+
+
+class FalskForsegling:
+    """Skapar kryptotexter med riktig tlock-rubrik men utan riktig kryptering, och
+    'öppnar' dem ur ett register. Ingen nätverkstrafik i testerna."""
+
+    def __init__(self):
+        self.register: dict[str, str] = {}
+
+    def forsegla(self, runda: int, klartext: dict | str) -> str:
+        text = klartext if isinstance(klartext, str) else json.dumps(klartext)
+        kropp = f"age-encryption.org/v1\n-> tlock {runda} {forsegling.KEDJA}\n".encode() + secrets.token_bytes(32)
+        c = "-----BEGIN AGE ENCRYPTED FILE-----\n" + base64.b64encode(kropp).decode() + "\n-----END AGE ENCRYPTED FILE-----\n"
+        self.register[c] = text
+        return c
+
+    def oppna(self, chiffer: list[str]) -> list[dict]:
+        return [{"ok": True, "text": self.register[c]} if c in self.register else {"ok": False, "fel": "trasig"}
+                for c in chiffer]
+
+
+@pytest.fixture(autouse=True)
+def falsk_forsegling(monkeypatch):
+    f = FalskForsegling()
+    monkeypatch.setattr(forsegling, "oppna", f.oppna)
+    return f

@@ -18,7 +18,7 @@
     <tbody>
     {% for o in ordrar %}
       <tr><td class="dampad">{{ o.tid[:10] }}</td>
-        <td>{{ SIDA[o.sida] }} {{ o.antal }} <strong>{{ o.ticker }}</strong>{% if o.fylld_antal and o.fylld_antal != o.antal %}<br><span class="dampad">{{ o.fylld_antal }} fyllda</span>{% endif %}</td>
+        <td>{% if o.forseglad and not o.ticker %}<span data-forseglad="{{ o.order_id }}">Förseglad order</span>{% else %}{{ SIDA[o.sida] }} {{ o.antal }} <strong>{{ o.ticker }}</strong>{% endif %}{% if o.fylld_antal and o.fylld_antal != o.antal %}<br><span class="dampad">{{ o.fylld_antal }} fyllda</span>{% endif %}</td>
         <td>{{ STATUS[o.status] }}{% if o.kommentar %}<br><span class="dampad">{{ o.kommentar }}</span>{% endif %}{% if o.fylld_datum %}<br><span class="dampad">{{ o.fylld_datum }}</span>{% endif %}</td>
         <td class="tal">{{ o.pris|tal(4) if o.pris else '–' }}</td><td class="tal">{{ o.courtage|tal if o.courtage else '–' }}</td></tr>
     {% endfor %}

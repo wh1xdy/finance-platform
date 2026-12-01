@@ -1,4 +1,5 @@
 {% extends "bas.html" %}
+{% block skript %}<script src="/statiskt/tlock.min.js?v={{ version }}" defer></script>{% endblock %}
 {% block titel %}{{ liga.namn }} – Portföljlabbet{% endblock %}
 {% block innehall %}
 <h1>{{ liga.namn }}</h1>
@@ -18,18 +19,22 @@
   <h2>Lägg order</h2>
   {% if nasta %}
   <p class="dampad">Nästa fyllning: <strong>{{ nasta.datum }}</strong> till stängningskurs. Lägg eller makulera order senast <strong>{{ ordertid }}</strong>.</p>
-  <form method="post" action="/liga/{{ liga.id }}/order" class="formular order">
+  <form method="post" action="/liga/{{ liga.id }}/forseglad" class="formular order" id="orderformular"
+        data-runda="{{ forsegling.runda }}" data-liga="{{ liga.id }}" data-anvandare="{{ s.anvandare_id }}">
     <input type="hidden" name="csrf" value="{{ s.csrf }}">
+    <input type="hidden" name="order_id"><input type="hidden" name="runda"><input type="hidden" name="chiffer">
     <label>Aktie
-      <input name="ticker" list="tickers" value="{{ forval.ticker if forval else '' }}" placeholder="t.ex. VOLV B" autocapitalize="characters" autocomplete="off" required>
+      <input id="ticker" list="tickers" placeholder="t.ex. VOLV B" autocapitalize="characters" autocomplete="off" required>
     </label>
     <datalist id="tickers">{% for t, a in tickers %}<option value="{{ t }}">{{ a.namn }}</option>{% endfor %}</datalist>
     <div class="val">
-      <label><input type="radio" name="sida" value="kop" {% if not forval or forval.sida != 'salj' %}checked{% endif %}> Köp</label>
-      <label><input type="radio" name="sida" value="salj" {% if forval and forval.sida == 'salj' %}checked{% endif %}> Sälj</label>
+      <label><input type="radio" name="sida_lokal" value="kop" checked> Köp</label>
+      <label><input type="radio" name="sida_lokal" value="salj"> Sälj</label>
     </div>
-    <label>Antal aktier <input name="antal" type="number" inputmode="numeric" min="1" step="1" value="{{ forval.antal if forval else '' }}" required></label>
-    <button class="primar">Lägg order</button>
+    <label>Antal aktier <input id="antal" type="number" inputmode="numeric" min="1" step="1" required></label>
+    <button class="primar">Försegla och lägg order</button>
+    <p class="dampad liten" id="orderstatus" role="status">Ordern krypteras i din webbläsare och kan inte läsas av någon, inte heller av den som driver sajten, förrän ordertiden har gått ut.</p>
+    <noscript><p class="meddelande fel">Order kräver JavaScript, eftersom de förseglas i webbläsaren.</p></noscript>
   </form>
   {% else %}
   <p>Ligan tar inte emot fler order.</p>
@@ -43,7 +48,7 @@
   <ul class="lista">
   {% for o in oppna %}
     <li>
-      <div><strong>{{ SIDA[o.sida] }} {{ o.antal }} {{ o.ticker }}</strong>
+      <div>{% if o.forseglad and not o.ticker %}<strong data-forseglad="{{ o.order_id }}">Förseglad order</strong>{% else %}<strong>{{ SIDA[o.sida] }} {{ o.antal }} {{ o.ticker }}</strong>{% endif %}
         <span class="dampad">{% if o.makulerad_nr %}makulerad efter ordertiden – gäller efter fyllningen{% else %}fylls {{ o.tillfalle.split('/')[0] }}{% endif %}</span></div>
       {% if not o.makulerad_nr %}
       <form method="post" action="/liga/{{ liga.id }}/order/{{ o.order_id }}/makulera" class="inline">

@@ -86,7 +86,7 @@ mallar.env.globals.update(version=__version__, commit=COMMIT)
 SIDA = {"kop": "Köp", "salj": "Sälj"}
 STATUS = {"oppen": "Väntar på fyllning", "fylld": "Fylld", "delvis": "Delvis fylld", "avvisad": "Avvisad",
           "makulerad": "Makulerad", "utgangen": "Utgången"}
-OK = {"order": "Ordern är lagd. Den fylls vid nästa stängning.", "makulerad": "Ordern är makulerad.",
+OK = {"order": "Ordern är förseglad och lagd. Den öppnas efter ordertiden och fylls vid stängningen.", "makulerad": "Ordern är makulerad.",
       "med": "Du är med i ligan.", "losen": "Lösenordet är bytt.", "nyckel": "Nyckeln är återkallad."}
 mallar.env.globals.update(SIDA=SIDA, STATUS=STATUS)
 
@@ -172,6 +172,7 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
         "nasta": nasta, "ordertid": lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
         "oppna": [o for o in ordrar if o.status == "oppen"], "senaste": [o for o in ordrar if o.status != "oppen"][:20],
         "kursdag": senaste_dag, "startat": nu() >= l.forsta_ordertid(), "slut": l.slut.isoformat() in l.fyllda,
+        "forsegling": labb().forsegling_info(l),
     }
 
 
@@ -266,17 +267,18 @@ def liga_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
                 tickers=sorted(l.universum.items()))
 
 
-@app.post("/liga/{liga_id}/order")
-def order(request: Request, liga_id: str, ticker: str = Form(""), sida_: str = Form("", alias="sida"),
-          antal: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
+@app.post("/liga/{liga_id}/forseglad")
+def forseglad_order(request: Request, liga_id: str, order_id: str = Form(""), runda: int = Form(0),
+                    chiffer: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    """Webbens order är alltid förseglade: servern får bara kryptotexten."""
     kolla_csrf(s, csrf)
     l = min_liga(liga_id, s)
     try:
-        labb().lagg_ordrar(liga_id, s["anvandare_id"], [{"ticker": ticker, "sida": sida_, "antal": antal}], "webb")
+        labb().lagg_forseglade(liga_id, s["anvandare_id"], [{"order_id": order_id, "runda": runda, "chiffer": chiffer}],
+                               "webb")
     except Fel as e:
         return sida(request, "liga.html", s, status=400, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
-                    tickers=sorted(l.universum.items()), fel=str(e), forval={"ticker": ticker, "sida": sida_,
-                                                                            "antal": antal})
+                    tickers=sorted(l.universum.items()), fel=str(e))
     return RedirectResponse(f"/liga/{liga_id}?ok=order", status_code=303)
 
 
@@ -459,13 +461,24 @@ class OrdrarIn(BaseModel):
     ordrar: list[OrderIn]
 
 
+class ForsegladIn(BaseModel):
+    order_id: str
+    runda: int
+    chiffer: str
+
+
+class ForsegladeIn(BaseModel):
+    ordrar: list[ForsegladIn]
+
+
 def _liga_json(l: Liga) -> dict:
     nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
     p = {k: v for k, v in l.parametrar.items() if k != "universum"}
     return {"liga_id": l.id, "namn": l.namn, "parametrar": p, "parametrar_hash": l.parametrar_hash,
             "antal_aktier": len(l.universum),
             "nasta_tillfalle": nasta.nyckel if nasta else None,
-            "ordertid": nasta.ordertid(l.minuter_fore).isoformat() if nasta else None}
+            "ordertid": nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,
+            "forsegling": labb().forsegling_info(l)}
 
 
 @app.get("/api/v1/ligor")
@@ -520,6 +533,17 @@ def api_lagg_order(liga_id: str, body: OrdrarIn, aid: str = Depends(api_anvandar
     api_liga(liga_id, aid)
     try:
         kv = labb().lagg_ordrar(liga_id, aid, [o.model_dump() for o in body.ordrar], "api")
+    except Fel as e:
+        raise HTTPException(400, str(e))
+    return {"kvitton": [k.som_dict() for k in kv]}
+
+
+@app.post("/api/v1/ligor/{liga_id}/forseglade")
+def api_forseglade(liga_id: str, body: ForsegladeIn, aid: str = Depends(api_anvandare)):
+    """Förseglade order (tlock mot drand quicknet, runda enligt `forsegling` i ligans info)."""
+    api_liga(liga_id, aid)
+    try:
+        kv = labb().lagg_forseglade(liga_id, aid, [o.model_dump() for o in body.ordrar], "api")
     except Fel as e:
         raise HTTPException(400, str(e))
     return {"kvitton": [k.som_dict() for k in kv]}

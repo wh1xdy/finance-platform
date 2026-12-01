@@ -10,13 +10,13 @@ from __future__ import annotations
 import base64
 from pathlib import Path
 
-from portfoljlabbet import kedja, stampel
+from portfoljlabbet import Fel, forsegling, kedja, stampel
 from portfoljlabbet.kedja import Handelse
 from portfoljlabbet.motor import Tillstand
 from portfoljlabbet.statistik import topplista
 
 OPPNA_TYPER = {"kurser", "ordertid_stangd", "tidsstampel"}
-LIGATYPER = {"liga_skapad", "medlem", "order", "order_makulerad", "fyllning"}
+LIGATYPER = {"liga_skapad", "medlem", "order", "order_forseglad", "order_oppnad", "order_makulerad", "fyllning"}
 
 
 def synlig(h: Handelse, liga_id: str, anvandare_id: str | None, senaste_fyllning: int, medlemmar: set[str]) -> bool:
@@ -53,11 +53,13 @@ def ombyggt(poster: list[dict]) -> Tillstand:
 
 
 def kontrollera_export(export: dict, kvitton: list[dict] | None = None, openssl: bool = False,
-                       tmp: Path | None = None) -> tuple[list[str], Tillstand]:
+                       tmp: Path | None = None, tlock: bool = False) -> tuple[list[str], Tillstand]:
     poster = export["kedja"]
     problem = kedja.kontrollera(poster)
     t = ombyggt(poster)
     problem += t.avvikelser
+    if tlock:
+        problem += kontrollera_forseglade(poster)
     per_nr = {p["nr"]: p for p in poster}
     for s in export.get("stamplar", []):
         h = per_nr.get(s["handelse"])
@@ -88,12 +90,34 @@ def kontrollera_export(export: dict, kvitton: list[dict] | None = None, openssl:
     return problem, t
 
 
-def kontrollera_allt(labb, openssl: bool = False) -> list[str]:
+def kontrollera_forseglade(poster: list[dict]) -> list[str]:
+    """Öppnar varje förseglad order på nytt via drand och jämför med serverns `order_oppnad`.
+    Fångar en operatör som påstår fel innehåll, eller att en order inte gick att öppna."""
+    chiffer = {p["data"]["order_id"]: p["data"]["chiffer"] for p in poster
+               if p["typ"] == "order_forseglad" and p["data"]}
+    oppnade = [p for p in poster if p["typ"] == "order_oppnad" and p["data"] and p["data"]["order_id"] in chiffer]
+    if not oppnade:
+        return []
+    try:
+        svar = forsegling.oppna([chiffer[p["data"]["order_id"]] for p in oppnade])
+    except Fel as e:
+        return [f"förseglade order kunde inte kontrolleras: {e}"]
+    problem = []
+    for p, s_ in zip(oppnade, svar):
+        d = p["data"]
+        if bool(d.get("ok")) != s_["ok"] or (s_["ok"] and d.get("klartext") != s_["text"]):
+            problem.append(f"händelse {p['nr']}: förseglad order {d['order_id']} öppnades inte till det servern påstår")
+    return problem
+
+
+def kontrollera_allt(labb, openssl: bool = False, tlock: bool = False) -> list[str]:
     """Hela databasen: kedjan, omräkning av alla fyllningar, arkiv och stämplar."""
     poster = [h.som_dict() for h in kedja.alla(labb.db)]
     problem = kedja.kontrollera(poster)
     t = ombyggt(poster)
     problem += t.avvikelser
+    if tlock:
+        problem += kontrollera_forseglade(poster)
     per_nr = {p["nr"]: p for p in poster}
     for p in poster:
         d = p["data"]

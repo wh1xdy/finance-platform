@@ -12,7 +12,7 @@ efter VM:ens klocka, så kontrollera tidssynken med `timedatectl` (ska visa
 `System clock synchronized: yes`).
 
 ```
-sudo apt update && sudo apt install -y git python3-venv openssl
+sudo apt update && sudo apt install -y git python3-venv openssl nodejs
 sudo useradd --system --home /var/lib/portfoljlabbet --create-home --shell /usr/sbin/nologin labbet
 sudo chmod 700 /var/lib/portfoljlabbet
 sudo git clone https://github.com/wh1xdy/finance-platform /opt/portfoljlabbet

@@ -20,7 +20,7 @@ from pathlib import Path
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
 
-from portfoljlabbet import Fel, db as dbmod, kalender, kedja, universum
+from portfoljlabbet import Fel, db as dbmod, forsegling, kalender, kedja, universum
 from portfoljlabbet.config import Konfig, konfig as las_konfig
 from portfoljlabbet.kalender import Tillfalle
 from portfoljlabbet.kedja import Handelse
@@ -380,6 +380,77 @@ class Labb:
             self.tillstand()
             return kvitton
 
+    def forsegling_info(self, liga: Liga) -> dict | None:
+        """Runda och kedja som nästa tillfälles förseglade order ska krypteras till."""
+        t = kalender.nasta_tillfalle(nu(), liga.start, liga.slut, liga.minuter_fore)
+        if t is None:
+            return None
+        ordertid = t.ordertid(liga.minuter_fore)
+        return {"tillfalle": t.nyckel, "ordertid": ordertid.isoformat(),
+                "runda": forsegling.runda_for_ordertid(ordertid), "kedja": forsegling.KEDJA}
+
+    def lagg_forseglade(self, liga_id: str, anvandare_id: str, ordrar: list[dict], kanal: str) -> list[Kvitto]:
+        """Förseglade order: [{order_id, runda, chiffer}]. Innehållet kan läsas först efter ordertiden."""
+        with self._las:
+            liga = self.liga(liga_id)
+            if anvandare_id not in liga.deltagare:
+                raise Fel("Du är inte med i ligan.")
+            info = self.forsegling_info(liga)
+            if info is None:
+                raise Fel("Ligan har slutat – inga fler order.")
+            if not 1 <= len(ordrar) <= 500:
+                raise Fel("En begäran får innehålla 1–500 order.")
+            oppna = sum(1 for o in liga.ordrar.values() if o.anvandare_id == anvandare_id and o.status == "oppen")
+            if oppna + len(ordrar) > int(liga.parametrar["order"]["max_oppna_per_deltagare"]):
+                raise Fel("För många öppna order.")
+            rena, sedda = [], set()
+            for i, o in enumerate(ordrar, 1):
+                oid, chiffer = str(o.get("order_id", "")), str(o.get("chiffer", ""))
+                if not forsegling.ORDER_ID.match(oid) or oid in liga.ordrar or oid in sedda:
+                    raise Fel(f"Order {i}: ogiltigt eller upprepat order-id.")
+                if len(chiffer) > 4000:
+                    raise Fel(f"Order {i}: kryptotexten är för lång.")
+                if o.get("runda") != info["runda"] or forsegling.rubrik(chiffer) != (info["runda"], forsegling.KEDJA):
+                    raise Fel(f"Order {i}: förseglad till fel runda. Ladda om sidan och försök igen.")
+                sedda.add(oid)
+                rena.append({"liga_id": liga_id, "anvandare_id": anvandare_id, "order_id": oid,
+                             "tillfalle": info["tillfalle"], "runda": info["runda"], "chiffer": chiffer, "kanal": kanal})
+            kvitton = []
+            with dbmod.transaktion(self.db):
+                for d in rena:
+                    h = kedja.logga(self.db, "order_forseglad", d)
+                    kvitton.append(Kvitto(d["order_id"], h.nr, h.tid, h.hash, h.innehall, d))
+            self.tillstand()
+            return kvitton
+
+    def oppna_forseglade(self, logg=print) -> bool:
+        """Öppnar förseglade order vars drand-runda har publicerats."""
+        t = self.tillstand()
+        att_oppna = [o for l in t.ligor.values() for o in l.ordrar.values()
+                     if o.forseglad and not o.oppnad and o.status == "oppen"
+                     and nu().timestamp() >= forsegling.rundans_tid(o.runda) + 5]
+        if not att_oppna:
+            return False
+        chiffer = {h.data["order_id"]: h.data["chiffer"] for h in kedja.alla(self.db)
+                   if h.typ == "order_forseglad" and h.data["order_id"] in {o.order_id for o in att_oppna}}
+        try:
+            svar = forsegling.oppna([chiffer[o.order_id] for o in att_oppna])
+        except Fel as e:
+            logg(f"VARNING: {e}")
+            return False
+        loggat = False
+        for o, s_ in zip(att_oppna, svar):
+            if not s_["ok"] and any(x in s_["fel"].lower() for x in ("early", "fetch", "network", "timeout", "econn")):
+                logg(f"Order {o.order_id} kan inte öppnas än: {s_['fel']}")
+                continue
+            data = {"liga_id": o.liga_id, "order_id": o.order_id, "ok": s_["ok"]}
+            data.update({"klartext": s_["text"]} if s_["ok"] else {"fel": s_["fel"]})
+            self.logga("order_oppnad", data)
+            loggat = True
+        if loggat:
+            logg(f"{len(att_oppna)} förseglade order öppnade.")
+        return loggat
+
     def makulera(self, liga_id: str, anvandare_id: str, order_id: str) -> Handelse:
         with self._las:
             liga = self.liga(liga_id)
@@ -439,13 +510,19 @@ class Labb:
                 symboler.update({a["ticker"]: a["yahoo"] for a in l.parametrar["universum"]["aktier"]})
             loggat |= self.registrera_kurser(symboler, saknas, idag, logg)
 
-        # 3. Fyll och värdera, dag för dag i ordning.
+        # 3. Öppna förseglade order, fyll och värdera, dag för dag i ordning.
+        loggat |= self.oppna_forseglade(logg)
         t = self.tillstand()
         for l in aktiva:
             for d in kalender.handelsdagar(l.start, min(idag, l.slut)):
                 if d.isoformat() in l.fyllda:
                     continue
                 if d not in t.kursmeta:
+                    break
+                st = t.stangningar.get(Tillfalle(d).nyckel)
+                if st and any(o.forseglad and not o.oppnad and o.status == "oppen" and o.nr <= st.sista_nr
+                              for o in l.ordrar.values()):
+                    logg(f"{l.namn}: {d} väntar på att förseglade order ska öppnas.")
                     break
                 res = t.berakna_fyllning(l, d)
                 self.logga("fyllning", res.data)

@@ -22,7 +22,7 @@ def csrf(html: str) -> str:
     return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
 
 
-def test_hela_flodet(labb, ligafil, klocka, klient):
+def test_hela_flodet(labb, ligafil, klocka, klient, falsk_forsegling):
     klocka(stockholm(2026, 12, 2))
     liga = labb.skapa_liga(ligafil())
     lank = labb.skapa_inbjudningar(liga.id, 1)[0]
@@ -43,11 +43,16 @@ def test_hela_flodet(labb, ligafil, klocka, klient):
     klocka(stockholm(2026, 12, 7, 10))
     sida = klient.get(f"/liga/{liga.id}").text
     assert "17:15" in sida
-    r = klient.post(f"/liga/{liga.id}/order", data={"ticker": "aaa", "sida": "kop", "antal": "10", "csrf": "fel"})
+    runda = int(re.search(r'data-runda="(\d+)"', sida).group(1))
+    aid = re.search(r'data-anvandare="([^"]+)"', sida).group(1)
+    oid = "f_" + "1" * 16
+    chiffer = falsk_forsegling.forsegla(runda, {"liga_id": liga.id, "anvandare_id": aid, "order_id": oid,
+                                                "ticker": "AAA", "sida": "kop", "antal": 10})
+    falt = {"order_id": oid, "runda": str(runda), "chiffer": chiffer}
+    r = klient.post(f"/liga/{liga.id}/forseglad", data=dict(falt, csrf="fel"))
     assert r.status_code == 400
-    r = klient.post(f"/liga/{liga.id}/order", data={"ticker": "aaa", "sida": "kop", "antal": "10",
-                                                    "csrf": csrf(sida)})
-    assert "Ordern är lagd" in r.text
+    r = klient.post(f"/liga/{liga.id}/forseglad", data=dict(falt, csrf=csrf(sida)))
+    assert "förseglad och lagd" in r.text and "Förseglad order" in r.text
 
     # API
     r = klient.post("/konto/nyckel", data={"namn": "bot", "csrf": csrf(sida)})

@@ -20,6 +20,20 @@ Inga riktiga pengar används och ingenting kan vinnas eller förloras.
   som kalendern missat), fylls ingenting den dagen och ordrarna väntar.
 - En makulering som loggats efter stängningen gäller först efter fyllningen.
 
+## Förseglade order
+
+Order från webben krypteras i webbläsaren med tidslåst kryptering (tlock) mot
+drand quicknet, till rundan direkt efter ordertiden. Servern får bara
+kryptotexten. Ingen, inte heller den som driver sajten, kan läsa en order före
+ordertiden, och ingen kan låta bli att visa en order när stängningskursen gått
+emot (öppningen kräver bara drands publika runda). Klartexten binder ordern till
+användare, liga och order-id, så att en kopierad kryptotext blir ogiltig.
+
+Servern öppnar ordrarna efter ordertiden med samma bundle i Node.js och loggar
+innehållet (`order_oppnad`). `labbet verifiera-export … --tlock` öppnar dem på
+nytt och jämför. Bundlen byggs reproducerbart ur `verktyg/tlock/` (`npm ci && npm run bygg`).
+Bottar kan skicka öppna order via API:et (`/order`) eller förseglade (`/forseglade`).
+
 ## Förtroendemodellen
 
 | Hot | Skydd |
@@ -29,7 +43,8 @@ Inga riktiga pengar används och ingenting kan vinnas eller förloras.
 | Operatören påstår ett fördelaktigt fyllningspris | `fyllning` är bara ett påstående; motorn räknar alltid om ur reglerna, och omräkningen gäller |
 | Operatören ändrar kostnaderna för att gynna sin bot | Parametrarna låses i `liga_skapad`; det finns ingen funktion för att ändra dem; varje deltagare godkänner deras hash |
 | Operatören tar över ett konto | Återställning av lösenord loggas synligt för ligan |
-| Någon kopierar en annans order innan de fylls | Exporten visar andras ofyllda order bara som hashar |
+| Någon kopierar en annans order innan de fylls | Webbens order är tidslåst krypterade (drand); exporten visar andras ofyllda order bara som hashar |
+| Operatören påstår fel innehåll i en förseglad order | Kryptotexten ligger i kedjan; `--tlock` öppnar den på nytt och jämför |
 | Kursdatan manipuleras | Källans råa svar arkiveras med SHA-256 i händelsen; vem som helst kan jämföra med källan |
 
 Kontrollera själv:
@@ -82,9 +97,10 @@ Python, FastAPI, SQLite och serverrenderad HTML utan byggsteg och utan externa r
 - `granskning.py` – export, kontroll av export och kvitton, full verifiering.
 - `statistik.py` – Sharpe, Sortino, volatilitet, största nedgång.
 - `webb/` – mobilgränssnitt och API (`/api/v1`, beskrivning på `/api`).
-- `klient/` – Python-klient med ombalansering mot målvikter, och en exempelstrategi.
+- `forsegling.py`, `oppna.mjs`, `webb/statiskt/tlock.min.js` – förseglade order (tlock-js 0.9.0).
+- `klient/` – Python-klient med ombalansering mot målvikter.
 
-Händelsetyper: `liga_skapad`, `medlem`, `order`, `order_makulerad`, `ordertid_stangd`,
+Händelsetyper: `liga_skapad`, `medlem`, `order`, `order_forseglad`, `order_oppnad`, `order_makulerad`, `ordertid_stangd`,
 `tidsstampel`, `kurser`, `fyllning`, `losenord_aterstallning`.
 
 ## Personuppgifter
@@ -107,4 +123,7 @@ Drift: se [deploy/README.md](deploy/README.md).
 ## Datakällor
 
 Kurser från Yahoo Finance (inofficiellt, utan garantier). Aktielistan från Nasdaq
-Nordic. Tidsstämplar från DigiCert, med Sectigo som reserv.
+Nordic. Tidsstämplar från DigiCert, med Sectigo som reserv. Tidslås från drand (League of Entropy).
+
+Tredjepartskod: `tlock.min.js` innehåller tlock-js, drand-client, @noble/curves, @noble/hashes,
+@stablelib och buffer (MIT/Apache-2.0).

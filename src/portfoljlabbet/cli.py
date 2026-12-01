@@ -134,10 +134,11 @@ def stampla():
 
 @main.command()
 @click.option("--openssl", is_flag=True, help="Kontrollera stämplarnas signaturer med openssl.")
-def verifiera(openssl):
+@click.option("--tlock", is_flag=True, help="Öppna förseglade order på nytt via drand (kräver Node.js).")
+def verifiera(openssl, tlock):
     """Räkna om hela kedjan, alla fyllningar, arkivet och stämplarna."""
     labb = _labb()
-    problem = granskning.kontrollera_allt(labb, openssl)
+    problem = granskning.kontrollera_allt(labb, openssl, tlock)
     h = kedja.huvud(labb.db)
     click.echo(f"{h.nr if h else 0} händelser, huvud {h.hash if h else '-'}")
     for p in problem:
@@ -150,12 +151,13 @@ def verifiera(openssl):
 @click.argument("fil", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--kvitton", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--openssl", is_flag=True)
-def verifiera_export(fil, kvitton, openssl):
+@click.option("--tlock", is_flag=True, help="Öppna förseglade order på nytt via drand (kräver Node.js).")
+def verifiera_export(fil, kvitton, openssl, tlock):
     """Kontrollera en export (från ligasidan) och dina kvitton. Kräver ingen server."""
     export = json.loads(fil.read_text())
     kv = json.loads(kvitton.read_text()) if kvitton else None
     with tempfile.TemporaryDirectory() as tmp:
-        problem, t = granskning.kontrollera_export(export, kv, openssl, Path(tmp))
+        problem, t = granskning.kontrollera_export(export, kv, openssl, Path(tmp), tlock)
     click.echo(f"{len(export['kedja'])} händelser kontrollerade, {len(kv or [])} kvitton.")
     for p in problem:
         click.echo(f"  PROBLEM: {p}")

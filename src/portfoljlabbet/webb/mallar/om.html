@@ -15,6 +15,7 @@
     <li><strong>Reglerna är låsta.</strong> Courtage, slippage, period och aktieurval står i ligans första händelse. Det finns ingen funktion för att ändra dem.</li>
     <li><strong>Ingen kan handla på ett känt pris.</strong> Ordertiden stänger före börsens stängning. Kedjans dåvarande huvud skickas då till en extern tidsstämplingstjänst (RFC 3161), som signerar att kedjan fanns vid den tidpunkten. Bara order som fanns i kedjan före den stämpeln fylls. Kom stämpeln för sent, eller visar kursdatan att priserna redan var kända, fylls ingenting den dagen.</li>
     <li><strong>Fyllningen räknas om.</strong> Serverns resultat är bara ett påstående. Vem som helst kan räkna fram alla fyllningar, portföljer och topplistan ur kedjan med den öppna koden och se att de stämmer.</li>
+    <li><strong>Ingen kan läsa din order i förväg.</strong> Ordern krypteras i din webbläsare med ett tidslås (drand) som släpper först när ordertiden gått ut. Den som driver sajten kan alltså inte kopiera dina affärer, och ingen kan ångra en order efter att ha sett stängningskursen.</li>
     <li><strong>Du får kvitton.</strong> Varje order ger ett kvitto med sin hash. Ändras eller försvinner din order syns det när kvittot kontrolleras mot en senare export.</li>
     <li><strong>Koden är öppen.</strong> Sidfoten visar vilken version av koden som körs.</li>
   </ol>
@@ -23,7 +24,7 @@
   <h2>Så granskar du själv</h2>
   <p>Ladda ner kvitton och export under fliken Historik i din liga. Sedan, med Python installerat:</p>
   <pre>pip install git+https://github.com/wh1xdy/finance-platform
-labbet verifiera-export export.json --kvitton kvitton.json --openssl</pre>
+labbet verifiera-export export.json --kvitton kvitton.json --openssl --tlock</pre>
   <p>Exporten visar allt i ligan fram till senaste fyllningen. Andras order som ännu inte fyllts visas bara som hashar, så att ingen kan kopiera dem innan de fyllts.</p>
 </section>
 <section class="kort" id="integritet">
@@ -33,7 +34,7 @@ labbet verifiera-export export.json --kvitton kvitton.json --openssl</pre>
     <li>Inga spårningskakor, ingen statistiktjänst och inga externa skript. Den enda kakan behövs för inloggningen.</li>
     <li>Simulatorn loggar inte IP-adresser. Sajten nås via Cloudflare, som förmedlar trafiken och ser den på vägen.</li>
     <li>Händelsekedjan känner bara till ett slumpat id, inte ditt smeknamn. Tar du bort kontot raderas smeknamn och lösenord. Dina affärer ligger kvar under id:t, så att de andras resultat fortfarande går att kontrollera.</li>
-    <li>Det enda som lämnar servern är kedjans hash till tidsstämplingstjänsten och aktiernas symboler till kurskällan.</li>
+    <li>Det enda som lämnar servern är kedjans hash till tidsstämplingstjänsten, aktiernas symboler till kurskällan och frågor om publika drand-rundor. Din webbläsare kontaktar inga andra sajter.</li>
   </ul>
 </section>
 {% endblock %}

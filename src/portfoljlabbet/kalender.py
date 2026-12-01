@@ -6,8 +6,9 @@ före den stängningstid som kursdatan själv anger. Har kalendern fel om en
 halvdag fylls alltså ingenting till ett pris som redan var känt – ordrarna
 väntar till nästa tillfälle.
 
-Halvdagarna nedan följer Nasdaq Stockholms vanliga mönster. Kontrollera mot
-Nasdaqs officiella handelskalender inför varje år.
+Halvdagarna nedan följer Nasdaq Stockholms mönster och är kontrollerade
+2026-12-01 mot Nasdaqs och Cboes listor för 2026 (5/1, 2/4, 30/4, 13/5, 30/10)
+och början av 2027 (5/1, 25/3, 30/4, 5/5). Kontrollera inför varje nytt år.
 """
 
 from __future__ import annotations

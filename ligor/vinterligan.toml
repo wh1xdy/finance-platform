@@ -7,9 +7,9 @@ slut = "2027-01-29"
 startkapital = "100000"
 universum = "stockholm-large-mid"
 
-# Riksbankens styrränta när ligan skapas (0.0175 = 1,75 %). Kassan får denna
+# Riksbankens styrränta när ligan skapas: 2 % sedan 2026-11-11 (riksbank.se). Kassan får denna
 # ränta och den är riskfri ränta i Sharpekvoten. Kontrollera på riksbank.se.
-riskfri_ranta_ar = "0"
+riskfri_ranta_ar = "0.02"
 
 # Andel av portföljen som i snitt måste vara investerad för att rankas överst.
 min_investeringsgrad = "0.5"

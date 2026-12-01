@@ -1,0 +1,13 @@
+{
+  "name": "labbet-tlock",
+  "description": "Bygger webb/statiskt/tlock.min.js (tidslåst kryptering mot drand quicknet)",
+  "scripts": {
+    "bygg": "esbuild ingang.js --bundle --format=iife --global-name=labbetTlock --minify --target=es2020 --legal-comments=none --outfile=../../src/portfoljlabbet/webb/statiskt/tlock.min.js"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "0.25.0",
+    "tlock-js": "0.9.0"
+  },
+  "private": true
+}
