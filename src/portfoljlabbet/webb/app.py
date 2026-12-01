@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import secrets
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -444,7 +444,9 @@ def aktier_sida(request: Request, liga_id: str, sortera: str = "storst", marknad
                 aktiv="aktier")
 
 
-INTERVALL = {"1m": ("1 mån", 22), "3m": ("3 mån", 64), "6m": ("6 mån", 127), "1a": ("1 år", 252), "2a": ("2 år", 510)}
+# Perioder i kalenderdagar, som hos mäklarna: "1 år" = från samma datum i fjol.
+INTERVALL = {"1m": ("1 mån", 30), "3m": ("3 mån", 91), "6m": ("6 mån", 182), "1a": ("1 år", 365), "2a": ("2 år", 730)}
+TOLERANS_DAGAR = 5  # helger och helgdagar i början av perioden
 
 # (grupp, [(nyckel, namn, format, förklaring)]). Format: x = multipel, procent, tecken = procent med +/−,
 # mdkr = belopp i SEK, pris = i aktiens valuta. Definitionerna står i marknad.py.
@@ -505,8 +507,18 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
         historik = [p for p in historik if p[0] <= k.dag.isoformat()]
     sista = historik[-1][0] if historik else ""
     historik += [p for p in registrerade if p[0] > sista]
-    punkter = historik[-INTERVALL[intervall][1]:]
+    # Bara perioder som historiken faktiskt täcker; annars visas den verkliga starten ("sedan 28 okt").
+    slutdag = date.fromisoformat(historik[-1][0]) if historik else None
+    tacker = {n: bool(historik) and date.fromisoformat(historik[0][0]) <= slutdag - timedelta(days=d - TOLERANS_DAGAR)
+              for n, (_, d) in INTERVALL.items()}
+    if historik and not tacker[intervall]:
+        intervall = max((n for n in INTERVALL if tacker[n]), key=lambda n: INTERVALL[n][1], default=intervall)
+    fran = (slutdag - timedelta(days=INTERVALL[intervall][1])).isoformat() if slutdag else ""
+    punkter = [p for p in historik if p[0] >= fran] or historik
+    if len(punkter) < len(historik):
+        punkter = historik[historik.index(punkter[0]) - 1:]  # sista stängningen före periodens start som bas
     period = (punkter[-1][1] / punkter[0][1] - 1) if len(punkter) > 1 and punkter[0][1] else None
+    period_text = INTERVALL[intervall][0] if tacker.get(intervall) else (f"sedan {datum(punkter[0][0])}" if punkter else "")
     marknad, valuta = l.marknad(ticker), l.valuta(ticker)
     nasta = labb().nasta(l, marknad)
     spread = t.spread_bps(l, ticker, nasta.datum if nasta else l.slut)
@@ -516,6 +528,7 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
     return sida(
         request, "aktie.html", s, liga=l, aktiv="aktier", ticker=ticker, aktie=l.universum[ticker], k=k,
         intervall=intervall, intervaller={n: v[0] for n, v in INTERVALL.items()}, period=period,
+        period_text=period_text, tacker=tacker,
         graf=graf.linje([{"namn": ticker, "punkter": punkter, "klass": "s0"}], format="pris",
                         ton="ned" if period is not None and period < 0 else "upp", etikett=f"Kurs för {ticker}",
                         fmt=lambda v: tal(v, 2 if v < 1000 else 0), fmt_x=datum),

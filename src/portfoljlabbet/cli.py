@@ -130,11 +130,22 @@ def tick():
 
 @main.command()
 @click.option("--paus", default=1.0, help="Sekunder mellan anropen till Yahoo.")
-def marknadsdata(paus):
+@click.option("--kopiera-fran", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+              help="Kopiera i stället marknadsdatan från en annan instans databas (t.ex. till en provinstans).")
+def marknadsdata(paus, kopiera_fran):
     """Hämta kurshistorik och nyckeltal för aktiesidorna (information, inte del av kedjan)."""
     from portfoljlabbet import marknad
 
     labb = _labb()
+    if kopiera_fran:
+        import sqlite3
+
+        labb.db.execute(marknad.SCHEMA)
+        kalla = sqlite3.connect(f"file:{kopiera_fran}?mode=ro", uri=True)
+        rader = kalla.execute("SELECT ticker, hamtad, data FROM marknadsdata").fetchall()
+        labb.db.executemany("INSERT OR REPLACE INTO marknadsdata VALUES (?, ?, ?)", rader)
+        click.echo(f"{len(rader)} aktiers marknadsdata kopierade.")
+        return
     aktier: list[dict] = []
     for l in labb.tillstand().ligor.values():
         if not l.slutfort():

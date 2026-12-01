@@ -105,3 +105,30 @@ def test_live_stallning(labb, ligafil, klocka, monkeypatch):
     assert alex["idag"] == pytest.approx((float(kassa) + 15000) / float(gar) - 1)
     assert d["oppet"] == ["Stockholm"]
     assert [r["namn"] for r in d["rader"]] == ["Alex", "Kompis"]  # högst värde först
+
+
+def test_kursgrafen_paastar_aldrig_mer_historik_an_den_har(labb, ligafil, klocka):
+    """Albins fynd: utan marknadsdata visade "1 år" bara ligans 25 dagar."""
+    import json
+    from datetime import timedelta
+
+    from portfoljlabbet.marknad import SCHEMA
+
+    lid, a, _ = forbered(labb, ligafil, klocka)
+    klocka(stockholm(2026, 12, 7, 19))
+    webbapp.satt_labb(labb)
+    try:
+        k = TestClient(webbapp.app)
+        k.post("/logga-in", data={"smeknamn": "Alex", "losenord": "hemligt-losen-1"})
+        sida = k.get(f"/liga/{lid}/aktie/AAA?intervall=1a").text
+        assert 'aria-current="true">1 mån' in sida and 'chip saknas" title="Kurshistoriken räcker inte så långt bakåt">1 år' in sida
+        # Med två års historik: 1 år räknas från stängningen närmast före samma datum i fjol.
+        start = date(2024, 12, 1)
+        hist = [[(start + timedelta(days=i)).isoformat(), 100.0 + i * 0.1] for i in range(735)]
+        labb.db.execute(SCHEMA)
+        labb.db.execute("INSERT INTO marknadsdata VALUES (?, ?, ?)",
+                        ("AAA", "2026-12-07", json.dumps({"historik": hist, "nyckeltal": {}})))
+        sida = k.get(f"/liga/{lid}/aktie/AAA?intervall=1a").text
+    finally:
+        webbapp.satt_labb(None)
+    assert 'aria-current="true">1 år' in sida and ">1 år</span>" in sida

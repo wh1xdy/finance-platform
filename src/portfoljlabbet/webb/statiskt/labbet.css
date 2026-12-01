@@ -488,3 +488,5 @@ table.liten th, table.liten td { padding: 0.25rem 0.9rem 0.25rem 0; text-align: 
 .live-lista .egen { background: var(--accent-svag); border-radius: var(--radie-liten); border-bottom-color: transparent; }
 @media (max-width: 899px) { .oversikt .live { order: 6; } .oversikt [aria-labelledby="topp-rubrik"] { order: 7; } }
 @media (prefers-reduced-motion: reduce) { .live.oppet .puls { animation: none; } }
+.chip.saknas, .chips .saknas { opacity: 0.4; cursor: default; }
+.chips .saknas { flex: none; font-size: 0.8125rem; font-weight: 560; padding: 0.35rem 0.8rem; border-radius: 99px; background: var(--yta-2); }

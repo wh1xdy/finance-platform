@@ -9,12 +9,12 @@
   <p class="stort-tal" data-graf-varde>{{ k.kurs|tal(2) }} <span class="enhet">{{ valuta }}</span></p>
   <p class="forandringar">
     {% if k.forandring is not none %}<span><span class="{{ k.forandring|riktning }}">{{ k.forandring|procent(2, true) }}</span> <span class="dampad">senaste dagen</span></span>{% endif %}
-    {% if period is not none %}<span><span class="{{ period|riktning }}">{{ period|procent(2, true) }}</span> <span class="dampad">{{ intervaller[intervall] }}</span></span>{% endif %}
+    {% if period is not none %}<span><span class="{{ period|riktning }}">{{ period|procent(2, true) }}</span> <span class="dampad">{{ period_text }}</span></span>{% endif %}
   </p>
   <p class="dampad liten" data-graf-datum>{% if k.dag %}Stängningskurs {{ k.dag|datum }}{% else %}Ingen registrerad kurs än{% endif %}</p>
   {{ graf }}
   <nav class="chips intervall" aria-label="Tidsperiod">
-    {% for n, text in intervaller.items() %}<a href="?intervall={{ n }}" {% if n == intervall %}aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}
+    {% for n, text in intervaller.items() %}{% if tacker[n] %}<a href="?intervall={{ n }}" {% if n == intervall %}aria-current="true"{% endif %}>{{ text }}</a>{% else %}<span class="chip saknas" title="Kurshistoriken räcker inte så långt bakåt">{{ text }}</span>{% endif %}{% endfor %}
   </nav>
 </section>
 
