@@ -53,7 +53,7 @@ def test_albins_nyckeltal():
     assert n["vinstmarginal"] == pytest.approx(0.1)
     assert n["roe"] == pytest.approx(40 / 200)
     assert n["roce"] == pytest.approx(60 / 400)            # 500 − 100
-    assert n["roic"] == pytest.approx(60 * 0.8 / 300)
+    assert n["roic"] == pytest.approx(60 * 0.8 / (200 + 40))  # eget kapital + nettoskuld
     assert n["oms_tillvaxt_kvartal"] == pytest.approx(0.25)
     assert n["oms_tillvaxt_ar"] == pytest.approx(0.2)
     assert n["vinst_tillvaxt_ar"] == pytest.approx(1 / 3)
@@ -132,3 +132,30 @@ def test_kursgrafen_paastar_aldrig_mer_historik_an_den_har(labb, ligafil, klocka
     finally:
         webbapp.satt_labb(None)
     assert 'aria-current="true">1 år' in sida and ">1 år</span>" in sida
+
+
+def test_split_efter_rapporten_raknas_in():
+    """Sandisk: 8:1-split 20 nov, rapporten för kvartal 3 är från före splitten."""
+    rap = [kv("DilutedEPS", [1, 5.15, 23.03, 43.97, 52.6], "USD"),
+           kv("NetIncome", [100, 800, 3600, 6900, 8100], "USD"),
+           kv("OrdinarySharesNumber", [147, 148, 148, 146, 144], "USD")]
+    n = marknad.berakna([["2026-12-01", 90.0]], [], rap, {"USD": 1.0, "_handel": 1.0}, date(2026, 12, 1),
+                        splittar=[["2026-11-20", 8.0]])
+    assert n["pe"] == pytest.approx(90 / ((5.15 + 23.03 + 43.97 + 52.6) / 8))
+    assert n["borsvarde"] == pytest.approx(90 * 144 * 8)
+    # Har Yahoo redan räknat om (aktieantalet efter splitten hoppar inte) görs ingenting.
+    rap2 = rap[:2] + [serie("quarterlyOrdinarySharesNumber", [("2026-09-30", 1152), ("2026-12-31", 1152)], "USD")]
+    n2 = marknad.berakna([["2027-01-30", 90.0]], [], rap2, {"USD": 1.0}, date(2027, 1, 30),
+                         splittar=[["2026-11-20", 8.0]])
+    assert n2["borsvarde"] == pytest.approx(90 * 1152)
+
+
+def test_engangspost_och_investerat_kapital():
+    rap = rapport()
+    rap[2] = kv("NetIncome", [10, 10, 10, 4000, 10])  # Volati: en jättepost i ett kvartal
+    n = marknad.berakna([["2026-11-30", 90.0]], [], rap, {"SEK": 1.0}, date(2026, 12, 1))
+    assert n["engangspost"] is True
+    assert marknad.berakna([["2026-11-30", 90.0]], [], rapport(), {"SEK": 1.0}, date(2026, 12, 1))["engangspost"] is False
+    # ROIC på eget kapital + nettoskuld (snitt), inte Yahoos InvestedCapital (300 i testdatan).
+    n = marknad.berakna([["2026-11-30", 90.0]], [], rapport(), {"SEK": 1.0}, date(2026, 12, 1))
+    assert n["roic"] == pytest.approx(60 * 0.8 / (200 + 40))

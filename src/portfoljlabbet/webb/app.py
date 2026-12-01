@@ -421,6 +421,21 @@ SORTERINGAR = {
 }
 
 
+def extremvarde(sortera: str, a: dict) -> bool:
+    """Värden som nästan alltid beror på engångsposter eller bolagstyp (investmentbolag, milstolpsintäkter).
+    De visas, men sorteras sist så att de inte toppar listan."""
+    n = a["n"]
+    if sortera == "pe":
+        return n.get("engangspost") or (n.get("pe") or 0) < 3
+    if sortera == "tillvaxt":
+        return (n.get("oms_tillvaxt_ar") or 0) > 3
+    if sortera == "roic":
+        return (n.get("roic") or 0) > 3 or n.get("engangspost")
+    if sortera == "evebit":
+        return (n.get("ev_ebit") or 0) < 1
+    return False
+
+
 @app.get("/liga/{liga_id}/aktier", response_class=HTMLResponse)
 def aktier_sida(request: Request, liga_id: str, sortera: str = "storst", marknad: str = "",
                 s=Depends(kraver_inloggning)):
@@ -431,8 +446,8 @@ def aktier_sida(request: Request, liga_id: str, sortera: str = "storst", marknad
         marknad = ""
     _, nyckel, omvant, rubrik, fmt = SORTERINGAR[sortera]
     urval = [a for a in aktielista(l) if not marknad or a["marknad"] == marknad]
-    aktier = sorted((a for a in urval if nyckel(a) is not None), key=nyckel, reverse=omvant) + \
-        [a for a in urval if nyckel(a) is None]
+    rimliga = [a for a in urval if nyckel(a) is not None and not extremvarde(sortera, a)]
+    aktier = sorted(rimliga, key=nyckel, reverse=omvant) + [a for a in urval if a not in rimliga]
     kolumn = {"storst": "borsvarde", "upp": "borsvarde", "ned": "borsvarde", "namn": "borsvarde", "pe": "pe",
               "evebit": "ev_ebit", "roic": "roic", "direkt": "direktavkastning", "tillvaxt": "oms_tillvaxt_ar"}[sortera]
     mina = set(l.deltagare[s["anvandare_id"]].innehav)
@@ -532,6 +547,7 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
         graf=graf.linje([{"namn": ticker, "punkter": punkter, "klass": "s0"}], format="pris",
                         ton="ned" if period is not None and period < 0 else "upp", etikett=f"Kurs för {ticker}",
                         fmt=lambda v: tal(v, 2 if v < 1000 else 0), fmt_x=datum),
+        engangspost=nyckeltal.get("engangspost"),
         nyckeltal=[(grupp, [(namn, nyckeltal.get(n), typ, forkl) for n, namn, typ, forkl in rader]
                     + ([("Omsatt per dag, 20 d", vy.omsattning_sek(t, ticker, fx), "mdkr",
                          "Median av daglig omsättning, som ligans spreadmodell använder."),

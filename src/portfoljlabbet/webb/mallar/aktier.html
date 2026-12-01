@@ -18,6 +18,7 @@
     <a href="?sortera={{ k }}{% if marknad %}&amp;marknad={{ marknad }}{% endif %}" {% if k == sortera %}aria-current="true"{% endif %}>{{ namn }}</a>
     {% endfor %}
   </nav>
+  {% if sortera in ('pe', 'tillvaxt', 'roic', 'evebit') %}<p class="dampad liten">Extremvärden (t.ex. P/E under 3 eller tillväxt över 300 %) beror nästan alltid på engångsposter eller investmentbolag och sorteras sist.</p>{% endif %}
   <p class="dampad liten">{{ aktier|length }} aktier{% if not marknad or marknad == 'STO' %} · Stockholm: Large och Mid Cap{% endif %}{% if 'US' in liga.marknader and (not marknad or marknad == 'US') %} · USA: S&amp;P 500 och Nasdaq-100, priser i USD{% endif %}.</p>
 </div>
 

@@ -84,15 +84,17 @@
 </aside>
 
 {% macro nt(varde, typ) %}{% if varde is none %}<span class="dampad">–</span>{% elif typ == 'procent' %}{{ varde|procent(1) }}{% elif typ == 'procent2' %}{{ varde|procent(2) }}{% elif typ == 'tecken' %}<span class="{{ varde|riktning }}">{{ varde|procent(1, true) }}</span>{% elif typ == 'mdkr' %}{{ varde|mdkr }}{% elif typ == 'pris' %}{{ varde|tal(2) }} {{ 'kr' if valuta == 'SEK' else valuta }}{% else %}{{ varde|tal(1) }}{% endif %}{% endmacro %}
+{% set engang_mal = ['P/E', 'Vinstmarginal', 'ROE', 'P/EG'] %}
 <section class="nyckeltal" aria-labelledby="nt-rubrik">
   <h2 id="nt-rubrik">Nyckeltal</h2>
+  {% if engangspost %}<p class="varning liten">Ett enskilt kvartal står för nästan hela resultatet senaste 12 månaderna, troligen en engångsvinst eller -förlust (försäljning, avknoppning, nedskrivning). P/E, vinstmarginal och ROE blir därför missvisande.</p>{% endif %}
   <div class="nt-grupper">
     {% for grupp, rader in nyckeltal %}
     <section class="nt-grupp" aria-label="{{ grupp }}">
       <h3>{{ grupp }}</h3>
       <dl class="nt-lista">
         {% for namn, varde, typ, forkl in rader %}
-        <div{% if forkl %} title="{{ forkl }}"{% endif %}><dt>{{ namn }}</dt><dd>{{ nt(varde, typ) }}</dd></div>
+        <div{% if forkl %} title="{{ forkl }}"{% endif %}><dt>{{ namn }}</dt><dd>{{ nt(varde, typ) }}{% if engangspost and namn in engang_mal and varde is not none %}<span class="dampad" title="Påverkas av en engångspost"> *</span>{% endif %}</dd></div>
         {% endfor %}
       </dl>
     </section>

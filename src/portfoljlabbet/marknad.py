@@ -74,13 +74,58 @@ def _senaste(res: list, kvartal: str, ar: str) -> tuple[float | None, str | None
     return None, None
 
 
-def tolka_chart(chart: dict) -> tuple[list[list], list[list]]:
+def tolka_chart(chart: dict) -> tuple[list[list], list[list], list[list]]:
+    """Kurser (Yahoo räknar om dem bakåt vid split), utdelningar och splittar [datum, kvot]."""
     res = chart["chart"]["result"][0]
     ts = res.get("timestamp") or []
     stang = (res.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
     historik = [[_dag(t), round(c, 4)] for t, c in zip(ts, stang) if c is not None]
-    utd = [[_dag(u["date"]), u["amount"]] for u in ((res.get("events") or {}).get("dividends") or {}).values()]
-    return historik, sorted(utd)
+    ev = res.get("events") or {}
+    utd = [[_dag(u["date"]), u["amount"]] for u in (ev.get("dividends") or {}).values()]
+    splittar = [[_dag(x["date"]), x["numerator"] / x["denominator"]] for x in (ev.get("splits") or {}).values()
+                if x.get("denominator")]
+    return historik, sorted(utd), sorted(splittar)
+
+
+def justera_for_splittar(tidsserie: list, splittar: list[list]) -> list:
+    """Rapporterade per-aktie-tal och aktieantal före en split räknas om, om Yahoo inte redan gjort det.
+    Avgörs per split ur aktieantalet: hoppar det med kvoten över splitten är de gamla siffrorna
+    orörda; finns ingen rapport efter splitten än antas de vara orörda."""
+    if not splittar:
+        return tidsserie
+
+    def antal(typ: str) -> list[tuple[str, float]]:
+        return [(d, v) for d, v, _ in _serie(tidsserie, typ)]
+
+    faktorer = []
+    for datum_, kvot in splittar:
+        alla = sorted(antal("quarterlyOrdinarySharesNumber") + antal("annualOrdinarySharesNumber"))
+        fore = [v for d, v in alla if d < datum_]
+        efter = [v for d, v in alla if d >= datum_]
+        if fore and efter and abs(efter[0] / fore[-1] - 1) < 0.3:
+            continue  # redan omräknade
+        faktorer.append((datum_, kvot))
+    if not faktorer:
+        return tidsserie
+    ut = []
+    for r in tidsserie:
+        typ = r["meta"]["type"][0]
+        per_aktie, antal_ = typ.endswith("DilutedEPS"), typ.endswith("OrdinarySharesNumber")
+        if not (per_aktie or antal_):
+            ut.append(r)
+            continue
+        nya = []
+        for x in r.get(typ) or []:
+            if not x or not x.get("reportedValue"):
+                continue
+            f = 1.0
+            for datum_, kvot in faktorer:
+                if x["asOfDate"] < datum_:
+                    f *= kvot
+            v = x["reportedValue"]["raw"]
+            nya.append(dict(x, reportedValue={"raw": v / f if per_aktie else v * f}))
+        ut.append({"meta": r["meta"], typ: nya})
+    return ut
 
 
 def sla_ihop(gammal: list[list], ny: list[list], behall_dagar: int = 800) -> list[list]:
@@ -142,7 +187,7 @@ def _kvot(t: float | None, n: float | None, positiv_namnare: bool = True) -> flo
 
 
 def berakna(historik: list[list], utdelningar: list[list], tidsserie: list, valutor: dict[str, float],
-            idag: date) -> dict:
+            idag: date, splittar: list[list] | None = None) -> dict:
     n: dict = {}
     if not historik:
         return n
@@ -153,7 +198,7 @@ def berakna(historik: list[list], utdelningar: list[list], tidsserie: list, valu
     n["utdelning_12m"] = utd12 or None
     n["direktavkastning"] = utd12 / pris if utd12 else None
 
-    r = Rapport(tidsserie, idag)
+    r = Rapport(justera_for_splittar(tidsserie, splittar or []), idag)
     # Belopp ur rapporten räknas om till aktiens handelsvaluta (SEK i Stockholm, USD i USA).
     handel = valutor.get("_handel", 1.0)
 
@@ -200,13 +245,28 @@ def berakna(historik: list[list], utdelningar: list[list], tidsserie: list, valu
         skattesats = r.senaste("TaxRateForCalcs")
     if skattesats is None or not 0 <= skattesats <= 0.5:
         skattesats = 0.21
-    n["roic"] = _kvot(ebit * (1 - skattesats), r.snitt("InvestedCapital")) if ebit is not None else None
+    # Investerat kapital = eget kapital + nettoskuld. Yahoos eget fält är trasigt i kvartalen för många
+    # IFRS-bolag (t.ex. ASML: 2 mdr EUR i kvartalen men 24 mdr i bokslutet).
+    nettoskuld_snitt = r.snitt("NetDebt")
+    if nettoskuld_snitt is None and r.snitt("TotalDebt") is not None:
+        nettoskuld_snitt = r.snitt("TotalDebt") - (r.snitt("CashAndCashEquivalents") or 0)
+    ek_snitt = r.snitt("StockholdersEquity")
+    investerat = ek_snitt + nettoskuld_snitt if ek_snitt is not None and nettoskuld_snitt is not None else None
+    n["roic"] = _kvot(ebit * (1 - skattesats), investerat) if ebit is not None and investerat else None
 
     n["oms_tillvaxt_kvartal"] = r.kvartalstillvaxt("TotalRevenue")
     n["oms_tillvaxt_ar"] = r.arstillvaxt("TotalRevenue")
     n["vinst_tillvaxt_ar"] = r.arstillvaxt("DilutedEPS")
     g = n["vinst_tillvaxt_ar"]
     n["peg"] = n["pe"] / (g * 100) if n["pe"] and g and g > 0 else None
+
+    # Engångspost: ett kvartal står för nästan hela 12-månadersresultatet och är mycket större än de andra.
+    k = [abs(v) for _, v, _ in r.kvartal("NetIncome")[-4:]]
+    if len(k) == 4:
+        storst, ovriga = max(k), sorted(k)[:3]
+        n["engangspost"] = storst > 3 * max(sum(ovriga) / 3, 1e-9) and storst > 0.6 * abs(r.tolv("NetIncome") or 0)
+    else:
+        n["engangspost"] = False
 
     n["nettoskuld_ebitda"] = _kvot(nettoskuld, ebitda)
     n["soliditet"] = _kvot(ek, tillg)
@@ -260,18 +320,28 @@ def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
             r = db.execute("SELECT data FROM marknadsdata WHERE ticker = ?", (ticker,)).fetchone()
             sparad = json.loads(r[0]) if r else {}
             historik, utd = sparad.get("historik") or [], sparad.get("utdelningar") or []
-            fard = ("utdelningar" in sparad and bool(historik)
+            fard = ("splittar" in sparad and bool(historik)
                     and historik[-1][0] >= (idag - timedelta(days=20)).isoformat())
-            chart = _hamta_json(k, CHART_URL.format(symbol=symbol),
-                                {"range": "1mo" if fard else "2y", "interval": "1d", "events": "div",
-                                 "includeAdjustedClose": "false"})
+            params = {"interval": "1d", "events": "div,splits", "includeAdjustedClose": "false"}
+            chart = _hamta_json(k, CHART_URL.format(symbol=symbol), dict(params, range="1mo" if fard else "2y"))
             anrop += 1
             time.sleep(paus)
             if not chart or not chart.get("chart", {}).get("result"):
                 logg(f"Ingen kurshistorik för {ticker}")
                 continue
-            ny_hist, ny_utd = tolka_chart(chart)
+            ny_hist, ny_utd, ny_split = tolka_chart(chart)
+            sparade_splittar = sparad.get("splittar") or []
+            if fard and any(x not in sparade_splittar for x in ny_split):
+                # Ny split: Yahoo har räknat om hela historiken, så den sparade (gamla) måste bytas ut helt.
+                hel = _hamta_json(k, CHART_URL.format(symbol=symbol), dict(params, range="2y"))
+                anrop += 1
+                time.sleep(paus)
+                if hel and hel.get("chart", {}).get("result"):
+                    ny_hist, ny_utd, ny_split = tolka_chart(hel)
+                    historik, utd = [], []
+                    logg(f"{ticker}: split, historiken hämtad om")
             historik, utd = sla_ihop(historik, ny_hist), sla_ihop(utd, ny_utd)
+            splittar = sla_ihop(sparade_splittar, ny_split, behall_dagar=3650)
             tidsserie = sparad.get("tidsserie")
             rapporter = sparad.get("rapporter_hamtade", "")
             gamla_typer = sorted(sparad.get("typer") or []) != sorted(TYPER)
@@ -292,7 +362,8 @@ def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
             handel = (valutor_per_ticker or {}).get(ticker, "SEK")
             fx = dict(valutor, _handel=valutakurs(handel) if handel != "SEK" else 1.0)
             data = {"historik": historik, "utdelningar": utd, "tidsserie": tidsserie, "rapporter_hamtade": rapporter,
-                    "typer": sparad.get("typer"), "valuta": handel, "nyckeltal": berakna(historik, utd, tidsserie, fx, idag)}
+                    "typer": sparad.get("typer"), "valuta": handel, "splittar": splittar,
+                    "nyckeltal": berakna(historik, utd, tidsserie, fx, idag, splittar)}
             db.execute("INSERT OR REPLACE INTO marknadsdata VALUES (?, ?, ?)", (ticker, iso(nu()), json.dumps(data)))
             klar += 1
     logg(f"Marknadsdata uppdaterad för {klar} av {len(symboler)} aktier med {anrop} anrop.")
