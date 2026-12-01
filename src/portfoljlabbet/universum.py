@@ -84,7 +84,8 @@ class _Tabell(HTMLParser):
 def hamta_usa() -> list[dict]:
     """S&P 500 (Wikipedia) och Nasdaq-100 (Nasdaq). Kortnamn med punkt blir bindestreck hos Yahoo."""
     aktier: dict[str, dict] = {}
-    with httpx.Client(headers={"User-Agent": "Mozilla/5.0 (compatible; portfoljlabbet/0.1)",
+    # Wikimedia kräver en User-Agent som säger vem som frågar: projektets publika repo, inga personuppgifter.
+    with httpx.Client(headers={"User-Agent": "sharpe-portfoljlabbet/0.1 (https://github.com/wh1xdy/finance-platform)",
                                "Accept": "application/json"}, timeout=30) as k:
         r = k.get(WIKIPEDIA, params={"action": "parse", "page": "List of S&P 500 companies", "prop": "text",
                                      "format": "json", "formatversion": "2"})
