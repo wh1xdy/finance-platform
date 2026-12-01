@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 
 from portfoljlabbet import Fel, granskning, kedja
+from portfoljlabbet.kalender import Tillfalle
 from portfoljlabbet.statistik import matt, topplista
 from tests.conftest import stockholm
 
@@ -151,7 +152,7 @@ def test_omrakning_upptacker_fel_fyllning_och_andrad_kedja(labb, ligafil, klocka
     klocka(stockholm(2026, 12, 7, 18, 20))
     t = labb.tillstand()
     labb.registrera_kurser({"AAA": "AAA.ST", "BBB B": "x", "CCC": "y"}, [date(2026, 12, 7)], date(2026, 12, 7), tyst)
-    falsk = t.berakna_fyllning(t.ligor[lid], date(2026, 12, 7)).data
+    falsk = t.berakna_fyllning(t.ligor[lid], Tillfalle(date(2026, 12, 7))).data
     falsk["affarer"][0]["pris"] = "1.0000"  # operatören påstår ett förmånligt pris
     labb.logga("fyllning", falsk)
     assert any("omräkningen gäller" in p for p in granskning.kontrollera_allt(labb))

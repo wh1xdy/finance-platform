@@ -67,11 +67,11 @@ def test_fyllning_vantar_tills_ordern_oppnats(labb, ligafil, klocka, falsk_forse
         raise Fel("drand kan inte nås")
     monkeypatch.setattr(forsegling, "oppna", nere)
     kor_dag(labb, klocka, date(2026, 12, 7))
-    assert "2026-12-07" not in labb.liga(lid).fyllda
+    assert "2026-12-07/stangning" not in labb.liga(lid).fyllda
     monkeypatch.setattr(forsegling, "oppna", falsk_forsegling.oppna)
     labb.tick(lambda *_: None)
     liga = labb.liga(lid)
-    assert "2026-12-07" in liga.fyllda and liga.deltagare[a].innehav == {"AAA": 10}
+    assert "2026-12-07/stangning" in liga.fyllda and liga.deltagare[a].innehav == {"AAA": 10}
 
 
 def test_falsk_oppning_upptacks(labb, ligafil, klocka, falsk_forsegling):

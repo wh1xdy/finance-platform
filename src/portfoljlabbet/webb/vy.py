@@ -27,7 +27,7 @@ class Kurs:
 
 
 def handelsdagar_med_kurser(t: Tillstand) -> list[date]:
-    return sorted(d for d in t.kurser if not t.kursmeta[d].get("ingen_handel") and t.kurser[d])
+    return sorted(d for d in t.kurser if t.kurser[d])
 
 
 def kurs(t: Tillstand, ticker: str) -> Kurs:
@@ -40,15 +40,21 @@ def kurs(t: Tillstand, ticker: str) -> Kurs:
 
 
 def kurser_alla(t: Tillstand) -> dict[str, Kurs]:
-    dagar = handelsdagar_med_kurser(t)
-    ut: dict[str, Kurs] = {}
-    if not dagar:
-        return ut
-    senaste, fore = t.kurser[dagar[-1]], (t.kurser[dagar[-2]] if len(dagar) > 1 else {})
-    for ticker, v in senaste.items():
-        f = fore.get(ticker)
-        ut[ticker] = Kurs(Decimal(v["stangning"]), Decimal(f["stangning"]) if f else None, dagar[-1])
-    return ut
+    """Senaste och föregående stängningskurs per aktie (marknaderna har olika handelsdagar)."""
+    senaste: dict[str, tuple[date, Decimal]] = {}
+    fore: dict[str, Decimal] = {}
+    for d in sorted(handelsdagar_med_kurser(t), reverse=True):
+        for ticker, v in t.kurser[d].items():
+            if ticker not in senaste:
+                senaste[ticker] = (d, Decimal(v["stangning"]))
+            elif ticker not in fore:
+                fore[ticker] = Decimal(v["stangning"])
+    return {tk: Kurs(k, fore.get(tk), d) for tk, (d, k) in senaste.items()}
+
+
+def valutakurser(t: Tillstand) -> dict[str, Decimal]:
+    idag = max(handelsdagar_med_kurser(t), default=date.today())
+    return {v: k for v in ("USD",) if (k := t.valutakurs(v, idag)) is not None} | {"SEK": Decimal(1)}
 
 
 def omsattning(t: Tillstand, ticker: str, dagar: int = 20) -> float | None:
@@ -69,7 +75,8 @@ def anskaffning(l: Liga, anvandare_id: str) -> dict[str, Decimal]:
             continue
         t, q = a["ticker"], int(a["antal"])
         if a["sida"] == "kop":
-            kostnad[t] = kostnad.get(t, Decimal(0)) + Decimal(a["belopp"]) + Decimal(a["courtage"])
+            kostnad[t] = (kostnad.get(t, Decimal(0)) + Decimal(a["belopp"]) + Decimal(a["courtage"])
+                          + Decimal(a.get("vaxling", "0")))
             antal[t] = antal.get(t, 0) + q
         elif antal.get(t):
             andel = Decimal(q) / Decimal(antal[t])
@@ -82,12 +89,15 @@ def innehav(l: Liga, anvandare_id: str, t: Tillstand, kurser: dict[str, Kurs]) -
     dl = l.deltagare[anvandare_id]
     kost = anskaffning(l, anvandare_id)
     rader = []
+    fx = valutakurser(t)
     for ticker, q in sorted(dl.innehav.items()):
         k = kurser.get(ticker) or kurs(t, ticker)
-        varde = q * k.kurs if k.kurs is not None else Decimal(0)
+        valuta = l.valuta(ticker)
+        varde = q * k.kurs * fx.get(valuta, Decimal(0)) if k.kurs is not None else Decimal(0)
         ansk = kost.get(ticker)
         rader.append({
             "ticker": ticker, "namn": l.universum[ticker]["namn"], "antal": q, "kurs": k.kurs, "varde": varde,
+            "valuta": valuta, "marknad": l.marknad(ticker),
             "dag": k.forandring, "gav": (ansk / q) if ansk and q else None,
             "avkastning": float(varde / ansk - 1) if ansk else None,
             "avkastning_kr": (varde - ansk) if ansk else None,

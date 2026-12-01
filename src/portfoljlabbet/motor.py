@@ -25,7 +25,9 @@ from datetime import date
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
 
 from portfoljlabbet import forsegling
-from portfoljlabbet.kalender import Tillfalle, stangningstid
+from datetime import timedelta
+
+from portfoljlabbet.kalender import Tillfalle, handelsdagar
 from portfoljlabbet.kedja import Handelse, innehallshash, kanonisk
 from portfoljlabbet.tid import fran_iso
 
@@ -93,7 +95,8 @@ class Liga:
     skapad_tid: str
     deltagare: dict[str, Deltagare] = field(default_factory=dict)
     ordrar: dict[str, Order] = field(default_factory=dict)
-    fyllda: dict[str, int] = field(default_factory=dict)  # datum -> händelsenr
+    fyllda: dict[str, int] = field(default_factory=dict)  # tillfällesnyckel -> händelsenr
+    ranta_dagar: set[str] = field(default_factory=set)
     varden: list[tuple[str, dict[str, Decimal], dict[str, Decimal]]] = field(default_factory=list)
     affarer: list[dict] = field(default_factory=list)
     senaste_fyllning_nr: int = 0
@@ -122,8 +125,24 @@ class Liga:
     def namn(self) -> str:
         return self.parametrar["namn"]
 
+    @property
+    def marknader(self) -> list[str]:
+        return self.parametrar.get("marknader", ["STO"])
+
+    def marknad(self, ticker: str) -> str:
+        return self.universum[ticker].get("marknad", "STO")
+
+    def valuta(self, ticker: str) -> str:
+        return self.universum[ticker].get("valuta", "SEK")
+
     def forsta_ordertid(self):
-        return Tillfalle(self.start).ordertid(self.minuter_fore)
+        return min(Tillfalle.for_marknad(handelsdagar(self.start, self.slut, m)[0], m).ordertid(self.minuter_fore)
+                   for m in self.marknader)
+
+    def slutfort(self) -> bool:
+        """Sant när ligans sista fyllningstillfälle på varje marknad är fyllt."""
+        return all(Tillfalle.for_marknad(handelsdagar(self.start, self.slut, m)[-1], m).nyckel in self.fyllda
+                   for m in self.marknader)
 
 
 @dataclass
@@ -145,7 +164,7 @@ class Tillstand:
     def __init__(self) -> None:
         self.ligor: dict[str, Liga] = {}
         self.kurser: dict[date, dict[str, dict]] = {}
-        self.kursmeta: dict[date, dict] = {}
+        self.kursmeta: dict[tuple[date, str], dict] = {}  # (datum, marknad) -> metadata
         self.stangningar: dict[str, Stangning] = {}
         self.stamplar: list[tuple[int, str]] = []  # (stämplad händelse, TSA:s tid)
         self.avvikelser: list[str] = []
@@ -194,6 +213,8 @@ class Tillstand:
         if d["ticker"] not in liga.universum or d["sida"] not in ("kop", "salj") or int(d["antal"]) < 1:
             return self._avvikelse(h, "ogiltig order")
         t = Tillfalle.fran_nyckel(d["tillfalle"])
+        if t.marknad != liga.marknad(d["ticker"]):
+            return self._avvikelse(h, "ordern hör till fel marknads tillfälle")
         if fran_iso(h.tid) >= t.ordertid(liga.minuter_fore):
             return self._avvikelse(h, "ordern lades efter ordertiden för sitt tillfälle")
         liga.ordrar[d["order_id"]] = Order(d["order_id"], h.nr, h.tid, d["liga_id"], d["anvandare_id"], d["ticker"],
@@ -237,6 +258,8 @@ class Tillstand:
                     fel = "kryptotexten hör till en annan order"
                 elif k.get("ticker") not in liga.universum:
                     fel = f"{k.get('ticker')} finns inte i ligans aktieurval"
+                elif liga.marknad(k["ticker"]) != Tillfalle.fran_nyckel(o.tillfalle).marknad:
+                    fel = "aktien handlas på en annan marknad än ordertiden gällde"
                 elif k.get("sida") not in ("kop", "salj") or not isinstance(antal, int) or isinstance(antal, bool) or not 1 <= antal <= 10_000_000:
                     fel = "ogiltig sida eller antal"
                 else:
@@ -266,19 +289,21 @@ class Tillstand:
 
     def _kurser(self, h: Handelse, d: dict) -> None:
         dag = date.fromisoformat(d["datum"])
-        if dag in self.kursmeta:
-            return self._avvikelse(h, "kurser för dagen finns redan")
-        self.kurser[dag] = d.get("kurser", {})
-        self.kursmeta[dag] = {k: v for k, v in d.items() if k != "kurser"}
+        nyckel = (dag, d.get("marknad", "STO"))
+        if nyckel in self.kursmeta:
+            return self._avvikelse(h, "kurser för dagen och marknaden finns redan")
+        self.kurser.setdefault(dag, {}).update(d.get("kurser", {}))
+        self.kursmeta[nyckel] = {k: v for k, v in d.items() if k != "kurser"}
 
     def _fyllning(self, h: Handelse, d: dict) -> None:
         liga = self.ligor.get(d["liga_id"])
         if liga is None:
             return self._avvikelse(h, "okänd liga")
-        if d["datum"] in liga.fyllda:
-            return self._avvikelse(h, "dagen är redan fylld")
+        t = Tillfalle.fran_nyckel(d["tillfalle"])
+        if t.nyckel in liga.fyllda:
+            return self._avvikelse(h, "tillfället är redan fyllt")
         try:
-            res = self.berakna_fyllning(liga, date.fromisoformat(d["datum"]))
+            res = self.berakna_fyllning(liga, t)
         except KeyError as e:
             return self._avvikelse(h, f"kan inte räknas om: saknar {e}")
         if kanonisk(res.data) != kanonisk(d):
@@ -295,15 +320,25 @@ class Tillstand:
                 return D(k["stangning"])
         return None
 
+    def valutakurs(self, valuta: str, dag: date) -> Decimal | None:
+        """Senast registrerade kurs (SEK per enhet) till och med dag."""
+        if valuta == "SEK":
+            return D(1)
+        for (d, _), meta in sorted(self.kursmeta.items(), key=lambda x: x[0][0], reverse=True):
+            if d <= dag and valuta in (meta.get("valutor") or {}):
+                return D(meta["valutor"][valuta])
+        return None
+
     def spread_bps(self, liga: Liga, ticker: str, dag: date) -> Decimal:
-        """Modellerad spread ur median av daglig omsättning före dagen (känd före ordertiden)."""
+        """Modellerad spread ur median av daglig omsättning (i SEK) före dagen, känd före ordertiden."""
         k = liga.parametrar["kostnader"]
         n = int(k["omsattning_dagar"])
         dagar = [x for x in sorted(self.kurser) if x < dag and ticker in self.kurser[x]][-n:]
         if len(dagar) < int(k["min_dagar_historik"]):
             return D(k["spread_utan_historik_bps"])
-        oms = statistics.median(D(self.kurser[x][ticker]["stangning"]) * int(self.kurser[x][ticker]["volym"])
-                                for x in dagar)
+        fx = self.valutakurs(liga.valuta(ticker), dag - timedelta(days=1)) or D(1)
+        oms = fx * statistics.median(D(self.kurser[x][ticker]["stangning"]) * int(self.kurser[x][ticker]["volym"])
+                                     for x in dagar)
         for grans, bps in k["spread_nivaer"]:
             if oms >= D(grans):
                 return D(bps)
@@ -315,8 +350,8 @@ class Tillstand:
             return False, "ordertiden stängdes aldrig (servern var nere?)"
         if fran_iso(st.tid) < t.ordertid(liga.minuter_fore):
             return False, "ordertiden stängdes för tidigt"
-        meta = self.kursmeta[t.datum]
-        handelns_slut = fran_iso(meta["handelns_slut"]) if meta.get("handelns_slut") else stangningstid(t.datum)
+        meta = self.kursmeta[(t.datum, t.marknad)]
+        handelns_slut = fran_iso(meta["handelns_slut"]) if meta.get("handelns_slut") else t.stangning()
         if liga.parametrar.get("krav_tidsstampel", True):
             tider = [fran_iso(tid) for hnr, tid in self.stamplar if hnr >= st.nr]
             if not tider:
@@ -330,19 +365,26 @@ class Tillstand:
             return False, "kurserna var kända redan när ordertiden stängdes"
         return True, ""
 
-    def berakna_fyllning(self, liga: Liga, dag: date) -> _Resultat:
+    def berakna_fyllning(self, liga: Liga, t: Tillfalle) -> _Resultat:
         p = liga.parametrar
-        t = Tillfalle(dag)
-        meta = self.kursmeta[dag]
-        kurser = self.kurser[dag]
+        dag = t.datum
+        marknad = t.marknad
+        meta = self.kursmeta[(dag, marknad)]
+        kurser = self.kurser.get(dag, {})
         deltagare = sorted(liga.deltagare)
         kassa = {a: liga.deltagare[a].kassa for a in deltagare}
         innehav = {a: dict(liga.deltagare[a].innehav) for a in deltagare}
         data: dict = {"liga_id": liga.id, "datum": dag.isoformat(), "tillfalle": t.nyckel, "giltig": False,
                       "orsak": "", "bolagshandelser": [], "ranta": {}, "affarer": [], "kvar": [], "varden": {}}
         status: dict[str, dict] = {}
-        oppna = sorted((o for o in liga.ordrar.values() if o.status == "oppen"), key=lambda o: o.nr)
-        sista_dagen = dag >= liga.slut
+        oppna = sorted((o for o in liga.ordrar.values() if o.status == "oppen"
+                        and Tillfalle.fran_nyckel(o.tillfalle).typ == t.typ), key=lambda o: o.nr)
+        sista_dagen = not handelsdagar(dag + timedelta(days=1), liga.slut, marknad)
+        valutor = {v: D(x) for v, x in (meta.get("valutor") or {}).items()}
+
+        def fx(ticker: str) -> Decimal | None:
+            v = liga.valuta(ticker)
+            return D(1) if v == "SEK" else valutor.get(v) or self.valutakurs(v, dag)
 
         if meta.get("ingen_handel"):
             data["orsak"] = "ingen handel denna dag"
@@ -359,9 +401,9 @@ class Tillstand:
         for ticker, (taljare, namnare) in sorted(meta.get("splittar", {}).items()):
             for a in deltagare:
                 q = innehav[a].get(ticker, 0)
-                if q and kurser.get(ticker):
+                if q and kurser.get(ticker) and fx(ticker):
                     ny, rest = divmod(q * taljare, namnare)
-                    kontant = kr(D(rest) / D(namnare) * D(kurser[ticker]["stangning"]))
+                    kontant = kr(D(rest) / D(namnare) * D(kurser[ticker]["stangning"]) * fx(ticker))
                     innehav[a][ticker] = ny
                     kassa[a] += kontant
                     data["bolagshandelser"].append({"anvandare_id": a, "ticker": ticker, "typ": "split",
@@ -369,24 +411,28 @@ class Tillstand:
         for ticker, belopp in sorted(meta.get("utdelningar", {}).items()):
             for a in deltagare:
                 q = innehav[a].get(ticker, 0)
-                if q:
-                    u = kr(q * D(belopp))
+                if q and fx(ticker):
+                    u = kr(q * D(belopp) * fx(ticker))
                     kassa[a] += u
                     data["bolagshandelser"].append({"anvandare_id": a, "ticker": ticker, "typ": "utdelning",
                                                     "antal": q, "per_aktie": belopp, "belopp": s(u)})
 
-        # Ränta på kassan varje handelsdag (samma ränta som den riskfria i Sharpe).
-        faktor = D(p["kassaranta_dag"])
-        for a in deltagare:
-            r = kr(kassa[a] * faktor)
-            if r:
-                kassa[a] += r
-                data["ranta"][a] = s(r)
+        # Ränta på kassan en gång per handelsdag, vid dagens första tillfälle (samma ränta som den
+        # riskfria i Sharpe).
+        if dag.isoformat() not in liga.ranta_dagar:
+            data["dagens_ranta"] = True
+            faktor = D(p["kassaranta_dag"])
+            for a in deltagare:
+                r = kr(kassa[a] * faktor)
+                if r:
+                    kassa[a] += r
+                    data["ranta"][a] = s(r)
 
         giltig, orsak = self.giltighet(liga, t)
         data["giltig"], data["orsak"] = giltig, orsak
         k = p["kostnader"]
         bps, minimum = D(k["courtage_bps"]), D(k["courtage_min_kr"])
+        vbps = D(k.get("vaxling_bps", "0"))
 
         def courtage(belopp: Decimal) -> Decimal:
             return max(minimum, kr(belopp * bps / TIOTUSEN)) if belopp > 0 else D(0)
@@ -403,34 +449,45 @@ class Tillstand:
         for o in sorted(aktuella, key=lambda o: (o.sida != "salj", o.nr)):
             a = o.anvandare_id
             kurs = kurser.get(o.ticker)
-            if not kurs:
+            valutakurs = fx(o.ticker)
+            if not kurs or not valutakurs:
                 aktuella_id.discard(o.order_id)
                 continue
+            utlandsk = liga.valuta(o.ticker) != "SEK"
             stang = D(kurs["stangning"])
             halv = self.spread_bps(liga, o.ticker, dag) / 2
             rad = {"order_id": o.order_id, "anvandare_id": a, "ticker": o.ticker, "sida": o.sida,
                    "begart": o.antal, "stangning": s(stang), "slippage_bps": s(halv)}
+
+            def kostnad(q: int, px: Decimal) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+                lokal = kr(q * px)
+                belopp = kr(lokal * valutakurs) if utlandsk else lokal
+                vx = kr(belopp * vbps / TIOTUSEN) if utlandsk and belopp > 0 else D(0)
+                return lokal, belopp, vx, courtage(belopp)
+
             if o.sida == "salj":
                 q = min(o.antal, innehav[a].get(o.ticker, 0))
                 px = pris(stang * (1 - halv / TIOTUSEN))
-                belopp = kr(q * px)
-                c = courtage(belopp)
+                lokal, belopp, vx, c = kostnad(q, px)
                 if q:
                     innehav[a][o.ticker] -= q
                     if innehav[a][o.ticker] == 0:
                         del innehav[a][o.ticker]
-                    kassa[a] += belopp - c
+                    kassa[a] += belopp - vx - c
             else:
                 px = pris(stang * (1 + halv / TIOTUSEN))
-                q = int((kassa[a] / (px * (1 + bps / TIOTUSEN))).to_integral_value(ROUND_FLOOR))
+                per_aktie = px * valutakurs * (1 + (bps + (vbps if utlandsk else 0)) / TIOTUSEN)
+                q = int((kassa[a] / per_aktie).to_integral_value(ROUND_FLOOR)) if per_aktie > 0 else 0
                 q = max(0, min(o.antal, q))
-                while q > 0 and kr(q * px) + courtage(kr(q * px)) > kassa[a]:
+                while q > 0 and sum(kostnad(q, px)[1:]) > kassa[a]:
                     q -= 1
-                belopp = kr(q * px)
-                c = courtage(belopp)
+                lokal, belopp, vx, c = kostnad(q, px)
                 if q:
                     innehav[a][o.ticker] = innehav[a].get(o.ticker, 0) + q
-                    kassa[a] -= belopp + c
+                    kassa[a] -= belopp + vx + c
+            if utlandsk:
+                rad.update({"valuta": liga.valuta(o.ticker), "valutakurs": s(valutakurs), "belopp_lokal": s(lokal),
+                            "vaxling": s(vx)})
             if q == 0:
                 st_ = "avvisad"
                 kom = "inget innehav att sälja" if o.sida == "salj" else "otillräcklig kassa"
@@ -443,7 +500,7 @@ class Tillstand:
                         "kommentar": kom})
             data["affarer"].append(rad)
             status[o.order_id] = {"status": st_, "fylld_antal": q, "pris": s(px), "belopp": s(belopp),
-                                  "courtage": s(c), "kommentar": kom, "fylld_datum": dag.isoformat()}
+                                  "courtage": s(c + vx), "kommentar": kom, "fylld_datum": dag.isoformat()}
 
         for o in oppna:
             if o.order_id in status:
@@ -459,8 +516,9 @@ class Tillstand:
             varde = kassa[a]
             for ticker, q in innehav[a].items():
                 k_ = self.kurs(ticker, dag)
-                if k_ is not None:
-                    varde += q * k_
+                f_ = fx(ticker)
+                if k_ is not None and f_ is not None:
+                    varde += q * k_ * f_
             data["varden"][a] = {"kassa": s(kassa[a]), "totalt": s(kr(varde))}
         return _Resultat(data, kassa, innehav, status)
 
@@ -472,9 +530,14 @@ class Tillstand:
             o = liga.ordrar[oid]
             for k, v in upd.items():
                 setattr(o, k, v)
-        liga.fyllda[res.data["datum"]] = nr
+        liga.fyllda[res.data["tillfalle"]] = nr
+        if res.data.get("dagens_ranta"):
+            liga.ranta_dagar.add(res.data["datum"])
         liga.affarer.extend(dict(r, datum=res.data["datum"]) for r in res.data["affarer"])
         if res.data["varden"]:
+            # Ett värde per dag: dagens sista tillfälle (USA stänger efter Stockholm) ersätter det första.
+            if liga.varden and liga.varden[-1][0] == res.data["datum"]:
+                liga.varden.pop()
             liga.varden.append((res.data["datum"],
                                 {a: D(v["totalt"]) for a, v in res.data["varden"].items()},
                                 {a: D(v["kassa"]) for a, v in res.data["varden"].items()}))

@@ -141,6 +141,7 @@ function orderpanel() {
   if (!form) return;
   const ds = form.dataset;
   const kurs = Number(ds.kurs), slip = Number(ds.slippage) / 10000, court = Number(ds.courtage) / 10000;
+  const fx = ds.valuta === "SEK" ? 1 : Number(ds.fx), vx = Number(ds.vaxling || 0) / 10000;
   const kassa = Number(ds.kassa), innehav = Number(ds.innehav || 0);
   const mangd = form.querySelector("#mangd");
   const status = document.getElementById("orderstatus");
@@ -153,9 +154,9 @@ function orderpanel() {
 
   const antal = () => {
     const v = Number(String(mangd.value).replace(",", "."));
-    if (!Number.isFinite(v) || v <= 0 || !kurs) return 0;
+    if (!Number.isFinite(v) || v <= 0 || !kurs || !fx) return 0;
     if (enhet() === "antal") return Math.floor(v);
-    const per = sida() === "kop" ? kurs * (1 + slip) * (1 + court) : kurs * (1 - slip);
+    const per = sida() === "kop" ? kurs * fx * (1 + slip) * (1 + court + vx) : kurs * fx * (1 - slip);
     return Math.floor(v / per);
   };
 
@@ -171,12 +172,14 @@ function orderpanel() {
     for (const b of form.querySelectorAll("[data-andel]")) b.hidden = sida() !== "kop";
     const q = antal();
     const pris = sida() === "kop" ? kurs * (1 + slip) : kurs * (1 - slip);
-    const brutto = q * pris;
+    const brutto = q * pris * fx;
     const c = brutto * court;
-    const total = sida() === "kop" ? brutto + c : brutto - c;
+    const v = brutto * vx;
+    const total = sida() === "kop" ? brutto + c + v : brutto - c - v;
     ut("antal").textContent = q ? `${q} st` : "–";
-    ut("slippage").textContent = q ? kr(q * kurs * slip) : "–";
+    ut("slippage").textContent = q ? kr(q * kurs * slip * fx) : "–";
     ut("courtage").textContent = q ? kr(c) : "–";
+    if (ut("vaxling")) ut("vaxling").textContent = q ? kr(v) : "–";
     ut("summa-etikett").textContent = sida() === "kop" ? "Att betala, ungefär" : "Du får, ungefär";
     ut("summa").textContent = q ? kr(total) : "–";
     ut("kassa").textContent = kr(sida() === "kop" ? kassa - total : kassa + total);

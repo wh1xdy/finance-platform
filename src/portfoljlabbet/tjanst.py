@@ -48,6 +48,7 @@ def standardparametrar() -> dict:
         "fyllning": {"typ": "stangning", "minuter_fore": 15},
         "kostnader": {
             "courtage_bps": "5",
+            "vaxling_bps": "25",
             "courtage_min_kr": "0",
             "slippage": "halv_spread",
             "spread_nivaer": [["500000000", "5"], ["100000000", "8"], ["25000000", "14"], ["5000000", "25"],
@@ -73,7 +74,7 @@ def bygg_parametrar(fil: dict, idag: date) -> dict:
         if nyckel not in p:
             raise Fel(f"Ligafilen saknar {nyckel}")
     start, slut = date.fromisoformat(p["start"]), date.fromisoformat(p["slut"])
-    if not kalender.handelsdag(start):
+    if not any(kalender.handelsdag(start, m) for m in kalender.TYP):
         raise Fel(f"Startdagen {start} är ingen handelsdag.")
     if slut <= start:
         raise Fel("Slutdagen måste vara efter startdagen.")
@@ -96,10 +97,23 @@ def bygg_parametrar(fil: dict, idag: date) -> dict:
     r = Decimal(p["riskfri_ranta_ar"])
     # Räntan per handelsdag, låst med tolv decimaler så att alla räknar likadant.
     p["kassaranta_dag"] = format((Decimal(1) + r) ** (Decimal(1) / Decimal(252)) - 1, "f")[:14] if r else "0"
-    if isinstance(p["universum"], str):
-        namn = p["universum"]
-        p["universum"] = {"namn": namn, "aktier": [{k_: a[k_] for k_ in ("ticker", "yahoo", "namn", "isin")}
-                                                   for a in universum.ladda(namn)]}
+    if isinstance(p["universum"], (str, list)):
+        namnen = [p["universum"]] if isinstance(p["universum"], str) else p["universum"]
+        aktier = [{k_: a[k_] for k_ in ("ticker", "yahoo", "namn", "isin", "marknad", "valuta")}
+                  for n in namnen for a in universum.ladda(n)]
+        p["universum"] = {"namn": " + ".join(namnen), "aktier": aktier}
+    for a in p["universum"]["aktier"]:
+        a.setdefault("marknad", "STO")
+        a.setdefault("valuta", "SEK")
+    tickers = [a["ticker"] for a in p["universum"]["aktier"]]
+    if len(tickers) != len(set(tickers)):
+        raise Fel("Samma kortnamn finns på två marknader i urvalet.")
+    marknader = sorted({a["marknad"] for a in p["universum"]["aktier"]})
+    if any(m not in kalender.TYP for m in marknader):
+        raise Fel("Okänd marknad i urvalet.")
+    p["marknader"] = marknader
+    if any(a["valuta"] != "SEK" for a in p["universum"]["aktier"]) and "vaxling_bps" not in k:
+        raise Fel("Urvalet har aktier i annan valuta: ange kostnader.vaxling_bps.")
     return p
 
 
@@ -340,21 +354,23 @@ class Labb:
 
     # ---------- order ----------
 
+    def nasta(self, liga: Liga, marknad: str = "STO") -> Tillfalle | None:
+        return kalender.nasta_tillfalle(nu(), liga.start, liga.slut, liga.minuter_fore, marknad)
+
     def lagg_ordrar(self, liga_id: str, anvandare_id: str, ordrar: list[dict], kanal: str) -> list[Kvitto]:
-        """Lägger en eller flera order (allt eller inget). Varje order blir en händelse."""
+        """Lägger en eller flera order (allt eller inget). Varje order blir en händelse och
+        hör till nästa fyllningstillfälle på aktiens marknad."""
         with self._las:
             liga = self.liga(liga_id)
             if anvandare_id not in liga.deltagare:
                 raise Fel("Du är inte med i ligan.")
-            t = kalender.nasta_tillfalle(nu(), liga.start, liga.slut, liga.minuter_fore)
-            if t is None:
-                raise Fel("Ligan har slutat – inga fler order.")
             if not 1 <= len(ordrar) <= 500:
                 raise Fel("En begäran får innehålla 1–500 order.")
             oppna = sum(1 for o in liga.ordrar.values() if o.anvandare_id == anvandare_id and o.status == "oppen")
             if oppna + len(ordrar) > int(liga.parametrar["order"]["max_oppna_per_deltagare"]):
                 raise Fel("För många öppna order.")
             uni = liga.universum
+            nasta = {m: self.nasta(liga, m) for m in liga.marknader}
             rena = []
             for i, o in enumerate(ordrar, 1):
                 ticker = str(o.get("ticker", "")).strip().upper()
@@ -369,6 +385,9 @@ class Labb:
                     raise Fel(f"Order {i}: sida ska vara kop eller salj.")
                 if not 1 <= antal <= MAX_ANTAL:
                     raise Fel(f"Order {i}: antal ska vara ett heltal 1–{MAX_ANTAL}.")
+                t = nasta[liga.marknad(ticker)]
+                if t is None:
+                    raise Fel("Ligan har slutat – inga fler order.")
                 rena.append({"liga_id": liga_id, "anvandare_id": anvandare_id, "order_id": "o_" + secrets.token_hex(8),
                              "ticker": ticker, "sida": sida, "antal": antal, "tillfalle": t.nyckel, "kanal": kanal,
                              "ref": str(o.get("ref", ""))[:64]})
@@ -380,32 +399,34 @@ class Labb:
             self.tillstand()
             return kvitton
 
-    def forsegling_info(self, liga: Liga) -> dict | None:
-        """Runda och kedja som nästa tillfälles förseglade order ska krypteras till."""
-        t = kalender.nasta_tillfalle(nu(), liga.start, liga.slut, liga.minuter_fore)
+    def forsegling_info(self, liga: Liga, marknad: str = "STO") -> dict | None:
+        """Runda och kedja som nästa tillfälles förseglade order på marknaden ska krypteras till."""
+        t = self.nasta(liga, marknad)
         if t is None:
             return None
         ordertid = t.ordertid(liga.minuter_fore)
-        return {"tillfalle": t.nyckel, "ordertid": ordertid.isoformat(),
+        return {"marknad": marknad, "tillfalle": t.nyckel, "ordertid": ordertid.isoformat(),
                 "runda": forsegling.runda_for_ordertid(ordertid), "kedja": forsegling.KEDJA}
 
     def lagg_forseglade(self, liga_id: str, anvandare_id: str, ordrar: list[dict], kanal: str) -> list[Kvitto]:
-        """Förseglade order: [{order_id, runda, chiffer}]. Innehållet kan läsas först efter ordertiden."""
+        """Förseglade order: [{order_id, runda, chiffer, marknad}]. Innehållet kan läsas först efter
+        ordertiden. Marknaden (Stockholm eller USA) syns, men inte aktien."""
         with self._las:
             liga = self.liga(liga_id)
             if anvandare_id not in liga.deltagare:
                 raise Fel("Du är inte med i ligan.")
-            info = self.forsegling_info(liga)
-            if info is None:
-                raise Fel("Ligan har slutat – inga fler order.")
             if not 1 <= len(ordrar) <= 500:
                 raise Fel("En begäran får innehålla 1–500 order.")
             oppna = sum(1 for o in liga.ordrar.values() if o.anvandare_id == anvandare_id and o.status == "oppen")
             if oppna + len(ordrar) > int(liga.parametrar["order"]["max_oppna_per_deltagare"]):
                 raise Fel("För många öppna order.")
+            infos = {m: self.forsegling_info(liga, m) for m in liga.marknader}
             rena, sedda = [], set()
             for i, o in enumerate(ordrar, 1):
                 oid, chiffer = str(o.get("order_id", "")), str(o.get("chiffer", ""))
+                info = infos.get(str(o.get("marknad") or "STO"))
+                if info is None:
+                    raise Fel(f"Order {i}: okänd marknad, eller så har ligan slutat.")
                 if not forsegling.ORDER_ID.match(oid) or oid in liga.ordrar or oid in sedda:
                     raise Fel(f"Order {i}: ogiltigt eller upprepat order-id.")
                 if len(chiffer) > 4000:
@@ -466,98 +487,125 @@ class Labb:
     def order_last(self, liga: Liga, nr: int) -> bool:
         """Sant om ordern ingår i ett tillfälle vars ordertid passerats men som inte fyllts än."""
         t = self.tillstand()
+        o = next((o for o in liga.ordrar.values() if o.nr == nr), None)
+        typ = Tillfalle.fran_nyckel(o.tillfalle).typ if o else None
         for nyckel, st in t.stangningar.items():
-            d = nyckel.split("/")[0]
-            if d not in liga.fyllda and liga.start.isoformat() <= d <= liga.slut.isoformat() and nr <= st.sista_nr:
+            tf = Tillfalle.fran_nyckel(nyckel)
+            if tf.typ == typ and nyckel not in liga.fyllda and liga.start <= tf.datum <= liga.slut and nr <= st.sista_nr:
                 return True
-        idag = nu().astimezone(STOCKHOLM).date()
-        if kalender.handelsdag(idag) and liga.start <= idag <= liga.slut and idag.isoformat() not in liga.fyllda:
-            return nu() >= Tillfalle(idag).ordertid(liga.minuter_fore)
-        return False
+        if o is None:
+            return False
+        tf = Tillfalle.fran_nyckel(o.tillfalle)
+        return nu() >= tf.ordertid(liga.minuter_fore) and tf.nyckel not in liga.fyllda
 
     # ---------- schemalagt jobb ----------
 
     def tick(self, logg=print) -> None:
-        """Körs var femte minut. Idempotent: stänger ordertid, hämtar kurser, fyller och stämplar."""
+        """Körs var femte minut. Idempotent: stänger ordertider, hämtar kurser och valutakurser,
+        öppnar förseglade order, fyller tillfällena i tidsordning och stämplar."""
         loggat = False
         t = self.tillstand()
         idag = nu().astimezone(STOCKHOLM).date()
-        aktiva = [l for l in t.ligor.values() if l.slut.isoformat() not in l.fyllda]
+        aktiva = [l for l in t.ligor.values() if not l.slutfort()]
         if not aktiva:
             return
+        marknader = sorted({m for l in aktiva for m in l.marknader})
 
-        # 1. Stäng ordertiden.
-        if kalender.handelsdag(idag):
-            berorda = [l for l in aktiva if l.start <= idag <= l.slut]
-            tf = Tillfalle(idag)
+        # 1. Stäng ordertiden för dagens tillfällen.
+        for m in marknader:
+            if not kalender.handelsdag(idag, m):
+                continue
+            tf = Tillfalle.for_marknad(idag, m)
+            berorda = [l for l in aktiva if m in l.marknader and l.start <= idag <= l.slut]
             if berorda and tf.nyckel not in t.stangningar and \
-                    nu() >= max(tf.ordertid(l.minuter_fore) for l in berorda) and nu() < kalender.stangningstid(idag):
+                    nu() >= max(tf.ordertid(l.minuter_fore) for l in berorda) and nu() < tf.stangning():
                 h = kedja.huvud(self.db)
                 self.logga("ordertid_stangd", {"tillfalle": tf.nyckel, "sista_nr": h.nr if h else 0})
                 logg(f"Ordertiden för {tf.nyckel} stängd.")
                 self.stampla_tyst(logg)
+                t = self.tillstand()
 
-        # 2. Kurser för dagar som saknas (inklusive historik före start för spreadmodellen).
-        behov: set[date] = set()
-        for l in aktiva:
-            behov.update(kalender.handelsdagar_fore(l.start, HISTORIKDAGAR))
-            behov.update(kalender.handelsdagar(l.start, min(idag, l.slut)))
-        saknas = sorted(d for d in behov if d not in t.kursmeta
-                        and nu() >= kalender.stangningstid(d) + timedelta(minutes=45))
-        if saknas:
+        # 2. Kurser för dagar som saknas, per marknad (inklusive historik före start för spreadmodellen).
+        for m in marknader:
+            behov: set[date] = set()
             symboler: dict[str, str] = {}
             for l in aktiva:
-                symboler.update({a["ticker"]: a["yahoo"] for a in l.parametrar["universum"]["aktier"]})
-            loggat |= self.registrera_kurser(symboler, saknas, idag, logg)
+                if m not in l.marknader:
+                    continue
+                behov.update(kalender.handelsdagar_fore(l.start, HISTORIKDAGAR, m))
+                behov.update(kalender.handelsdagar(l.start, min(idag, l.slut), m))
+                symboler.update({a["ticker"]: a["yahoo"] for a in l.parametrar["universum"]["aktier"]
+                                 if a.get("marknad", "STO") == m})
+            saknas = sorted(d for d in behov if (d, m) not in t.kursmeta
+                            and nu() >= kalender.stangningstid(d, m) + timedelta(minutes=45))
+            if saknas and symboler:
+                loggat |= self.registrera_kurser(symboler, saknas, idag, logg, m)
 
-        # 3. Öppna förseglade order, fyll och värdera, dag för dag i ordning.
+        # 3. Öppna förseglade order, fyll och värdera tillfällena i tidsordning.
         loggat |= self.oppna_forseglade(logg)
         t = self.tillstand()
         for l in aktiva:
-            for d in kalender.handelsdagar(l.start, min(idag, l.slut)):
-                if d.isoformat() in l.fyllda:
+            for tf in kalender.tillfallen(l.start, min(idag, l.slut), l.marknader):
+                if tf.nyckel in l.fyllda:
                     continue
-                if d not in t.kursmeta:
+                if (tf.datum, tf.marknad) not in t.kursmeta:
                     break
-                st = t.stangningar.get(Tillfalle(d).nyckel)
+                st = t.stangningar.get(tf.nyckel)
                 if st and any(o.forseglad and not o.oppnad and o.status == "oppen" and o.nr <= st.sista_nr
-                              for o in l.ordrar.values()):
-                    logg(f"{l.namn}: {d} väntar på att förseglade order ska öppnas.")
+                              and Tillfalle.fran_nyckel(o.tillfalle).typ == tf.typ for o in l.ordrar.values()):
+                    logg(f"{l.namn}: {tf.nyckel} väntar på att förseglade order ska öppnas.")
                     break
-                res = t.berakna_fyllning(l, d)
+                res = t.berakna_fyllning(l, tf)
                 self.logga("fyllning", res.data)
                 loggat = True
-                logg(f"{l.namn}: {d} {'fylld' if res.data['giltig'] else 'ej fylld: ' + res.data['orsak']}, "
+                logg(f"{l.namn}: {tf.nyckel} {'fylld' if res.data['giltig'] else 'ej fylld: ' + res.data['orsak']}, "
                      f"{len(res.data['affarer'])} affärer.")
         if loggat:
             self.stampla_tyst(logg)
 
-    def registrera_kurser(self, symboler: dict[str, str], dagar: list[date], idag: date, logg=print) -> bool:
-        svar = self.kalla.hamta(symboler, dagar[0], dagar[-1])
+    VALUTASYMBOLER = {"US": {"USD": "USDSEK=X"}}
+
+    def registrera_kurser(self, symboler: dict[str, str], dagar: list[date], idag: date, logg=print,
+                          marknad: str = "STO") -> bool:
+        valutor = self.VALUTASYMBOLER.get(marknad, {})
+        alla = dict(symboler, **{f"_FX_{v}": sym for v, sym in valutor.items()})
+        svar = self.kalla.hamta(alla, dagar[0], dagar[-1])
         if svar.fel:
-            logg(f"Kurskällan gav fel för {len(svar.fel)} aktier: " + ", ".join(sorted(svar.fel)[:10]))
+            logg(f"Kurskällan gav fel för {len(svar.fel)} aktier ({marknad}): " + ", ".join(sorted(svar.fel)[:10]))
         if not svar.dagar:
-            logg("Kurskällan gav inga kurser alls – försöker igen senare.")
+            logg(f"Kurskällan gav inga kurser alls för {marknad} – försöker igen senare.")
             return False
         sha, rel = self.arkivera(svar.ra, svar.ra_typ)
         loggat = False
         for d in dagar:
             dag = svar.dagar.get(d)
+            fx = {}
+            if dag:
+                for v in valutor:
+                    k = dag.kurser.pop(f"_FX_{v}", None)
+                    if k:
+                        fx[v] = k["stangning"]
+                for v in valutor:
+                    dag.utdelningar.pop(f"_FX_{v}", None)
+                    dag.splittar.pop(f"_FX_{v}", None)
             tackning = len(dag.kurser) / len(symboler) if dag else 0.0
+            if valutor and dag and tackning >= 0.05 and len(fx) < len(valutor):
+                logg(f"Kurser för {d} ({marknad}): valutakurs saknas – väntar.")
+                break
             if tackning < 0.05 and d < idag:
-                data = {"datum": d.isoformat(), "kalla": svar.kalla, "ra_sha256": sha, "ra_fil": rel,
-                        "ingen_handel": True}
+                data = {"datum": d.isoformat(), "marknad": marknad, "kalla": svar.kalla, "ra_sha256": sha,
+                        "ra_fil": rel, "ingen_handel": True}
             elif tackning >= 0.8 or (dag and d < idag):
-                data = {"datum": d.isoformat(), "kalla": svar.kalla, "ra_sha256": sha, "ra_fil": rel,
-                        "ingen_handel": False, "kurser": dag.kurser, "handelns_slut": dag.handelns_slut,
+                data = {"datum": d.isoformat(), "marknad": marknad, "kalla": svar.kalla, "ra_sha256": sha,
+                        "ra_fil": rel, "ingen_handel": False, "kurser": dag.kurser, "handelns_slut": dag.handelns_slut,
                         "senast_handlad": dag.senast_handlad, "utdelningar": dag.utdelningar,
-                        "splittar": dag.splittar, "hamtad_i_efterhand": d < idag}
+                        "splittar": dag.splittar, "valutor": fx, "hamtad_i_efterhand": d < idag}
             else:
-                logg(f"Kurser för {d}: bara {tackning:.0%} av aktierna – väntar.")
+                logg(f"Kurser för {d} ({marknad}): bara {tackning:.0%} av aktierna – väntar.")
                 break
             self.logga("kurser", data)
             loggat = True
-            logg(f"Kurser för {d} registrerade ({len(data.get('kurser', {}))} aktier).")
+            logg(f"Kurser för {d} ({marknad}) registrerade ({len(data.get('kurser', {}))} aktier).")
         return loggat
 
     def stampla_tyst(self, logg=print) -> None:

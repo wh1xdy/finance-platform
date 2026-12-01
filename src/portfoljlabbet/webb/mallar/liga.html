@@ -28,7 +28,7 @@
   <ul class="aktierader">
     {% for i in innehav %}
     <li><a href="/liga/{{ liga.id }}/aktie/{{ i.ticker|urlencode }}">
-      <span class="rad-namn"><strong>{{ i.namn }}</strong><span class="under"><span class="ticker">{{ i.ticker }}</span> {{ i.antal }} st · {{ i.andel|procent(0) }}</span></span>
+      <span class="rad-namn"><strong>{{ i.namn }}</strong><span class="under"><span class="ticker">{{ i.ticker }}</span>{% if i.marknad == 'US' %} <span class="flagga">USA</span>{% endif %} {{ i.antal }} st · {{ i.andel|procent(0) }}</span></span>
       <span class="rad-tal"><strong class="tal">{{ i.varde|kr(0) }}</strong>
         <span class="under tal">{% if i.dag is not none %}<span class="{{ i.dag|riktning }}">{{ i.dag|procent(2, true) }}</span>{% endif %}{% if i.avkastning is not none %} · <span class="{{ i.avkastning|riktning }}" title="Sedan köp, med kostnader">{{ i.avkastning|procent(1, true) }}</span>{% endif %}</span></span>
     </a></li>
@@ -52,8 +52,11 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
     <input type="search" name="q" placeholder="Sök aktie att handla" aria-label="Sök aktie att handla" autocomplete="off">
   </form>
-  {% if nasta %}
-  <p class="dampad liten">Order som läggs före kl. <strong>{{ ordertid[11:] }}</strong> fylls till stängningskursen {{ nasta.datum|datum }}. De förseglas, så att ingen kan se dem innan dess.</p>
+  {% if ordertider %}
+  <ul class="ordertider liten">
+    {% for namn, tid, dag in ordertider %}<li><span>{{ namn }}</span><span class="dampad">lägg före kl. <strong>{{ tid[11:] }}</strong> · fylls {{ dag|datum }}</span></li>{% endfor %}
+  </ul>
+  <p class="dampad liten">Order fylls till stängningskursen och förseglas, så att ingen kan se dem innan dess.</p>
   {% endif %}
 </section>
 {% endif %}

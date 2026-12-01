@@ -17,7 +17,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from portfoljlabbet import Fel, __version__, granskning, kalender, kedja, marknad
+from portfoljlabbet import Fel, __version__, granskning, kalender, kedja
+from portfoljlabbet import marknad as marknadsdata
 from portfoljlabbet.webb import graf, vy
 from portfoljlabbet.motor import Liga
 from portfoljlabbet.statistik import preliminar, topplista
@@ -125,11 +126,12 @@ mallar.env.filters.update(kr=kr, tal=tal, procent=procent, kr_tecken=kr_tecken, 
 mallar.env.globals.update(version=__version__, commit=COMMIT)
 
 SIDA = {"kop": "Köp", "salj": "Sälj"}
+MARKNADSNAMN = {"STO": "Stockholm", "US": "USA"}
 STATUS = {"oppen": "Väntar på fyllning", "fylld": "Fylld", "delvis": "Delvis fylld", "avvisad": "Avvisad",
           "makulerad": "Makulerad", "utgangen": "Utgången"}
 OK = {"order": "Ordern är förseglad och lagd. Den öppnas efter ordertiden och fylls vid stängningen.", "makulerad": "Ordern är makulerad.",
       "med": "Du är med i ligan.", "losen": "Lösenordet är bytt.", "nyckel": "Nyckeln är återkallad."}
-mallar.env.globals.update(SIDA=SIDA, STATUS=STATUS)
+mallar.env.globals.update(SIDA=SIDA, STATUS=STATUS, MARKNADSNAMN=MARKNADSNAMN)
 
 
 @app.middleware("http")
@@ -173,10 +175,9 @@ def sida(request: Request, mall: str, s=None, status: int = 200, **ctx) -> HTMLR
     ctx.update(request=request, s=s, ok=OK.get(request.query_params.get("ok", "")))
     l = ctx.get("liga")
     if l is not None and "ordertid_iso" not in ctx and mall != "inbjudan.html":
-        nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
-        if nasta:
-            ctx.update(ordertid=lokal(nasta.ordertid(l.minuter_fore)),
-                       ordertid_iso=nasta.ordertid(l.minuter_fore).isoformat())
+        tider = [t.ordertid(l.minuter_fore) for m in l.marknader if (t := labb().nasta(l, m))]
+        if tider:
+            ctx.update(ordertid=lokal(min(tider)), ordertid_iso=min(tider).isoformat())
     return mallar.TemplateResponse(request, mall, ctx, status_code=status)
 
 
@@ -206,19 +207,18 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
     rader = vy.innehav(l, anvandare_id, t, kurser)
     varde = dl.kassa + sum((r["varde"] for r in rader), Decimal(0))
     dag, dag_kr = vy.dagsforandring(l, anvandare_id)
-    nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
+    nasta = labb().nasta(l, l.marknader[0])
     ordrar = sorted((o for o in l.ordrar.values() if o.anvandare_id == anvandare_id), key=lambda o: -o.nr)
     serie = vy.varde_serie(l, anvandare_id)
+    ordertider = [(MARKNADSNAMN[m], t) for m in l.marknader if (t := labb().nasta(l, m))]
     serie = [("Start" if d == "start" else d, v) for d, v in serie]
     return {
         "liga": l, "kassa": dl.kassa, "varde": varde, "avkastning": float(varde / l.startkapital - 1),
         "avkastning_kr": varde - l.startkapital, "innehav": rader, "dag": dag, "dag_kr": dag_kr,
-        "nasta": nasta, "ordertid": lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
-        "ordertid_iso": nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,
+        "nasta": nasta, "ordertider": [(namn, lokal(t.ordertid(l.minuter_fore)), t.datum) for namn, t in ordertider],
         "oppna": [o for o in ordrar if o.status == "oppen"], "senaste": [o for o in ordrar if o.status != "oppen"][:20],
         "kursdag": max(kurser.values(), key=lambda k: k.dag).dag if kurser else None,
-        "startat": nu() >= l.forsta_ordertid(), "slut": l.slut.isoformat() in l.fyllda,
-        "forsegling": labb().forsegling_info(l),
+        "startat": nu() >= l.forsta_ordertid(), "slut": l.slutfort(),
         "graf": graf.linje([{"namn": "Portföljvärde", "punkter": serie, "klass": "s0"}], format="kr",
                            ton="upp" if varde >= l.startkapital else "ned", etikett="Portföljvärde per handelsdag",
                            fmt=lambda v: kr(v, 0), fmt_x=datum),
@@ -324,14 +324,14 @@ def tillbaka_till(liga_id: str, tillbaka: str, ok: str) -> str:
 
 @app.post("/liga/{liga_id}/forseglad")
 def forseglad_order(request: Request, liga_id: str, order_id: str = Form(""), runda: int = Form(0),
-                    chiffer: str = Form(""), tillbaka: str = Form(""), csrf: str = Form(""),
-                    s=Depends(kraver_inloggning)):
+                    chiffer: str = Form(""), marknad: str = Form("STO"), tillbaka: str = Form(""),
+                    csrf: str = Form(""), s=Depends(kraver_inloggning)):
     """Webbens order är alltid förseglade: servern får bara kryptotexten."""
     kolla_csrf(s, csrf)
     l = min_liga(liga_id, s)
     try:
-        labb().lagg_forseglade(liga_id, s["anvandare_id"], [{"order_id": order_id, "runda": runda, "chiffer": chiffer}],
-                               "webb")
+        labb().lagg_forseglade(liga_id, s["anvandare_id"], [{"order_id": order_id, "runda": runda,
+                                                            "chiffer": chiffer, "marknad": marknad}], "webb")
     except Fel as e:
         return sida(request, "liga.html", s, status=400, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
                     aktiv="oversikt", fel=str(e))
@@ -369,15 +369,17 @@ def regler_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
 def aktielista(l: Liga) -> list[dict]:
     t = labb().tillstand()
     kurser = vy.kurser_alla(t)
-    nyckeltal = marknad.las_nyckeltal(labb().db)
-    nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
-    sdag = nasta.datum if nasta else l.slut
+    nyckeltal = marknadsdata.las_nyckeltal(labb().db)
+    fx = vy.valutakurser(t)
+    sdag = {m: (n.datum if (n := labb().nasta(l, m)) else l.slut) for m in l.marknader}
     ut = []
     for ticker, a in sorted(l.universum.items()):
         k = kurser.get(ticker) or vy.Kurs(None, None, None)
         n = nyckeltal.get(ticker, {})
-        ut.append({"ticker": ticker, "namn": a["namn"], "isin": a["isin"], "kurs": k.kurs, "dag": k.forandring,
-                   "spread_bps": t.spread_bps(l, ticker, sdag), "borsvarde": n.get("borsvarde"), "pe": n.get("pe")})
+        m, v = a.get("marknad", "STO"), a.get("valuta", "SEK")
+        ut.append({"ticker": ticker, "namn": a["namn"], "isin": a["isin"], "marknad": m, "valuta": v,
+                   "kurs": k.kurs, "dag": k.forandring, "kurs_sek": k.kurs * fx[v] if k.kurs and v in fx else None,
+                   "spread_bps": t.spread_bps(l, ticker, sdag[m]), "borsvarde": n.get("borsvarde"), "pe": n.get("pe")})
     return ut
 
 
@@ -388,16 +390,19 @@ SORTERINGAR = {"namn": ("Namn", lambda a: a["namn"].lower(), False),
 
 
 @app.get("/liga/{liga_id}/aktier", response_class=HTMLResponse)
-def aktier_sida(request: Request, liga_id: str, sortera: str = "storst", s=Depends(kraver_inloggning)):
+def aktier_sida(request: Request, liga_id: str, sortera: str = "storst", marknad: str = "",
+                s=Depends(kraver_inloggning)):
     l = min_liga(liga_id, s)
     if sortera not in SORTERINGAR:
         sortera = "storst"
+    if marknad not in l.marknader:
+        marknad = ""
     _, nyckel, omvant = SORTERINGAR[sortera]
-    aktier = sorted(aktielista(l), key=nyckel, reverse=omvant)
+    aktier = sorted((a for a in aktielista(l) if not marknad or a["marknad"] == marknad), key=nyckel, reverse=omvant)
     mina = set(l.deltagare[s["anvandare_id"]].innehav)
     t = labb().tillstand()
     dagar = vy.handelsdagar_med_kurser(t)
-    return sida(request, "aktier.html", s, liga=l, aktier=aktier, mina=mina, sortera=sortera,
+    return sida(request, "aktier.html", s, liga=l, aktier=aktier, mina=mina, sortera=sortera, marknad=marknad,
                 sorteringar={k: v[0] for k, v in SORTERINGAR.items()}, kursdag=dagar[-1] if dagar else None,
                 aktiv="aktier")
 
@@ -421,7 +426,7 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
     aid = s["anvandare_id"]
     t = labb().tillstand()
     k = vy.kurs(t, ticker)
-    md = marknad.las(labb().db, ticker) or {}
+    md = marknadsdata.las(labb().db, ticker) or {}
     historik = [tuple(p) for p in md.get("historik") or []]
     registrerade = [(d.isoformat(), float(t.kurser[d][ticker]["stangning"])) for d in vy.handelsdagar_med_kurser(t)
                     if ticker in t.kurser[d]]
@@ -431,8 +436,10 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
     historik += [p for p in registrerade if p[0] > sista]
     punkter = historik[-INTERVALL[intervall][1]:]
     period = (punkter[-1][1] / punkter[0][1] - 1) if len(punkter) > 1 and punkter[0][1] else None
-    nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
+    marknad, valuta = l.marknad(ticker), l.valuta(ticker)
+    nasta = labb().nasta(l, marknad)
     spread = t.spread_bps(l, ticker, nasta.datum if nasta else l.slut)
+    fx = vy.valutakurser(t).get(valuta)
     rad = next((r for r in vy.innehav(l, aid, t, {ticker: k}) if r["ticker"] == ticker), None)
     nyckeltal = md.get("nyckeltal") or {}
     return sida(
@@ -446,7 +453,8 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
         rad=rad, kassa=l.deltagare[aid].kassa, spread=spread, nasta=nasta,
         ordertid=lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
         ordertid_iso=nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,
-        forsegling=labb().forsegling_info(l), courtage_bps=l.parametrar["kostnader"]["courtage_bps"],
+        forsegling=labb().forsegling_info(l, marknad), courtage_bps=l.parametrar["kostnader"]["courtage_bps"],
+        marknad=marknad, valuta=valuta, fx=fx, vaxling_bps=l.parametrar["kostnader"].get("vaxling_bps", "0"),
         mina_oppna=[o for o in l.ordrar.values() if o.anvandare_id == aid and o.status == "oppen"
                     and (o.ticker == ticker or (o.forseglad and not o.ticker))])
 
@@ -590,6 +598,7 @@ class ForsegladIn(BaseModel):
     order_id: str
     runda: int
     chiffer: str
+    marknad: str = "STO"
 
 
 class ForsegladeIn(BaseModel):
@@ -597,13 +606,19 @@ class ForsegladeIn(BaseModel):
 
 
 def _liga_json(l: Liga) -> dict:
-    nasta = kalender.nasta_tillfalle(nu(), l.start, l.slut, l.minuter_fore)
     p = {k: v for k, v in l.parametrar.items() if k != "universum"}
+    t = labb().tillstand()
+    marknader = {}
+    for m in l.marknader:
+        n = labb().nasta(l, m)
+        marknader[m] = {"nasta_tillfalle": n.nyckel if n else None,
+                        "ordertid": n.ordertid(l.minuter_fore).isoformat() if n else None,
+                        "forsegling": labb().forsegling_info(l, m)}
     return {"liga_id": l.id, "namn": l.namn, "parametrar": p, "parametrar_hash": l.parametrar_hash,
-            "antal_aktier": len(l.universum),
-            "nasta_tillfalle": nasta.nyckel if nasta else None,
-            "ordertid": nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,
-            "forsegling": labb().forsegling_info(l)}
+            "antal_aktier": len(l.universum), "marknader": marknader,
+            "valutakurser": {k: str(v) for k, v in vy.valutakurser(t).items()},
+            "nasta_tillfalle": marknader[l.marknader[0]]["nasta_tillfalle"],
+            "ordertid": marknader[l.marknader[0]]["ordertid"]}
 
 
 @app.get("/api/v1/ligor")
@@ -620,7 +635,8 @@ def api_liga_info(liga_id: str, aid: str = Depends(api_anvandare)):
 def api_aktier(liga_id: str, aid: str = Depends(api_anvandare)):
     """Ligans aktieurval med senaste registrerade stängningskurs och modellerad spread för nästa tillfälle."""
     l = api_liga(liga_id, aid)
-    return [dict(a, kurs=str(a["kurs"]) if a["kurs"] is not None else None, spread_bps=str(a["spread_bps"]))
+    return [dict(a, kurs=str(a["kurs"]) if a["kurs"] is not None else None, spread_bps=str(a["spread_bps"]),
+                 kurs_sek=str(a["kurs_sek"]) if a["kurs_sek"] is not None else None)
             for a in aktielista(l)]
 
 

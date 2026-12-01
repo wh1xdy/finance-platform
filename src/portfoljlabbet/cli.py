@@ -51,12 +51,15 @@ def universum():
 
 
 @universum.command("hamta")
-@click.option("--namn", default="stockholm-large-mid")
-def universum_hamta(namn):
-    """Hämta Large Cap + Mid Cap från Nasdaq och kontrollera symbolerna mot Yahoo."""
+@click.option("--marknad", type=click.Choice(["sto", "usa"]), default="sto")
+@click.option("--namn", default=None)
+def universum_hamta(marknad, namn):
+    """Hämta urvalet och kontrollera symbolerna mot Yahoo.
+    sto: Large Cap + Mid Cap från Nasdaq Nordic. usa: S&P 500 (Wikipedia) + Nasdaq-100 (Nasdaq)."""
     from portfoljlabbet import universum as u
 
-    aktier = u.hamta_nasdaq()
+    namn = namn or ("stockholm-large-mid" if marknad == "sto" else "usa-sp500-ndx100")
+    aktier = u.hamta_nasdaq() if marknad == "sto" else u.hamta_usa()
     ok, fel = u.kontrollera_symboler(aktier)
     for a in fel:
         click.echo(f"Utan kurser hos Yahoo, utesluten: {a['ticker']} ({a['yahoo']})")

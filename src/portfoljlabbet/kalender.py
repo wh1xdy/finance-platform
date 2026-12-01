@@ -16,10 +16,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
+from zoneinfo import ZoneInfo
+
 from portfoljlabbet.tid import STOCKHOLM
 
+NEW_YORK = ZoneInfo("America/New_York")
 NORMAL_STANGNING = time(17, 30)
 HALVDAG_STANGNING = time(13, 0)
+US_STANGNING = time(16, 0)
+US_HALVDAG = time(13, 0)
+TYP = {"STO": "stangning", "US": "stangning_us"}
+MARKNAD = {v: k for k, v in TYP.items()}
 
 
 def pask(ar: int) -> date:
@@ -61,28 +68,65 @@ def halvdagar(ar: int) -> set[date]:
     }
 
 
-def handelsdag(d: date) -> bool:
+def _nte_veckodag(ar: int, manad: int, veckodag: int, n: int) -> date:
+    d = date(ar, manad, 1)
+    d += timedelta(days=(veckodag - d.weekday()) % 7)
+    return d + timedelta(weeks=n - 1)
+
+
+def _sista_veckodag(ar: int, manad: int, veckodag: int) -> date:
+    d = date(ar + (manad == 12), manad % 12 + 1, 1) - timedelta(days=1)
+    return d - timedelta(days=(d.weekday() - veckodag) % 7)
+
+
+def _observerad(d: date) -> date:
+    return d - timedelta(days=1) if d.weekday() == 5 else d + timedelta(days=1) if d.weekday() == 6 else d
+
+
+def us_stangda_dagar(ar: int) -> set[date]:
+    """NYSE/Nasdaq. Nyårsdagen flyttas inte till fredagen före (NYSE:s regel)."""
+    nyar = date(ar, 1, 1)
+    dagar = {
+        nyar + timedelta(days=1) if nyar.weekday() == 6 else nyar,
+        _nte_veckodag(ar, 1, 0, 3), _nte_veckodag(ar, 2, 0, 3), pask(ar) - timedelta(days=2),
+        _sista_veckodag(ar, 5, 0), _observerad(date(ar, 6, 19)), _observerad(date(ar, 7, 4)),
+        _nte_veckodag(ar, 9, 0, 1), _nte_veckodag(ar, 11, 3, 4), _observerad(date(ar, 12, 25)),
+    }
+    return {d for d in dagar if d.weekday() < 5}
+
+
+def us_halvdagar(ar: int) -> set[date]:
+    dagar = {date(ar, 7, 3), _nte_veckodag(ar, 11, 3, 4) + timedelta(days=1), date(ar, 12, 24)}
+    return {d for d in dagar if d.weekday() < 5 and d not in us_stangda_dagar(ar)}
+
+
+def handelsdag(d: date, marknad: str = "STO") -> bool:
+    if marknad == "US":
+        return d.weekday() < 5 and d not in us_stangda_dagar(d.year)
     return d.weekday() < 5 and d not in stangda_dagar(d.year)
 
 
-def stangningstid(d: date) -> datetime:
+def stangningstid(d: date, marknad: str = "STO") -> datetime:
+    if marknad == "US":
+        t = US_HALVDAG if d in us_halvdagar(d.year) else US_STANGNING
+        return datetime.combine(d, t, tzinfo=NEW_YORK)
     t = HALVDAG_STANGNING if d in halvdagar(d.year) else NORMAL_STANGNING
     return datetime.combine(d, t, tzinfo=STOCKHOLM)
 
 
-def handelsdagar(fran: date, till: date) -> list[date]:
+def handelsdagar(fran: date, till: date, marknad: str = "STO") -> list[date]:
     ut, d = [], fran
     while d <= till:
-        if handelsdag(d):
+        if handelsdag(d, marknad):
             ut.append(d)
         d += timedelta(days=1)
     return ut
 
 
-def handelsdagar_fore(d: date, antal: int) -> list[date]:
+def handelsdagar_fore(d: date, antal: int, marknad: str = "STO") -> list[date]:
     ut, x = [], d - timedelta(days=1)
     while len(ut) < antal:
-        if handelsdag(x):
+        if handelsdag(x, marknad):
             ut.append(x)
         x -= timedelta(days=1)
     return list(reversed(ut))
@@ -104,20 +148,38 @@ class Tillfalle:
         d, typ = s.split("/")
         return Tillfalle(date.fromisoformat(d), typ)
 
+    @staticmethod
+    def for_marknad(d: date, marknad: str) -> "Tillfalle":
+        return Tillfalle(d, TYP[marknad])
+
+    @property
+    def marknad(self) -> str:
+        if self.typ not in MARKNAD:
+            raise ValueError(f"okänd fyllningstyp {self.typ}")
+        return MARKNAD[self.typ]
+
+    def stangning(self) -> datetime:
+        return stangningstid(self.datum, self.marknad)
+
     def ordertid(self, minuter_fore: int) -> datetime:
         """Sista tidpunkt att lägga eller makulera order till detta tillfälle."""
-        if self.typ != "stangning":
-            raise ValueError(f"okänd fyllningstyp {self.typ}")
-        return stangningstid(self.datum) - timedelta(minutes=minuter_fore)
+        return self.stangning() - timedelta(minutes=minuter_fore)
 
 
-def nasta_tillfalle(nar: datetime, start: date, slut: date, minuter_fore: int) -> Tillfalle | None:
-    """Första tillfälle i ligan vars ordertid ännu inte passerats."""
-    d = max(start, nar.astimezone(STOCKHOLM).date())
+def nasta_tillfalle(nar: datetime, start: date, slut: date, minuter_fore: int,
+                    marknad: str = "STO") -> Tillfalle | None:
+    """Första tillfälle i ligan på marknaden vars ordertid ännu inte passerats."""
+    d = max(start, nar.astimezone(STOCKHOLM).date() - timedelta(days=1))
     while d <= slut:
-        if handelsdag(d):
-            t = Tillfalle(d)
+        if handelsdag(d, marknad):
+            t = Tillfalle.for_marknad(d, marknad)
             if nar < t.ordertid(minuter_fore):
                 return t
         d += timedelta(days=1)
     return None
+
+
+def tillfallen(fran: date, till: date, marknader: list[str]) -> list[Tillfalle]:
+    """Alla fyllningstillfällen i tidsordning (efter stängningstid)."""
+    alla = [Tillfalle.for_marknad(d, m) for m in marknader for d in handelsdagar(fran, till, m)]
+    return sorted(alla, key=lambda t: t.stangning())

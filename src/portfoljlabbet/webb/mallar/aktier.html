@@ -7,12 +7,18 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
     <input type="search" placeholder="Sök på namn eller kortnamn" aria-label="Sök aktie" data-filter="#aktielista" value="{{ request.query_params.get('q', '') }}" autocomplete="off" autofocus>
   </div>
+  {% if liga.marknader|length > 1 %}
+  <nav class="chips marknader" aria-label="Marknad">
+    <a href="?sortera={{ sortera }}" {% if not marknad %}aria-current="true"{% endif %}>Alla</a>
+    {% for m in liga.marknader %}<a href="?sortera={{ sortera }}&amp;marknad={{ m }}" {% if m == marknad %}aria-current="true"{% endif %}>{{ MARKNADSNAMN[m] }}</a>{% endfor %}
+  </nav>
+  {% endif %}
   <nav class="chips" aria-label="Sortera">
     {% for k, namn in sorteringar.items() %}
-    <a href="?sortera={{ k }}" {% if k == sortera %}aria-current="true"{% endif %}>{{ namn }}</a>
+    <a href="?sortera={{ k }}{% if marknad %}&amp;marknad={{ marknad }}{% endif %}" {% if k == sortera %}aria-current="true"{% endif %}>{{ namn }}</a>
     {% endfor %}
   </nav>
-  <p class="dampad liten">{{ aktier|length }} aktier på Stockholmsbörsens Large och Mid Cap.{% if kursdag %} Stängningskurser {{ kursdag|datum }}.{% endif %}</p>
+  <p class="dampad liten">{{ aktier|length }} aktier{% if not marknad or marknad == 'STO' %} · Stockholm: Large och Mid Cap{% endif %}{% if 'US' in liga.marknader and (not marknad or marknad == 'US') %} · USA: S&amp;P 500 och Nasdaq-100, priser i USD{% endif %}.</p>
 </div>
 
 <div class="lista-ram">
@@ -22,10 +28,10 @@
   <ul class="aktierader aktielista" id="aktielista">
     {% for a in aktier %}
     <li data-sok="{{ a.namn|lower }} {{ a.ticker|lower }}"><a href="/liga/{{ liga.id }}/aktie/{{ a.ticker|urlencode }}">
-      <span class="rad-namn"><strong>{{ a.namn }}</strong><span class="under"><span class="ticker">{{ a.ticker }}</span>{% if a.ticker in mina %} <span class="aga">Äger</span>{% endif %}</span></span>
+      <span class="rad-namn"><strong>{{ a.namn }}</strong><span class="under"><span class="ticker">{{ a.ticker }}</span>{% if a.marknad == 'US' %} <span class="flagga">USA</span>{% endif %}{% if a.ticker in mina %} <span class="aga">Äger</span>{% endif %}</span></span>
       <span class="tal bred dampad">{{ a.borsvarde|mdkr }}</span>
       <span class="tal bred dampad">{{ a.pe|tal(1) if a.pe else '–' }}</span>
-      <span class="tal">{{ a.kurs|tal(2) }}</span>
+      <span class="tal">{{ a.kurs|tal(2) }}{% if a.valuta != 'SEK' %}<span class="valuta"> {{ a.valuta }}</span>{% endif %}</span>
       <span class="tal dag {{ a.dag|riktning }}">{{ a.dag|procent(2, true) }}</span>
     </a></li>
     {% endfor %}

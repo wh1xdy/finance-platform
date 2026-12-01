@@ -45,8 +45,10 @@ class FalskKalla:
                           "CCC": {"stangning": "10", "volym": 1000}}
                 for t, v in self.extra.get(d, {}).items():
                     kurser[t] = {"stangning": v, "volym": kurser.get(t, {}).get("volym", 1000)}
+                kurser["AAPL"] = {"stangning": "200", "volym": 50_000_000}
+                kurser["_FX_USD"] = {"stangning": "10", "volym": 0}
                 kurser = {t: v for t, v in kurser.items() if t in symboler}
-                slut = stangningstid(d).astimezone(timezone.utc)
+                slut = stangningstid(d, "US" if "AAPL" in symboler else "STO").astimezone(timezone.utc)
                 dag = Dag(d, kurser, slut.isoformat(timespec="seconds"),
                           (slut - timedelta(seconds=5)).isoformat(timespec="seconds"))
                 for k, v in self.meta.get(d, {}).items():
@@ -102,13 +104,15 @@ def labb(tmp_path, klocka, tsa):
 
 @pytest.fixture
 def ligafil(tmp_path):
-    def skapa(**over):
+    def skapa(usa=False, **over):
         rader = {"namn": '"Testligan"', "start": '"2026-12-07"', "slut": '"2026-12-11"',
                  "startkapital": '"100000"', "riskfri_ranta_ar": '"0"'}
         rader.update({k: v for k, v in over.items()})
         text = "\n".join(f"{k} = {v}" for k, v in rader.items())
         text += "\n[universum]\nnamn = \"test\"\n"
-        for a in UNIVERSUM["aktier"]:
+        aktier = UNIVERSUM["aktier"] + ([{"ticker": "AAPL", "yahoo": "AAPL", "namn": "Apple", "isin": "",
+                                           "marknad": "US", "valuta": "USD"}] if usa else [])
+        for a in aktier:
             text += "[[universum.aktier]]\n" + "\n".join(f'{k} = "{v}"' for k, v in a.items()) + "\n"
         f = tmp_path / "liga.toml"
         f.write_text(text)
