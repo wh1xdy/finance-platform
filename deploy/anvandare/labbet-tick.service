@@ -1,0 +1,8 @@
+[Unit]
+Description=Portföljlabbet: stäng ordertid, hämta kurser, öppna förseglade order, fyll, stämpla
+[Service]
+Type=oneshot
+WorkingDirectory=%h/portfoljlabbet
+EnvironmentFile=%h/.config/portfoljlabbet.env
+ExecStart=%h/portfoljlabbet/.venv/bin/labbet tick
+UMask=0077

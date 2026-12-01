@@ -1,0 +1,11 @@
+[Unit]
+Description=Portföljlabbet webb
+After=network-online.target
+[Service]
+WorkingDirectory=%h/portfoljlabbet
+EnvironmentFile=%h/.config/portfoljlabbet.env
+ExecStart=%h/portfoljlabbet/.venv/bin/labbet webb --vard 127.0.0.1 --port 8080
+Restart=on-failure
+UMask=0077
+[Install]
+WantedBy=default.target

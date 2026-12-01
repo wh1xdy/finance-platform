@@ -1,0 +1,5 @@
+#!/bin/sh
+set -a
+. "$HOME/.config/portfoljlabbet.env"
+set +a
+exec "$HOME/portfoljlabbet/.venv/bin/labbet" "$@"
