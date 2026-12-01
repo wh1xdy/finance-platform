@@ -25,7 +25,7 @@ from portfoljlabbet.tjanst import Labb
 
 HAR = Path(__file__).parent
 mallar = Jinja2Templates(directory=HAR / "mallar")
-app = FastAPI(title="Portföljlabbet", version=__version__, docs_url=None, redoc_url=None,
+app = FastAPI(title="Sharpe", version=__version__, docs_url=None, redoc_url=None,
               openapi_url="/api/openapi.json")
 app.mount("/statiskt", StaticFiles(directory=HAR / "statiskt"), name="statiskt")
 

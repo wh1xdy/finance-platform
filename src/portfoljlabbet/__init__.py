@@ -1,4 +1,4 @@
-"""Portföljlabbet – simulator för aktieinvesteringar med påhittat kapital.
+"""Sharpe – simulator för aktieinvesteringar med påhittat kapital.
 
 Inga riktiga pengar används. Allt som påverkar en portfölj är en händelse i en
 hashkedjad logg, och portföljerna och topplistan går att räkna fram på nytt ur

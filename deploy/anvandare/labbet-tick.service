@@ -1,5 +1,5 @@
 [Unit]
-Description=Portföljlabbet: stäng ordertid, hämta kurser, öppna förseglade order, fyll, stämpla
+Description=Sharpe: stäng ordertid, hämta kurser, öppna förseglade order, fyll, stämpla
 [Service]
 Type=oneshot
 WorkingDirectory=%h/portfoljlabbet

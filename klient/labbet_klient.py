@@ -1,7 +1,7 @@
-"""Minimal Python-klient för Portföljlabbets API, med ombalansering mot målvikter.
+"""Minimal Python-klient för Sharpes API, med ombalansering mot målvikter.
 
     from labbet_klient import Klient
-    k = Klient("https://liga.wh1xdy.com", nyckel)          # nyckel från /konto
+    k = Klient("https://sharpe.wh1xdy.com", nyckel)          # nyckel från /konto
     liga = k.ligor()[0]["liga_id"]
     k.ombalansera(liga, {"VOLV B": 0.05, "ABB": 0.05, ...})  # vikter av portföljvärdet
 

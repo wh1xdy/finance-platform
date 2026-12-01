@@ -1,4 +1,4 @@
-# Portföljlabbet – projektinstruktioner
+# Sharpe – projektinstruktioner
 
 Papperstradingliga för Alex och några kompisar (alla minderåriga). Svara på svenska.
 Ge färdiga kommandon, aldrig `#`-kommentarer på rader att klistra in (zsh utan interactivecomments).

@@ -1,5 +1,5 @@
 [Unit]
-Description=Portföljlabbet webb
+Description=Sharpe webb
 After=network-online.target
 [Service]
 WorkingDirectory=%h/portfoljlabbet

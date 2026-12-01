@@ -1,4 +1,6 @@
-# Portföljlabbet
+# Sharpe
+
+Namnet kommer från Sharpekvoten, som topplistan rangordnar efter.
 
 En öppen simulator för att öva på aktieinvesteringar med påhittat kapital. Vänner
 tävlar i ligor med riktiga stängningskurser från Stockholmsbörsen. Topplistan

@@ -1,9 +1,9 @@
 # Drift
 
-Portföljlabbet kör på VM:en **Web** (Proxmox R630-0, VMID 501, Ubuntu 26.04, 10.40.0.19)
+Sharpe kör på VM:en **Web** (Proxmox R630-0, VMID 501, Ubuntu 26.04, 10.40.0.19)
 som användaren `wh1xdy`, med systemd-användartjänster (linger påslaget). Inga portar
-öppnas inåt: Cloudflare-tunneln `web-r630` skickar `liga.wh1xdy.com` till
-`http://localhost:8080`. Samma tunnel och Caddy betjänar `wh1xdy.com`; Portföljlabbet rör inte Caddy.
+öppnas inåt: Cloudflare-tunneln `web-r630` skickar `sharpe.wh1xdy.com` till
+`http://localhost:8080`. Samma tunnel och Caddy betjänar `wh1xdy.com`; Sharpe rör inte Caddy.
 
 | Del | Plats |
 |---|---|

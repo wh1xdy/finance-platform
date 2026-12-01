@@ -1,7 +1,7 @@
 [project]
 name = "portfoljlabbet"
 version = "0.1.0"
-description = "Portföljlabbet – en öppen simulator för att öva på aktieinvesteringar med påhittat kapital, i ligor med granskningsbar händelselogg."
+description = "Sharpe – en öppen simulator för att öva på aktieinvesteringar med påhittat kapital, i ligor med granskningsbar händelselogg."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

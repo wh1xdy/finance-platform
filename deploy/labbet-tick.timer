@@ -1,5 +1,5 @@
 [Unit]
-Description=Kör Portföljlabbets tick var femte minut
+Description=Kör Sharpes tick var femte minut
 
 [Timer]
 OnCalendar=*:0/5

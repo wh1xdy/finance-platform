@@ -27,7 +27,7 @@ def _kor(f):
 
 @click.group()
 def main():
-    """Portföljlabbet – simulator för aktieinvesteringar med påhittat kapital."""
+    """Sharpe – simulator för aktieinvesteringar med påhittat kapital."""
 
 
 @main.command()
