@@ -72,3 +72,18 @@ def test_strypning_ger_ingen_lucka(labb, ligafil, klocka, monkeypatch):
     t = labb.tillstand()
     assert t.kursmeta and all({"AAA", "BBB B", "CCC"} <= set(k) for k in t.kurser.values())
     assert lid in t.ligor
+
+
+def test_status_kommandot(labb, ligafil, klocka, monkeypatch):
+    from click.testing import CliRunner
+
+    from portfoljlabbet import cli
+
+    lid, a, _ = forbered(labb, ligafil, klocka, usa=True)
+    klocka(stockholm(2026, 12, 7, 10))
+    labb.lagg_ordrar(lid, a, [{"ticker": "AAPL", "sida": "kop", "antal": 1}], "api")
+    kor_dygn(labb, klocka, date(2026, 12, 7))
+    monkeypatch.setattr(cli, "_labb", lambda: labb)
+    ut = CliRunner().invoke(cli.main, ["status"]).output
+    assert "2026-12-07/stangning_us" in ut and "giltig, 1 affärer" in ut and "USD 10" in ut
+    assert "Verifiering: allt stämmer." in ut

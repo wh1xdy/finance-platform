@@ -147,6 +147,40 @@ def marknadsdata(paus):
 
 
 @main.command()
+@click.option("--verifiera/--utan-verifiering", "kor_verifiering", default=True)
+def status(kor_verifiering):
+    """Varje fyllningstillfälle i aktiva ligor: stängning, stämpel, kurser, fyllning."""
+    from portfoljlabbet import kalender
+    from portfoljlabbet.tid import STOCKHOLM, fran_iso, idag_stockholm
+
+    labb = _labb()
+    t = labb.tillstand()
+    kl = lambda iso: fran_iso(iso).astimezone(STOCKHOLM).strftime("%H:%M:%S") if iso else "–"
+    for l in t.ligor.values():
+        oppna = sum(1 for o in l.ordrar.values() if o.status == "oppen")
+        forseglade = sum(1 for o in l.ordrar.values() if o.forseglad and not o.oppnad and o.status == "oppen")
+        click.echo(f"{l.namn} ({l.id}): {len(l.deltagare)} deltagare, {len(l.ordrar)} order "
+                   f"({oppna} öppna, varav {forseglade} oöppnade förseglade), {len(l.varden)} värderade dagar")
+        for tf in kalender.tillfallen(l.start, min(idag_stockholm(), l.slut), l.marknader):
+            st = t.stangningar.get(tf.nyckel)
+            stampel = min((tid for hnr, tid in t.stamplar if st and hnr >= st.nr), default=None)
+            meta = t.kursmeta.get((tf.datum, tf.marknad))
+            kurser = "–" if meta is None else "ingen handel" if meta.get("ingen_handel") else \
+                f"{len(t.kurser.get(tf.datum, {}))} kurser" + (f", USD {meta['valutor']['USD']}" if meta.get("valutor") else "")
+            fyll = "ej fylld än"
+            if tf.nyckel in l.fyllda:
+                d = next(kedja.alla(labb.db, l.fyllda[tf.nyckel] - 1)).data
+                fyll = (f"giltig, {len(d['affarer'])} affärer" if d["giltig"] else f"OGILTIG: {d['orsak']}")
+            click.echo(f"  {tf.nyckel:28s} stängd {kl(st.tid) if st else '–':8s}  stämpel {kl(stampel):8s}  "
+                       f"{kurser:24s}  {fyll}")
+    if kor_verifiering:
+        problem = granskning.kontrollera_allt(labb, openssl=False)
+        click.echo("Verifiering: allt stämmer." if not problem else f"Verifiering: {len(problem)} problem:")
+        for p_ in problem:
+            click.echo(f"  {p_}")
+
+
+@main.command()
 def stampla():
     """Tidsstämpla kedjans huvud nu."""
     h = _kor(lambda: _labb().stampla())
