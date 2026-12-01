@@ -68,6 +68,8 @@
 </section>
 {% endif %}
 
+{% include "_live.html" %}
+
 <section class="sektion" aria-labelledby="topp-rubrik">
   <div class="sektion-huvud"><h2 id="topp-rubrik">Topplista</h2>{% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}<a class="till-hoger liten" href="/liga/{{ liga.id }}/topplista">Alla mått</a></div>
   {% include "_topplista.html" %}

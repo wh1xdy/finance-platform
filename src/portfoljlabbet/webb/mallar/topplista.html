@@ -4,7 +4,10 @@
 <div class="sektion-huvud"><h1>Topplista</h1>{% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</div>
 <p class="ingress">Rangordnad efter Sharpekvot: avkastning utöver räntan på kassan, i förhållande till hur mycket portföljen svänger. Jämn utveckling slår vilda chansningar.</p>
 
-<section class="sektion">
+{% include "_live.html" %}
+
+<section class="sektion" aria-labelledby="sharpe-rubrik">
+  <div class="sektion-huvud"><h2 id="sharpe-rubrik">Ställning efter Sharpe</h2></div>
   {% include "_topplista.html" %}
 </section>
 

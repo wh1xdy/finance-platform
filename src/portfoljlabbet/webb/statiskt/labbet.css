@@ -253,11 +253,12 @@ a.kort:hover { border-color: var(--linje-stark); }
 .aga { font-size: 0.6875rem; font-weight: 640; color: var(--accent); background: var(--accent-svag); padding: 0.05rem 0.4rem; border-radius: 99px; margin-left: 0.25rem; }
 
 .lista-ram { margin-top: 0.5rem; }
-.lista-huvud { display: none; }
-.aktielista a { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.5rem; }
-.aktielista .bred { display: none; }
-.aktielista .dag { min-width: 4.5rem; text-align: right; font-weight: 600; }
+.lista-huvud, .aktielista a { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem 5.25rem 4.25rem; gap: 0.5rem; }
+.lista-huvud { padding: 0 0.25rem 0.4rem; font-size: 0.6875rem; color: var(--dampad); }
+.lista-huvud span:not(:first-child) { text-align: right; }
+.aktielista .dag { text-align: right; font-weight: 600; }
 .aktielista .tal { text-align: right; }
+.aktielista .matt { font-size: 0.875rem; }
 
 .orderrader li { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.25rem; min-height: 60px; }
 .orderrader .rad-namn { flex: 1; }
@@ -420,10 +421,8 @@ table.liten th, table.liten td { padding: 0.25rem 0.9rem 0.25rem 0; text-align: 
   .nyckeltal-rutnat { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mitt-innehav .nyckeltal-rutnat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-  .lista-huvud { display: grid; grid-template-columns: minmax(0, 1fr) 8rem 4.5rem 6rem 5rem; gap: 1rem; padding: 0 0.25rem 0.4rem; font-size: 0.75rem; color: var(--dampad); }
-  .lista-huvud span:not(:first-child) { text-align: right; }
-  .aktielista a { grid-template-columns: minmax(0, 1fr) 8rem 4.5rem 6rem 5rem; }
-  .aktielista .bred { display: block; }
+  .lista-huvud, .aktielista a { grid-template-columns: minmax(0, 1fr) 8rem 7rem 5.5rem; gap: 1rem; }
+  .lista-huvud { font-size: 0.75rem; }
   .chips { margin-inline: 0; padding: 0; }
   .rulla { margin: 0; padding: 0; }
 }
@@ -465,3 +464,27 @@ table.liten th, table.liten td { padding: 0.25rem 0.9rem 0.25rem 0; text-align: 
 .ordertider { list-style: none; margin: 0 0 0.4rem; padding: 0; }
 .ordertider li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.3rem 0; border-bottom: 1px solid var(--linje); }
 .ordertider li:last-child { border-bottom: 0; }
+
+/* ---------- nyckeltal i grupper ---------- */
+.nt-grupper { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.25rem 2rem; }
+.nt-grupp h3 { font-size: 0.8125rem; font-weight: 640; color: var(--dampad); margin: 0 0 0.25rem; }
+.nt-lista { margin: 0; border-top: 1px solid var(--linje); }
+.nt-lista div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--linje); }
+.nt-lista dt { color: var(--text); font-size: 0.9375rem; }
+.nt-lista dd { margin: 0; font-weight: 640; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nyckeltal .utfallbar { margin-top: 1rem; }
+
+/* ---------- live-ställning ---------- */
+.live-status { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; color: var(--dampad); }
+.puls { width: 8px; height: 8px; border-radius: 50%; background: var(--linje-stark); flex: none; }
+.live.oppet .puls { background: var(--upp); animation: puls 2.4s var(--lugn) infinite; }
+@keyframes puls { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--upp) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+.live-lista { list-style: none; margin: 0 0 0.5rem; padding: 0; border-top: 1px solid var(--linje); }
+.live-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.75rem 4rem; gap: 0.75rem; align-items: baseline;
+  min-height: 48px; padding: 0.7rem 0.25rem; border-bottom: 1px solid var(--linje); font-variant-numeric: tabular-nums; }
+.live-lista .namn { font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-lista .varde { font-weight: 640; text-align: right; }
+.live-lista .idag, .live-lista .start { text-align: right; font-size: 0.875rem; font-weight: 600; }
+.live-lista .egen { background: var(--accent-svag); border-radius: var(--radie-liten); border-bottom-color: transparent; }
+@media (max-width: 899px) { .oversikt .live { order: 6; } .oversikt [aria-labelledby="topp-rubrik"] { order: 7; } }
+@media (prefers-reduced-motion: reduce) { .live.oppet .puls { animation: none; } }

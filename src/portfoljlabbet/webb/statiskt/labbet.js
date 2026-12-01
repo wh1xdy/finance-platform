@@ -246,10 +246,52 @@ function orderpanel() {
   rakna();
 }
 
+// ---------- live-ställning ----------
+function live() {
+  const sektion = document.querySelector("[data-live]");
+  if (!sektion) return;
+  const lista = sektion.querySelector("[data-live-lista]");
+  const status = sektion.querySelector("[data-live-status]");
+  const procent = (v, d) => `${v > 0 ? "+" : ""}${tal(v * 100, d)} %`;
+  const riktning = (v) => (v > 1e-12 ? "upp" : v < -1e-12 ? "ned" : "oforandrad");
+  const cell = (klass, text) => { const s = document.createElement("span"); s.className = klass; s.textContent = text; return s; };
+  let senast = 0;
+  const hamta = async () => {
+    if (document.hidden || Date.now() - senast < 50000) return;
+    senast = Date.now();
+    try {
+      const r = await fetch(sektion.dataset.live, { credentials: "same-origin" });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      lista.replaceChildren(...d.rader.map((rad) => {
+        const li = document.createElement("li");
+        if (rad.egen) li.className = "egen";
+        const namn = cell("namn", rad.namn);
+        if (rad.egen) { const du = cell("dampad", " (du)"); namn.append(du); }
+        li.append(namn, cell("varde tal", kr(rad.varde, 0)),
+                  cell(`idag tal ${riktning(rad.idag)}`, procent(rad.idag, 2)),
+                  cell(`start tal ${riktning(rad.sedan_start)}`, procent(rad.sedan_start, 1)));
+        return li;
+      }));
+      const kl = d.kurstid ? new Date(d.kurstid).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) : null;
+      sektion.classList.toggle("oppet", d.oppet.length > 0);
+      status.textContent = d.fel ? "kunde inte hämta kurser just nu"
+        : d.oppet.length ? `live · ${d.oppet.join(" och ")} öppet${kl ? ` · kurser ${kl}` : ""}`
+        : `börserna stängda${kl ? ` · senaste kurs ${kl}` : ""}`;
+    } catch {
+      status.textContent = "kunde inte uppdatera just nu";
+    }
+  };
+  hamta();
+  setInterval(hamta, 60000);
+  document.addEventListener("visibilitychange", hamta);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   filter();
   nedrakning();
   forseglade();
   grafer();
   orderpanel();
+  live();
 });

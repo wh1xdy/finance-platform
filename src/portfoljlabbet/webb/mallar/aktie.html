@@ -83,15 +83,28 @@
   {% endif %}
 </aside>
 
+{% macro nt(varde, typ) %}{% if varde is none %}<span class="dampad">–</span>{% elif typ == 'procent' %}{{ varde|procent(1) }}{% elif typ == 'procent2' %}{{ varde|procent(2) }}{% elif typ == 'tecken' %}<span class="{{ varde|riktning }}">{{ varde|procent(1, true) }}</span>{% elif typ == 'mdkr' %}{{ varde|mdkr }}{% elif typ == 'pris' %}{{ varde|tal(2) }} {{ 'kr' if valuta == 'SEK' else valuta }}{% else %}{{ varde|tal(1) }}{% endif %}{% endmacro %}
 <section class="nyckeltal" aria-labelledby="nt-rubrik">
   <h2 id="nt-rubrik">Nyckeltal</h2>
-  <dl class="nyckeltal-rutnat">
-    {% for namn, varde, typ in nyckeltal %}
-    <div><dt>{{ namn }}</dt><dd>{% if varde is none %}<span class="dampad">–</span>{% elif typ == 'procent' %}{{ varde|procent(2) }}{% elif typ == 'mdkr' %}{{ varde|mdkr }}{% elif typ == 'kr' %}{{ varde|tal(2) }} kr{% else %}{{ varde|tal(1) }}{% endif %}</dd></div>
+  <div class="nt-grupper">
+    {% for grupp, rader in nyckeltal %}
+    <section class="nt-grupp" aria-label="{{ grupp }}">
+      <h3>{{ grupp }}</h3>
+      <dl class="nt-lista">
+        {% for namn, varde, typ, forkl in rader %}
+        <div{% if forkl %} title="{{ forkl }}"{% endif %}><dt>{{ namn }}</dt><dd>{{ nt(varde, typ) }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
     {% endfor %}
-    <div><dt>Spread enligt ligan</dt><dd>{{ (spread / 100)|tal(2) }} %</dd></div>
-  </dl>
-  <p class="dampad liten">Nyckeltalen är beräknade ur bolagets senaste rapporter (via Yahoo){% if marknad_hamtad %}, hämtade {{ marknad_hamtad[:10]|datum }}{% endif %}. De är information, kan avvika från andra källor och påverkar inte ligan. ISIN {{ aktie.isin }}.</p>
+  </div>
+  <details class="utfallbar">
+    <summary>Vad betyder måtten?</summary>
+    <dl class="regler">
+      {% for grupp, rader in nyckeltal %}{% for namn, varde, typ, forkl in rader if forkl %}<dt>{{ namn }}</dt><dd>{{ forkl }}</dd>{% endfor %}{% endfor %}
+    </dl>
+  </details>
+  <p class="dampad liten">Beräknade ur bolagets rapporter (via Yahoo){% if marknad_hamtad %}, uppdaterade {{ marknad_hamtad[:10]|datum }}{% endif %}. 12 mån = fyra senaste kvartalen. Information, inte råd: kan avvika från andra källor och påverkar inte ligan.{% if aktie.isin %} ISIN {{ aktie.isin }}.{% endif %}</p>
 </section>
 </div>
 {% endblock %}

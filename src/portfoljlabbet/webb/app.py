@@ -18,6 +18,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from portfoljlabbet import Fel, __version__, granskning, kalender, kedja
+from portfoljlabbet import live as livemodul
 from portfoljlabbet import marknad as marknadsdata
 from portfoljlabbet.webb import graf, vy
 from portfoljlabbet.motor import Liga
@@ -32,6 +33,7 @@ app = FastAPI(title="Sharpe", version=__version__, docs_url=None, redoc_url=None
 app.mount("/statiskt", StaticFiles(directory=HAR / "statiskt"), name="statiskt")
 
 _labb: Labb | None = None
+livekurser = livemodul.Livekurser()
 
 
 def labb() -> Labb:
@@ -309,10 +311,30 @@ def inbjudan(request: Request, kod: str, godkant: str = Form(""), smeknamn: str 
     return satt_session(RedirectResponse(f"/liga/{l.id}?ok=med", status_code=303), aid)
 
 
+def live_vy(l: Liga, s, hamta: bool) -> dict:
+    """Live-ställningen. Sidan renderas utan att vänta på Yahoo (cachade eller senaste
+    stängningskurser); labbet.js hämtar sedan /live.json varje minut."""
+    kurser = livekurser.hamta(livemodul.symboler_for(l)) if hamta else \
+        {sym: v[:2] for sym, v in livekurser.cache.items()}
+    st = livemodul.stallning(l, labb().tillstand(), labb().smeknamn(), s["anvandare_id"], kurser)
+    st["fel"] = livekurser.fel if hamta else None
+    return st
+
+
 @app.get("/liga/{liga_id}", response_class=HTMLResponse)
 def liga_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
     l = min_liga(liga_id, s)
-    return sida(request, "liga.html", s, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l), aktiv="oversikt")
+    return sida(request, "liga.html", s, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l), aktiv="oversikt",
+                live=live_vy(l, s, False))
+
+
+@app.get("/liga/{liga_id}/live.json")
+def live_json(liga_id: str, s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    st = live_vy(l, s, True)
+    st["tid"] = nu().isoformat(timespec="seconds")
+    st["oppet"] = [MARKNADSNAMN[m] for m in st["oppet"]]
+    return st
 
 
 def tillbaka_till(liga_id: str, tillbaka: str, ok: str) -> str:
@@ -356,6 +378,7 @@ def topplista_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning))
     l = min_liga(liga_id, s)
     serier = vy.index_serier(l, labb().smeknamn(), s["anvandare_id"])
     return sida(request, "topplista.html", s, liga=l, tl=topplista_vy(l), aktiv="topplista", serier=serier,
+                live=live_vy(l, s, False),
                 graf=graf.linje(serier, format="index", etikett="Portföljvärde som index, start = 100",
                                 fmt=lambda v: tal(v, 0), fmt_x=datum))
 
@@ -379,14 +402,23 @@ def aktielista(l: Liga) -> list[dict]:
         m, v = a.get("marknad", "STO"), a.get("valuta", "SEK")
         ut.append({"ticker": ticker, "namn": a["namn"], "isin": a["isin"], "marknad": m, "valuta": v,
                    "kurs": k.kurs, "dag": k.forandring, "kurs_sek": k.kurs * fx[v] if k.kurs and v in fx else None,
-                   "spread_bps": t.spread_bps(l, ticker, sdag[m]), "borsvarde": n.get("borsvarde"), "pe": n.get("pe")})
+                   "spread_bps": t.spread_bps(l, ticker, sdag[m]), "borsvarde": n.get("borsvarde"), "pe": n.get("pe"),
+                   "n": n})
     return ut
 
 
-SORTERINGAR = {"namn": ("Namn", lambda a: a["namn"].lower(), False),
-               "upp": ("Upp mest", lambda a: a["dag"] if a["dag"] is not None else -9, True),
-               "ned": ("Ned mest", lambda a: a["dag"] if a["dag"] is not None else 9, False),
-               "storst": ("Störst", lambda a: a["borsvarde"] or 0, True)}
+# Sortering: (namn, värde ur raden, störst först, kolumnens rubrik, format). Saknade värden hamnar sist.
+SORTERINGAR = {
+    "storst": ("Störst", lambda a: a["borsvarde"], True, "Börsvärde", "mdkr"),
+    "upp": ("Upp mest", lambda a: a["dag"], True, "Börsvärde", "mdkr"),
+    "ned": ("Ned mest", lambda a: a["dag"], False, "Börsvärde", "mdkr"),
+    "pe": ("Lägst P/E", lambda a: a["n"].get("pe"), False, "P/E", "x"),
+    "evebit": ("Lägst EV/EBIT", lambda a: a["n"].get("ev_ebit"), False, "EV/EBIT", "x"),
+    "roic": ("Högst ROIC", lambda a: a["n"].get("roic"), True, "ROIC", "procent"),
+    "direkt": ("Högst direktavk.", lambda a: a["n"].get("direktavkastning"), True, "Direktavk.", "procent"),
+    "tillvaxt": ("Mest tillväxt", lambda a: a["n"].get("oms_tillvaxt_ar"), True, "Tillväxt", "tecken"),
+    "namn": ("Namn", lambda a: a["namn"].lower(), False, "Börsvärde", "mdkr"),
+}
 
 
 @app.get("/liga/{liga_id}/aktier", response_class=HTMLResponse)
@@ -397,23 +429,62 @@ def aktier_sida(request: Request, liga_id: str, sortera: str = "storst", marknad
         sortera = "storst"
     if marknad not in l.marknader:
         marknad = ""
-    _, nyckel, omvant = SORTERINGAR[sortera]
-    aktier = sorted((a for a in aktielista(l) if not marknad or a["marknad"] == marknad), key=nyckel, reverse=omvant)
+    _, nyckel, omvant, rubrik, fmt = SORTERINGAR[sortera]
+    urval = [a for a in aktielista(l) if not marknad or a["marknad"] == marknad]
+    aktier = sorted((a for a in urval if nyckel(a) is not None), key=nyckel, reverse=omvant) + \
+        [a for a in urval if nyckel(a) is None]
+    kolumn = {"storst": "borsvarde", "upp": "borsvarde", "ned": "borsvarde", "namn": "borsvarde", "pe": "pe",
+              "evebit": "ev_ebit", "roic": "roic", "direkt": "direktavkastning", "tillvaxt": "oms_tillvaxt_ar"}[sortera]
     mina = set(l.deltagare[s["anvandare_id"]].innehav)
     t = labb().tillstand()
     dagar = vy.handelsdagar_med_kurser(t)
     return sida(request, "aktier.html", s, liga=l, aktier=aktier, mina=mina, sortera=sortera, marknad=marknad,
+                kolumn=kolumn, kolumn_rubrik=rubrik, kolumn_format=fmt,
                 sorteringar={k: v[0] for k, v in SORTERINGAR.items()}, kursdag=dagar[-1] if dagar else None,
                 aktiv="aktier")
 
 
 INTERVALL = {"1m": ("1 mån", 22), "3m": ("3 mån", 64), "6m": ("6 mån", 127), "1a": ("1 år", 252), "2a": ("2 år", 510)}
 
-NYCKELTAL = [("pe", "P/E", "tal"), ("ps", "P/S", "tal"), ("pek", "P/EK", "tal"),
-             ("direktavkastning", "Direktavkastning", "procent"), ("borsvarde", "Börsvärde", "mdkr"),
-             ("vinst_per_aktie", "Vinst/aktie, 12 mån", "kr"), ("vinstmarginal", "Vinstmarginal", "procent"),
-             ("utdelning_12m", "Utdelning, 12 mån", "kr"), ("hogsta_52v", "Högsta 52 v", "kr"),
-             ("lagsta_52v", "Lägsta 52 v", "kr")]
+# (grupp, [(nyckel, namn, format, förklaring)]). Format: x = multipel, procent, tecken = procent med +/−,
+# mdkr = belopp i SEK, pris = i aktiens valuta. Definitionerna står i marknad.py.
+NYCKELTAL = [
+    ("Värdering", [
+        ("pe", "P/E", "x", "Kurs delad med vinst per aktie senaste 12 månaderna."),
+        ("peg", "P/EG", "x", "P/E delat med vinsttillväxten i procent senaste helåret. Bara vid positiv tillväxt."),
+        ("ps", "P/S", "x", "Börsvärde delat med omsättningen senaste 12 månaderna."),
+        ("pek", "P/B (P/EK)", "x", "Börsvärde delat med eget kapital."),
+        ("ev_ebit", "EV/EBIT", "x", "Företagsvärde (börsvärde + nettoskuld) delat med rörelseresultatet, 12 mån."),
+        ("direktavkastning", "Direktavkastning", "procent", "Utdelningar senaste 12 månaderna delat med kursen."),
+        ("borsvarde", "Börsvärde", "mdkr", "Kurs gånger antal aktier, i kronor."),
+        ("ev", "Företagsvärde (EV)", "mdkr", "Börsvärde plus nettoskuld, i kronor."),
+    ]),
+    ("Lönsamhet", [
+        ("bruttomarginal", "Bruttomarginal", "procent", "Bruttoresultat delat med omsättning, 12 mån."),
+        ("rorelsemarginal", "Rörelsemarginal", "procent", "Rörelseresultat (EBIT) delat med omsättning, 12 mån."),
+        ("vinstmarginal", "Vinstmarginal", "procent", "Nettoresultat delat med omsättning, 12 mån."),
+        ("roe", "ROE", "procent", "Avkastning på eget kapital: nettoresultat 12 mån delat med eget kapital."),
+        ("roce", "ROCE", "procent", "Avkastning på sysselsatt kapital: EBIT delat med totala tillgångar minus "
+                                     "kortfristiga skulder."),
+        ("roic", "ROIC", "procent", "Avkastning på investerat kapital: EBIT efter skatt delat med investerat kapital."),
+    ]),
+    ("Tillväxt", [
+        ("oms_tillvaxt_kvartal", "Omsättning, kvartal", "tecken", "Senaste kvartalet mot samma kvartal i fjol."),
+        ("oms_tillvaxt_ar", "Omsättning, helår", "tecken", "Senaste räkenskapsåret mot året före."),
+        ("vinst_tillvaxt_ar", "Vinst per aktie, helår", "tecken", "Senaste räkenskapsåret mot året före."),
+    ]),
+    ("Finansiell styrka", [
+        ("nettoskuld_ebitda", "Nettoskuld/EBITDA", "x", "Skulder minus kassa, delat med EBITDA 12 mån. "
+                                                        "Negativt betyder nettokassa."),
+        ("soliditet", "Soliditet", "procent", "Eget kapital delat med totala tillgångar."),
+    ]),
+    ("Aktien", [
+        ("vinst_per_aktie", "Vinst per aktie, 12 mån", "pris", ""),
+        ("utdelning_12m", "Utdelning, 12 mån", "pris", ""),
+        ("hogsta_52v", "Högsta 52 veckor", "pris", ""),
+        ("lagsta_52v", "Lägsta 52 veckor", "pris", ""),
+    ]),
+]
 
 
 @app.get("/liga/{liga_id}/aktie/{ticker}", response_class=HTMLResponse)
@@ -448,8 +519,13 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
         graf=graf.linje([{"namn": ticker, "punkter": punkter, "klass": "s0"}], format="pris",
                         ton="ned" if period is not None and period < 0 else "upp", etikett=f"Kurs för {ticker}",
                         fmt=lambda v: tal(v, 2 if v < 1000 else 0), fmt_x=datum),
-        nyckeltal=[(namn, nyckeltal.get(n), typ) for n, namn, typ in NYCKELTAL]
-        + [("Omsättning/dag, 20 d", vy.omsattning(t, ticker), "mdkr")], marknad_hamtad=md.get("hamtad"),
+        nyckeltal=[(grupp, [(namn, nyckeltal.get(n), typ, forkl) for n, namn, typ, forkl in rader]
+                    + ([("Omsatt per dag, 20 d", vy.omsattning_sek(t, ticker, fx), "mdkr",
+                         "Median av daglig omsättning, som ligans spreadmodell använder."),
+                        ("Spread enligt ligan", float(spread) / 10000, "procent2", "Modellerad skillnad mellan "
+                         "köp- och säljkurs. Halva betalar du som slippage.")] if grupp == "Aktien" else []))
+                   for grupp, rader in NYCKELTAL],
+        marknad_hamtad=md.get("hamtad"),
         rad=rad, kassa=l.deltagare[aid].kassa, spread=spread, nasta=nasta,
         ordertid=lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
         ordertid_iso=nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,

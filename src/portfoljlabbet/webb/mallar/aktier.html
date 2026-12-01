@@ -23,14 +23,14 @@
 
 <div class="lista-ram">
   <div class="lista-huvud" aria-hidden="true">
-    <span>Aktie</span><span class="bred">Börsvärde</span><span class="bred">P/E</span><span>Kurs</span><span>Dag</span>
+    <span>Aktie</span><span>{{ kolumn_rubrik }}</span><span>Kurs</span><span>Dag</span>
   </div>
   <ul class="aktierader aktielista" id="aktielista">
     {% for a in aktier %}
     <li data-sok="{{ a.namn|lower }} {{ a.ticker|lower }}"><a href="/liga/{{ liga.id }}/aktie/{{ a.ticker|urlencode }}">
       <span class="rad-namn"><strong>{{ a.namn }}</strong><span class="under"><span class="ticker">{{ a.ticker }}</span>{% if a.marknad == 'US' %} <span class="flagga">USA</span>{% endif %}{% if a.ticker in mina %} <span class="aga">Äger</span>{% endif %}</span></span>
-      <span class="tal bred dampad">{{ a.borsvarde|mdkr }}</span>
-      <span class="tal bred dampad">{{ a.pe|tal(1) if a.pe else '–' }}</span>
+      {% set v = a.n.get(kolumn) %}
+      <span class="tal matt">{% if v is none %}<span class="dampad">–</span>{% elif kolumn_format == 'mdkr' %}<span class="dampad">{{ v|mdkr }}</span>{% elif kolumn_format == 'procent' %}{{ v|procent(1) }}{% elif kolumn_format == 'tecken' %}<span class="{{ v|riktning }}">{{ v|procent(1, true) }}</span>{% else %}{{ v|tal(1) }}{% endif %}</span>
       <span class="tal">{{ a.kurs|tal(2) }}{% if a.valuta != 'SEK' %}<span class="valuta"> {{ a.valuta }}</span>{% endif %}</span>
       <span class="tal dag {{ a.dag|riktning }}">{{ a.dag|procent(2, true) }}</span>
     </a></li>

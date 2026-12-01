@@ -1,0 +1,17 @@
+<section class="sektion live" data-live="/liga/{{ liga.id }}/live.json" aria-labelledby="live-rubrik">
+  <div class="sektion-huvud">
+    <h2 id="live-rubrik">Just nu</h2>
+    <span class="live-status liten"><span class="puls" aria-hidden="true"></span><span data-live-status>senaste stängningskurser</span></span>
+  </div>
+  <ol class="live-lista" data-live-lista aria-live="polite">
+    {% for r in live.rader %}
+    <li class="{{ 'egen' if r.egen }}">
+      <span class="namn">{{ r.namn }}{% if r.egen %} <span class="dampad">(du)</span>{% endif %}</span>
+      <span class="varde tal">{{ r.varde|kr(0) }}</span>
+      <span class="idag tal {{ r.idag|riktning }}">{{ r.idag|procent(2, true) }}</span>
+      <span class="start tal {{ r.sedan_start|riktning }}">{{ r.sedan_start|procent(1, true) }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="dampad liten live-fot"><span>Värde</span> · <span>idag</span> · <span>sedan start</span>. Indikativt, med cirka 15 minuter fördröjda kurser. Topplistan räknas bara på stängningskurser.</p>
+</section>

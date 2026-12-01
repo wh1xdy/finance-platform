@@ -66,6 +66,11 @@ def omsattning(t: Tillstand, ticker: str, dagar: int = 20) -> float | None:
     return statistics.median(v) if v else None
 
 
+def omsattning_sek(t: Tillstand, ticker: str, fx: Decimal | None) -> float | None:
+    v = omsattning(t, ticker)
+    return v * float(fx) if v is not None and fx else None
+
+
 def anskaffning(l: Liga, anvandare_id: str) -> dict[str, Decimal]:
     """Anskaffningsvärde per aktie (genomsnittsmetoden, inklusive courtage och slippage)."""
     kostnad: dict[str, Decimal] = {}

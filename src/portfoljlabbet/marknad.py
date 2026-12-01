@@ -5,12 +5,22 @@ aldrig fyllning eller värdering (de använder bara de registrerade
 stängningskurserna). Hämtas en gång per dag, långt från ordertiden.
 
 Nyckeltalen räknas fram här ur bolagens rapporterade siffror (Yahoo), eftersom
-färdiga nyckeltal kräver inloggningskakor:
-  vinst per aktie (12 mån) = summan av de fyra senaste kvartalens EPS
-  P/E  = kurs / vinst per aktie          P/S  = börsvärde / omsättning (12 mån)
-  P/EK = börsvärde / eget kapital         börsvärde = kurs × antal aktier
-  direktavkastning = utdelningar senaste 12 mån / kurs
-Rapporter i annan valuta räknas om till SEK med senaste valutakurs.
+färdiga nyckeltal kräver inloggningskakor. "12 mån" är summan av de fyra senaste
+kvartalen (annars senaste helår); balansposter är senaste kvartal, och "snitt" är
+medel av senaste kvartal och samma kvartal ett år tidigare.
+  Värdering:  P/E = kurs / vinst per aktie (12 mån)      P/S = börsvärde / omsättning
+              P/EK (P/B) = börsvärde / eget kapital       EV = börsvärde + nettoskuld
+              EV/EBIT = EV / EBIT (12 mån)                 P/EG = P/E / vinsttillväxt i procent (helår)
+              direktavkastning = utdelningar 12 mån / kurs
+  Lönsamhet:  brutto-, rörelse- (EBIT) och vinstmarginal = resultat / omsättning (12 mån)
+              ROE = nettoresultat / eget kapital (snitt)
+              ROCE = EBIT / sysselsatt kapital (totala tillgångar − kortfristiga skulder, snitt)
+              ROIC = EBIT × (1 − skattesats) / investerat kapital (snitt)
+  Tillväxt:   omsättning senaste kvartalet mot samma kvartal i fjol, och senaste helår mot året före;
+              vinst per aktie senaste helår mot året före
+  Styrka:     nettoskuld / EBITDA (12 mån); soliditet = eget kapital / totala tillgångar
+Banker saknar EBIT och EBITDA i rapporterna; där blir de måtten tomma, vilket är rätt.
+Rapporter i annan valuta räknas om med senaste valutakurs.
 """
 
 from __future__ import annotations
@@ -25,9 +35,11 @@ from portfoljlabbet.kurser.yahoo import ANVANDARAGENT, URL as CHART_URL
 from portfoljlabbet.tid import STOCKHOLM, iso, nu
 
 TIDSSERIE = "https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{symbol}"
-TYPER = ["quarterlyDilutedEPS", "annualDilutedEPS", "quarterlyTotalRevenue", "annualTotalRevenue",
-         "quarterlyNetIncome", "annualNetIncome", "quarterlyStockholdersEquity", "annualStockholdersEquity",
-         "quarterlyOrdinarySharesNumber", "annualOrdinarySharesNumber"]
+FLODEN = ["DilutedEPS", "TotalRevenue", "NetIncome", "EBIT", "EBITDA", "GrossProfit", "OperatingIncome",
+          "PretaxIncome", "TaxProvision"]
+BALANS = ["StockholdersEquity", "OrdinarySharesNumber", "TotalAssets", "CurrentLiabilities", "NetDebt",
+          "TotalDebt", "CashAndCashEquivalents", "InvestedCapital", "TaxRateForCalcs"]
+TYPER = [f"{p}{n}" for n in FLODEN + BALANS for p in ("quarterly", "annual")]
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS marknadsdata (
     ticker TEXT PRIMARY KEY, hamtad TEXT NOT NULL, data TEXT NOT NULL)"""
@@ -79,6 +91,56 @@ def sla_ihop(gammal: list[list], ny: list[list], behall_dagar: int = 800) -> lis
     return [[d, per[d]] for d in sorted(per) if d >= grans]
 
 
+class Rapport:
+    """Bolagets rapporterade siffror ur Yahoos tidsserier, i rapportvalutan."""
+
+    def __init__(self, tidsserie: list, idag: date):
+        self.res, self.idag = tidsserie, idag
+
+    def kvartal(self, namn: str) -> list[tuple[str, float, str]]:
+        return [x for x in _serie(self.res, f"quarterly{namn}")
+                if date.fromisoformat(x[0]) > self.idag - timedelta(days=470)]
+
+    def ar(self, namn: str) -> list[tuple[str, float, str]]:
+        return _serie(self.res, f"annual{namn}")
+
+    def tolv(self, namn: str) -> float | None:
+        return _tolv_manader(self.res, f"quarterly{namn}", f"annual{namn}", self.idag)[0]
+
+    def senaste(self, namn: str) -> float | None:
+        return _senaste(self.res, f"quarterly{namn}", f"annual{namn}")[0]
+
+    def valuta(self, namn: str) -> str | None:
+        return _senaste(self.res, f"quarterly{namn}", f"annual{namn}")[1]
+
+    def _ar_sedan(self, namn: str) -> tuple[float, float] | None:
+        k = _serie(self.res, f"quarterly{namn}")
+        if len(k) >= 2:
+            sist, d1 = k[-1], date.fromisoformat(k[-1][0])
+            for x in reversed(k[:-1]):
+                if 330 <= (d1 - date.fromisoformat(x[0])).days <= 400:
+                    return sist[1], x[1]
+        return None
+
+    def snitt(self, namn: str) -> float | None:
+        par = self._ar_sedan(namn)
+        return (par[0] + par[1]) / 2 if par else self.senaste(namn)
+
+    def kvartalstillvaxt(self, namn: str) -> float | None:
+        par = self._ar_sedan(namn)
+        return par[0] / par[1] - 1 if par and par[1] > 0 else None
+
+    def arstillvaxt(self, namn: str) -> float | None:
+        a = self.ar(namn)
+        return a[-1][1] / a[-2][1] - 1 if len(a) >= 2 and a[-2][1] > 0 else None
+
+
+def _kvot(t: float | None, n: float | None, positiv_namnare: bool = True) -> float | None:
+    if t is None or n is None or n == 0 or (positiv_namnare and n < 0):
+        return None
+    return t / n
+
+
 def berakna(historik: list[list], utdelningar: list[list], tidsserie: list, valutor: dict[str, float],
             idag: date) -> dict:
     n: dict = {}
@@ -91,28 +153,64 @@ def berakna(historik: list[list], utdelningar: list[list], tidsserie: list, valu
     n["utdelning_12m"] = utd12 or None
     n["direktavkastning"] = utd12 / pris if utd12 else None
 
-    def sek(varde, valuta):
-        if varde is None or valuta is None:
-            return None
-        kurs = valutor.get(valuta)
-        return varde * kurs if kurs else None
-
-    eps, v1 = _tolv_manader(tidsserie, "quarterlyDilutedEPS", "annualDilutedEPS", idag)
-    oms, v2 = _tolv_manader(tidsserie, "quarterlyTotalRevenue", "annualTotalRevenue", idag)
-    netto, v3 = _tolv_manader(tidsserie, "quarterlyNetIncome", "annualNetIncome", idag)
-    ek, v4 = _senaste(tidsserie, "quarterlyStockholdersEquity", "annualStockholdersEquity")
-    antal, _ = _senaste(tidsserie, "quarterlyOrdinarySharesNumber", "annualOrdinarySharesNumber")
-    # Allt räknas i aktiens handelsvaluta (SEK i Stockholm, USD i USA): rapportvaluta → handelsvaluta.
+    r = Rapport(tidsserie, idag)
+    # Belopp ur rapporten räknas om till aktiens handelsvaluta (SEK i Stockholm, USD i USA).
     handel = valutor.get("_handel", 1.0)
-    eps_h, oms_h, ek_h = (None if x is None else x / handel for x in (sek(eps, v1), sek(oms, v2), sek(ek, v4)))
-    borsvarde = pris * antal if antal else None
-    n["borsvarde"] = borsvarde * handel if borsvarde else None  # alltid i SEK
-    n["vinst_per_aktie"] = eps_h
-    n["pe"] = pris / eps_h if eps_h and eps_h > 0 else None
-    n["ps"] = borsvarde / oms_h if borsvarde and oms_h and oms_h > 0 else None
-    n["pek"] = borsvarde / ek_h if borsvarde and ek_h and ek_h > 0 else None
-    n["vinstmarginal"] = netto / oms if netto is not None and oms and v2 == v3 else None
-    n["rapportvaluta"] = v1 or v2
+
+    def h(varde: float | None, valuta: str | None) -> float | None:
+        if varde is None or valuta is None or not valutor.get(valuta):
+            return None
+        return varde * valutor[valuta] / handel
+
+    eps = h(r.tolv("DilutedEPS"), r.valuta("DilutedEPS"))
+    oms, ebit, ebitda = r.tolv("TotalRevenue"), r.tolv("EBIT"), r.tolv("EBITDA")
+    netto, brutto = r.tolv("NetIncome"), r.tolv("GrossProfit")
+    if ebit is None:
+        ebit = r.tolv("OperatingIncome")
+    rv = r.valuta("TotalRevenue")
+    antal = r.senaste("OrdinarySharesNumber")
+    ek, tillg = r.senaste("StockholdersEquity"), r.senaste("TotalAssets")
+    nettoskuld = r.senaste("NetDebt")
+    if nettoskuld is None and r.senaste("TotalDebt") is not None:
+        nettoskuld = r.senaste("TotalDebt") - (r.senaste("CashAndCashEquivalents") or 0)
+
+    borsvarde = pris * antal if antal else None  # handelsvaluta
+    n["borsvarde"] = borsvarde * handel if borsvarde else None  # visas alltid i SEK
+    n["vinst_per_aktie"] = eps
+    n["pe"] = _kvot(pris, eps)
+    n["ps"] = _kvot(borsvarde, h(oms, rv))
+    n["pek"] = _kvot(borsvarde, h(ek, r.valuta("StockholdersEquity")))
+    ev = borsvarde + h(nettoskuld, rv) if borsvarde is not None and h(nettoskuld, rv) is not None else None
+    if ebit is None:
+        ev = None  # banker: nettoskulden betyder något annat och EBIT saknas
+    n["ev"] = ev * handel if ev is not None else None
+    n["ev_ebit"] = _kvot(ev, h(ebit, rv))
+
+    for nyckel, t in (("bruttomarginal", brutto), ("rorelsemarginal", ebit), ("vinstmarginal", netto)):
+        m = _kvot(t, oms)
+        n[nyckel] = m if m is not None and -5 < m <= 1 else None  # över 100 % är fel i källdatan
+    n["roe"] = _kvot(netto, r.snitt("StockholdersEquity"))
+    sysselsatt = None
+    if r.snitt("TotalAssets") is not None and r.snitt("CurrentLiabilities") is not None:
+        sysselsatt = r.snitt("TotalAssets") - r.snitt("CurrentLiabilities")
+    n["roce"] = _kvot(ebit, sysselsatt)
+    skatt, fore_skatt = r.tolv("TaxProvision"), r.tolv("PretaxIncome")
+    skattesats = skatt / fore_skatt if skatt is not None and fore_skatt and fore_skatt > 0 else None
+    if skattesats is None or not 0 <= skattesats <= 0.5:
+        skattesats = r.senaste("TaxRateForCalcs")
+    if skattesats is None or not 0 <= skattesats <= 0.5:
+        skattesats = 0.21
+    n["roic"] = _kvot(ebit * (1 - skattesats), r.snitt("InvestedCapital")) if ebit is not None else None
+
+    n["oms_tillvaxt_kvartal"] = r.kvartalstillvaxt("TotalRevenue")
+    n["oms_tillvaxt_ar"] = r.arstillvaxt("TotalRevenue")
+    n["vinst_tillvaxt_ar"] = r.arstillvaxt("DilutedEPS")
+    g = n["vinst_tillvaxt_ar"]
+    n["peg"] = n["pe"] / (g * 100) if n["pe"] and g and g > 0 else None
+
+    n["nettoskuld_ebitda"] = _kvot(nettoskuld, ebitda)
+    n["soliditet"] = _kvot(ek, tillg)
+    n["rapportvaluta"] = rv or r.valuta("DilutedEPS")
     return n
 
 
@@ -141,7 +239,7 @@ def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
     db.execute(SCHEMA)
     idag = nu().astimezone(STOCKHOLM).date()
     p2 = int(time.time())
-    p1 = p2 - 86400 * 800
+    p1 = p2 - 86400 * 365 * 5
     valutor: dict[str, float] = {"SEK": 1.0}
     klar = anrop = 0
     with httpx.Client(headers={"User-Agent": ANVANDARAGENT}, timeout=20) as k:
@@ -176,7 +274,9 @@ def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
             historik, utd = sla_ihop(historik, ny_hist), sla_ihop(utd, ny_utd)
             tidsserie = sparad.get("tidsserie")
             rapporter = sparad.get("rapporter_hamtade", "")
-            if tidsserie is None or rapporter < (idag - timedelta(days=RAPPORTER_GILTIGA_DAGAR)).isoformat():
+            gamla_typer = sorted(sparad.get("typer") or []) != sorted(TYPER)
+            if tidsserie is None or gamla_typer or \
+                    rapporter < (idag - timedelta(days=RAPPORTER_GILTIGA_DAGAR)).isoformat():
                 serie = _hamta_json(k, TIDSSERIE.format(symbol=symbol),
                                     {"type": ",".join(TYPER), "period1": p1, "period2": p2})
                 anrop += 1
@@ -184,6 +284,7 @@ def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
                 if serie is not None:
                     tidsserie = serie.get("timeseries", {}).get("result") or []
                     rapporter = idag.isoformat()
+                    sparad["typer"] = TYPER
             tidsserie = tidsserie or []
             for typ in TYPER:
                 for _, _, valuta in _serie(tidsserie, typ):
@@ -191,7 +292,7 @@ def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
             handel = (valutor_per_ticker or {}).get(ticker, "SEK")
             fx = dict(valutor, _handel=valutakurs(handel) if handel != "SEK" else 1.0)
             data = {"historik": historik, "utdelningar": utd, "tidsserie": tidsserie, "rapporter_hamtade": rapporter,
-                    "valuta": handel, "nyckeltal": berakna(historik, utd, tidsserie, fx, idag)}
+                    "typer": sparad.get("typer"), "valuta": handel, "nyckeltal": berakna(historik, utd, tidsserie, fx, idag)}
             db.execute("INSERT OR REPLACE INTO marknadsdata VALUES (?, ?, ?)", (ticker, iso(nu()), json.dumps(data)))
             klar += 1
     logg(f"Marknadsdata uppdaterad för {klar} av {len(symboler)} aktier med {anrop} anrop.")
