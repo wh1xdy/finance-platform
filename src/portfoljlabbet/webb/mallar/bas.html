@@ -2,34 +2,43 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171d" media="(prefers-color-scheme: dark)">
 <title>{% block titel %}Sharpe{% endblock %}</title>
 <link rel="stylesheet" href="/statiskt/labbet.css?v={{ version }}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 13 6 8l3 3 6-7' fill='none' stroke='%232f6f5e' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233d4fd6'/%3E%3Cpath d='M7 22 13 15l4 4 8-10' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 {% block skript %}{% endblock %}
 <script src="/statiskt/labbet.js?v={{ version }}" defer></script>
 </head>
-<body>
+<body class="{% block kroppsklass %}{% endblock %}">
+<a class="hoppa" href="#innehall">Hoppa till innehållet</a>
 <header class="topp">
-  <a class="logo" href="/">Sharpe</a>
-  <nav>
+  <a class="logo" href="/" aria-label="Sharpe, startsidan">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M7 22 13 15l4 4 8-10"/></svg>
+    <span>Sharpe</span>
+  </a>
+  {% block toppmitt %}{% endblock %}
+  <nav class="konto-nav" aria-label="Konto">
     {% if s %}
-      <a href="/konto">{{ s.smeknamn }}</a>
+      <a href="/konto" class="smeknamn">{{ s.smeknamn }}</a>
       <form method="post" action="/logga-ut" class="inline"><input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="lank">Logga ut</button></form>
     {% else %}
       <a href="/logga-in">Logga in</a>
     {% endif %}
   </nav>
 </header>
-<main>
+{% block flikar_topp %}{% endblock %}
+<main id="innehall">
   {% if ok %}<p class="meddelande ok" role="status">{{ ok }}</p>{% endif %}
   {% if fel %}<p class="meddelande fel" role="alert">{{ fel }}</p>{% endif %}
   {% block innehall %}{% endblock %}
 </main>
-<footer>
+<footer class="fot">
   <p>En simulator för att öva på investeringar med påhittat kapital. Inga riktiga pengar används och ingenting kan vinnas eller förloras.</p>
-  <p><a href="/om">Om simulatorn och integritet</a> · <a href="/api">API</a> · version {{ version }} · kod <a href="https://github.com/wh1xdy/finance-platform/commit/{{ commit }}">{{ commit }}</a></p>
+  <p><a href="/om">Om Sharpe och integritet</a> · <a href="/api">API</a> · v{{ version }} · kod <a href="https://github.com/wh1xdy/finance-platform/commit/{{ commit }}">{{ commit }}</a></p>
 </footer>
+{% block flikar_botten %}{% endblock %}
 </body>
 </html>

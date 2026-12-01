@@ -1,0 +1,17 @@
+<ul class="orderrader">
+{% for o in oppna %}
+  <li>
+    <span class="sida-markor {{ o.sida or 'forseglad' }}" aria-hidden="true">{% if o.sida == 'kop' %}K{% elif o.sida == 'salj' %}S{% else %}<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>{% endif %}</span>
+    <span class="rad-namn">
+      {% if o.forseglad and not o.ticker %}<strong data-forseglad="{{ o.order_id }}">Förseglad order</strong>{% else %}<strong>{{ SIDA[o.sida] }} {{ o.antal }} st {{ o.ticker }}</strong>{% endif %}
+      <span class="dampad liten">{% if o.makulerad_nr %}Makulerad efter ordertiden – gäller efter fyllningen{% else %}Fylls till stängningskursen {{ o.tillfalle.split('/')[0]|datum }}{% endif %}</span>
+    </span>
+    {% if not o.makulerad_nr %}
+    <form method="post" action="/liga/{{ liga.id }}/order/{{ o.order_id }}/makulera" class="inline">
+      <input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="tillbaka" value="{{ request.url.path }}">
+      <button class="sekundar liten">Makulera</button>
+    </form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>

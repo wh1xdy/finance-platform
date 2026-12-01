@@ -1,39 +1,50 @@
-{% extends "bas.html" %}
-{% block titel %}Historik – {{ liga.namn }}{% endblock %}
+{% extends "liga_bas.html" %}
+{% block titel %}Order – {{ liga.namn }}{% endblock %}
 {% block innehall %}
-<h1>{{ liga.namn }}</h1>
-{% set aktiv = 'historik' %}{% include "_flikar.html" %}
-<section class="kort">
-  <h2>Granska</h2>
-  <p>Varje order du lägger får ett kvitto med en hash ur händelsekedjan. Spara kvittona. Med exporten kan du själv räkna om alla portföljer och topplistan och se att ingen order ändrats eller lagts in i efterhand.</p>
-  <p class="knappar"><a class="knapp sekundar" href="/liga/{{ liga.id }}/kvitton.json">Ladda ner mina kvitton</a> <a class="knapp sekundar" href="/liga/{{ liga.id }}/export.json">Ladda ner export</a></p>
-  <p class="dampad liten">Kontrollera med: <code>labbet verifiera-export export.json --kvitton kvitton.json</code> (se <a href="/om#granska">Om</a>).</p>
+<h1>Order</h1>
+{% set oppna = ordrar|selectattr('status', 'equalto', 'oppen')|list %}
+{% if oppna %}
+<section class="sektion" aria-labelledby="vant-rubrik">
+  <h2 id="vant-rubrik">Väntande</h2>
+  {% include "_oppna.html" %}
 </section>
-<section class="kort">
-  <h2>Mina order</h2>
-  {% if ordrar %}
-  <div class="rulla">
-  <table class="tabell">
-    <thead><tr><th>Lagd</th><th>Order</th><th>Status</th><th class="tal">Pris</th><th class="tal">Courtage</th></tr></thead>
-    <tbody>
-    {% for o in ordrar %}
-      <tr><td class="dampad">{{ o.tid[:10] }}</td>
-        <td>{% if o.forseglad and not o.ticker %}<span data-forseglad="{{ o.order_id }}">Förseglad order</span>{% else %}{{ SIDA[o.sida] }} {{ o.antal }} <strong>{{ o.ticker }}</strong>{% endif %}{% if o.fylld_antal and o.fylld_antal != o.antal %}<br><span class="dampad">{{ o.fylld_antal }} fyllda</span>{% endif %}</td>
-        <td>{{ STATUS[o.status] }}{% if o.kommentar %}<br><span class="dampad">{{ o.kommentar }}</span>{% endif %}{% if o.fylld_datum %}<br><span class="dampad">{{ o.fylld_datum }}</span>{% endif %}</td>
-        <td class="tal">{{ o.pris|tal(4) if o.pris else '–' }}</td><td class="tal">{{ o.courtage|tal if o.courtage else '–' }}</td></tr>
+{% endif %}
+
+<section class="sektion" aria-labelledby="avsl-rubrik">
+  <h2 id="avsl-rubrik">Avslutade</h2>
+  {% set klara = ordrar|rejectattr('status', 'equalto', 'oppen')|list %}
+  {% if klara %}
+  <ul class="orderrader">
+    {% for o in klara %}
+    <li>
+      <span class="sida-markor {{ o.sida or 'forseglad' }}" aria-hidden="true">{% if o.sida == 'kop' %}K{% elif o.sida == 'salj' %}S{% else %}?{% endif %}</span>
+      <span class="rad-namn">
+        <strong>{% if o.forseglad and not o.ticker %}Förseglad order{% else %}{{ SIDA[o.sida] }} {{ o.fylld_antal or o.antal }} st {{ o.ticker }}{% endif %}</strong>
+        <span class="dampad liten">{{ STATUS[o.status] }}{% if o.fylld_datum %} {{ o.fylld_datum|datum }}{% endif %}{% if o.kommentar %} · {{ o.kommentar }}{% endif %}</span>
+      </span>
+      <span class="rad-tal">{% if o.pris and o.fylld_antal %}<strong class="tal">{{ o.belopp|kr }}</strong><span class="under tal">{{ o.pris|tal(2) }} kr · courtage {{ o.courtage|tal(2) }}</span>{% endif %}</span>
+    </li>
     {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}<p class="dampad">Inga order än.</p>{% endif %}
+  </ul>
+  {% else %}
+  <p class="tomt">Inga avslutade order än. Order fylls till stängningskursen samma dag som ordertiden går ut.</p>
+  {% endif %}
 </section>
-<section class="kort">
-  <h2>Värde per dag</h2>
-  {% if varden %}
+
+<section class="sektion" aria-labelledby="gransk-rubrik">
+  <h2 id="gransk-rubrik">Granska</h2>
+  <p>Varje order du lägger får ett kvitto med en hash ur händelsekedjan. Med kvittona och exporten kan du själv räkna om alla portföljer och topplistan, och se att ingen order ändrats eller lagts in i efterhand.</p>
+  <p class="knappar"><a class="knapp sekundar" href="/liga/{{ liga.id }}/kvitton.json">Ladda ner mina kvitton</a> <a class="knapp sekundar" href="/liga/{{ liga.id }}/export.json">Ladda ner export</a></p>
+  <p class="dampad liten">Så kontrollerar du: <a href="/om#granska">Om Sharpe</a>.</p>
+</section>
+
+{% if varden %}
+<section class="sektion" aria-labelledby="dag-rubrik">
+  <h2 id="dag-rubrik">Värde per dag</h2>
   <table class="tabell">
-    <thead><tr><th>Dag</th><th class="tal">Värde</th></tr></thead>
-    <tbody>{% for d, v in varden %}<tr><td>{{ d }}</td><td class="tal">{{ v|kr }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th scope="col">Dag</th><th scope="col" class="tal">Värde</th></tr></thead>
+    <tbody>{% for d, v in varden %}<tr><td>{{ d|datum }}</td><td class="tal">{{ v|kr }}</td></tr>{% endfor %}</tbody>
   </table>
-  {% else %}<p class="dampad">Ingen handelsdag än.</p>{% endif %}
 </section>
+{% endif %}
 {% endblock %}

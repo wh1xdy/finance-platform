@@ -1,21 +1,35 @@
-{% extends "bas.html" %}
+{% extends "liga_bas.html" %}
 {% block titel %}Topplista – {{ liga.namn }}{% endblock %}
 {% block innehall %}
-<h1>{{ liga.namn }}</h1>
-{% set aktiv = 'topplista' %}{% include "_flikar.html" %}
-<section class="kort">
-  <h2>Topplista {% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</h2>
-  <p class="dampad">Rangordnad efter Sharpekvot: medelvärdet av den dagliga avkastningen utöver räntan på kassan, delat med hur mycket den varierar, uppräknat till årstakt. Hög avkastning med jämn utveckling ger hög Sharpe.</p>
+<div class="sektion-huvud"><h1>Topplista</h1>{% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</div>
+<p class="ingress">Rangordnad efter Sharpekvot: avkastning utöver räntan på kassan, i förhållande till hur mycket portföljen svänger. Jämn utveckling slår vilda chansningar.</p>
+
+<section class="sektion">
+  {% include "_topplista.html" %}
+</section>
+
+<section class="sektion" aria-labelledby="utv-rubrik">
+  <div class="sektion-huvud"><h2 id="utv-rubrik">Utveckling</h2><span class="dampad liten">index, start = 100</span></div>
+  <p class="stort-tal litet" data-graf-varde aria-hidden="true"></p>
+  <p class="dampad liten" data-graf-datum></p>
+  {{ graf }}
+  <ul class="forklaring">
+    {% for serie in serier %}<li><span class="prick {{ serie.klass }}" aria-hidden="true"></span>{{ serie.namn }}{% if serie.egen %} <span class="dampad">(du)</span>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="sektion" aria-labelledby="matt-rubrik">
+  <h2 id="matt-rubrik">Alla mått</h2>
   <div class="rulla">
   <table class="tabell">
-    <thead><tr><th>#</th><th>Smeknamn</th><th class="tal">Sharpe</th><th class="tal">Sortino</th><th class="tal">Avkastning</th><th class="tal">Volatilitet</th><th class="tal">Största nedgång</th><th class="tal">Investerat</th><th class="tal">Värde</th></tr></thead>
+    <thead><tr><th scope="col">#</th><th scope="col">Smeknamn</th><th scope="col" class="tal">Sharpe</th><th scope="col" class="tal">Sortino</th><th scope="col" class="tal">Avkastning</th><th scope="col" class="tal">Volatilitet</th><th scope="col" class="tal">Största nedgång</th><th scope="col" class="tal">Investerat</th><th scope="col" class="tal">Värde</th></tr></thead>
     <tbody>
     {% for m, namn in tl.rader %}
       <tr class="{{ 'egen' if m.anvandare_id == s.anvandare_id }}{{ ' ej-krav' if not m.uppfyller_krav }}">
-        <td>{{ loop.index }}</td><td>{{ namn }}</td>
+        <td>{{ loop.index }}</td><th scope="row">{{ namn }}</th>
         <td class="tal"><strong>{{ m.sharpe|tal(2) }}</strong></td><td class="tal">{{ m.sortino|tal(2) }}</td>
-        <td class="tal {{ 'upp' if m.avkastning >= 0 else 'ned' }}">{{ m.avkastning|procent(2, true) }}</td>
-        <td class="tal">{{ m.volatilitet|procent(1) }}</td><td class="tal">{{ (-m.max_nedgang)|procent(1) }}</td>
+        <td class="tal {{ m.avkastning|riktning }}">{{ m.avkastning|procent(2, true) }}</td>
+        <td class="tal">{{ m.volatilitet|procent(1) }}</td><td class="tal">{{ (-m.max_nedgang)|procent(1, true) if m.max_nedgang else '0,0 %' }}</td>
         <td class="tal">{{ m.investeringsgrad|procent(0) }}</td><td class="tal">{{ m.varde|tal(0) }}</td>
       </tr>
     {% endfor %}
@@ -23,15 +37,16 @@
   </table>
   </div>
 </section>
-<section class="kort">
-  <h2>Måtten</h2>
+
+<section class="sektion" aria-labelledby="forkl-rubrik">
+  <h2 id="forkl-rubrik">Vad måtten betyder</h2>
   <dl class="regler">
-    <dt>Sharpe</dt><dd>Överavkastning per dag delat med dess standardavvikelse, gånger √252. Över 1 är bra; över 2 är mycket ovanligt under lång tid.</dd>
+    <dt>Sharpe</dt><dd>Daglig avkastning utöver räntan, delad med hur mycket den varierar, uppräknad till ett år. Över 1 är bra. Över 2 är ovanligt under lång tid.</dd>
     <dt>Sortino</dt><dd>Som Sharpe, men bara nedgångar räknas som risk.</dd>
     <dt>Volatilitet</dt><dd>Hur mycket portföljens värde svänger, uppräknat till ett år.</dd>
     <dt>Största nedgång</dt><dd>Största fallet från en topp till en senare botten.</dd>
     <dt>Investerat</dt><dd>Genomsnittlig andel av portföljen som legat i aktier.</dd>
   </dl>
-  <p class="dampad">Med få handelsdagar är måtten osäkra. Skillnader i Sharpe på några tiondelar efter några veckor kan vara slump.</p>
+  <p class="dampad liten">Med få handelsdagar är måtten osäkra. Skillnader på några tiondelar i Sharpe efter några veckor kan vara slump.</p>
 </section>
 {% endblock %}

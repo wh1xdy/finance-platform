@@ -1,0 +1,113 @@
+"""Vymodeller för webben: räknar ihop det sidorna visar ur motorns tillstånd.
+
+Inget här påverkar kedjan; det är presentation (anskaffningsvärde, dagens
+förändring, serier till graferna).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from portfoljlabbet.motor import Liga, Tillstand
+
+
+@dataclass
+class Kurs:
+    kurs: Decimal | None
+    foregaende: Decimal | None
+    dag: date | None
+
+    @property
+    def forandring(self) -> float | None:
+        if self.kurs is None or not self.foregaende:
+            return None
+        return float(self.kurs / self.foregaende - 1)
+
+
+def handelsdagar_med_kurser(t: Tillstand) -> list[date]:
+    return sorted(d for d in t.kurser if not t.kursmeta[d].get("ingen_handel") and t.kurser[d])
+
+
+def kurs(t: Tillstand, ticker: str) -> Kurs:
+    dagar = [d for d in handelsdagar_med_kurser(t) if ticker in t.kurser[d]]
+    if not dagar:
+        return Kurs(None, None, None)
+    k = Decimal(t.kurser[dagar[-1]][ticker]["stangning"])
+    f = Decimal(t.kurser[dagar[-2]][ticker]["stangning"]) if len(dagar) > 1 else None
+    return Kurs(k, f, dagar[-1])
+
+
+def kurser_alla(t: Tillstand) -> dict[str, Kurs]:
+    dagar = handelsdagar_med_kurser(t)
+    ut: dict[str, Kurs] = {}
+    if not dagar:
+        return ut
+    senaste, fore = t.kurser[dagar[-1]], (t.kurser[dagar[-2]] if len(dagar) > 1 else {})
+    for ticker, v in senaste.items():
+        f = fore.get(ticker)
+        ut[ticker] = Kurs(Decimal(v["stangning"]), Decimal(f["stangning"]) if f else None, dagar[-1])
+    return ut
+
+
+def anskaffning(l: Liga, anvandare_id: str) -> dict[str, Decimal]:
+    """Anskaffningsvärde per aktie (genomsnittsmetoden, inklusive courtage och slippage)."""
+    kostnad: dict[str, Decimal] = {}
+    antal: dict[str, int] = {}
+    for a in l.affarer:
+        if a["anvandare_id"] != anvandare_id or not a["antal"]:
+            continue
+        t, q = a["ticker"], int(a["antal"])
+        if a["sida"] == "kop":
+            kostnad[t] = kostnad.get(t, Decimal(0)) + Decimal(a["belopp"]) + Decimal(a["courtage"])
+            antal[t] = antal.get(t, 0) + q
+        elif antal.get(t):
+            andel = Decimal(q) / Decimal(antal[t])
+            kostnad[t] -= kostnad[t] * andel
+            antal[t] -= q
+    return kostnad
+
+
+def innehav(l: Liga, anvandare_id: str, t: Tillstand, kurser: dict[str, Kurs]) -> list[dict]:
+    dl = l.deltagare[anvandare_id]
+    kost = anskaffning(l, anvandare_id)
+    rader = []
+    for ticker, q in sorted(dl.innehav.items()):
+        k = kurser.get(ticker) or kurs(t, ticker)
+        varde = q * k.kurs if k.kurs is not None else Decimal(0)
+        ansk = kost.get(ticker)
+        rader.append({
+            "ticker": ticker, "namn": l.universum[ticker]["namn"], "antal": q, "kurs": k.kurs, "varde": varde,
+            "dag": k.forandring, "gav": (ansk / q) if ansk and q else None,
+            "avkastning": float(varde / ansk - 1) if ansk else None,
+            "avkastning_kr": (varde - ansk) if ansk else None,
+        })
+    total = sum((r["varde"] for r in rader), Decimal(0)) + dl.kassa
+    for r in rader:
+        r["andel"] = float(r["varde"] / total) if total else 0.0
+    return sorted(rader, key=lambda r: -r["varde"])
+
+
+def varde_serie(l: Liga, anvandare_id: str) -> list[tuple[str, float]]:
+    """Portföljvärdet per handelsdag, med startkapitalet dagen före start."""
+    serie = [("start", float(l.startkapital))]
+    serie += [(d, float(v[anvandare_id])) for d, v, _ in l.varden if anvandare_id in v]
+    return serie
+
+
+def dagsforandring(l: Liga, anvandare_id: str) -> tuple[float | None, Decimal | None]:
+    s = [v[anvandare_id] for _, v, _ in l.varden if anvandare_id in v]
+    if not s:
+        return None, None
+    fore = s[-2] if len(s) > 1 else l.startkapital
+    return float(s[-1] / fore - 1), s[-1] - fore
+
+
+def index_serier(l: Liga, namn: dict[str, str], egen: str | None) -> list[dict]:
+    """Alla deltagares värde som index (start = 100), för topplistans graf."""
+    serier = []
+    for i, a in enumerate(sorted(l.deltagare, key=lambda a: (a != egen, namn.get(a, a)))):
+        pts = [("start", 100.0)] + [(d, float(v[a] / l.startkapital * 100)) for d, v, _ in l.varden if a in v]
+        serier.append({"namn": namn.get(a, "?"), "punkter": pts, "klass": f"s{i % 6}", "egen": a == egen})
+    return serier

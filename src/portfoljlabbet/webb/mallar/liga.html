@@ -1,85 +1,74 @@
-{% extends "bas.html" %}
-{% block skript %}<script src="/statiskt/tlock.min.js?v={{ version }}" defer></script>{% endblock %}
+{% extends "liga_bas.html" %}
 {% block titel %}{{ liga.namn }} – Sharpe{% endblock %}
 {% block innehall %}
-<h1>{{ liga.namn }}</h1>
-{% set aktiv = 'portfolj' %}{% include "_flikar.html" %}
-
-<section class="kort">
-  <div class="nyckeltal">
-    <div><span class="etikett">Portföljvärde</span><span class="varde">{{ varde|kr }}</span></div>
-    <div><span class="etikett">Avkastning</span><span class="varde {{ 'upp' if avkastning >= 0 else 'ned' }}">{{ avkastning|procent(2, true) }}</span></div>
-    <div><span class="etikett">Kassa</span><span class="varde">{{ kassa|kr }}</span></div>
-  </div>
-  {% if kursdag %}<p class="dampad">Värderat till stängningskurserna {{ kursdag }}.</p>{% endif %}
+<div class="oversikt">
+<div class="vanster">
+<section class="varde-huvud" aria-label="Portföljen">
+  <p class="etikett">Portföljvärde</p>
+  <p class="stort-tal" data-graf-varde>{{ varde|kr }}</p>
+  <p class="forandringar">
+    {% if dag is not none %}
+    <span><span class="{{ dag|riktning }}">{{ dag_kr|kr_tecken }} ({{ dag|procent(2, true) }})</span> <span class="dampad">senaste dagen</span></span>
+    {% endif %}
+    <span><span class="{{ avkastning|riktning }}">{{ avkastning_kr|kr_tecken }} ({{ avkastning|procent(2, true) }})</span> <span class="dampad">sedan start</span></span>
+  </p>
+  <p class="dampad liten" data-graf-datum>{% if kursdag %}Stängningskurser {{ kursdag|datum }}{% else %}Ligan startar {{ liga.start|datum }}{% endif %}</p>
+  {{ graf }}
 </section>
 
-{% if not slut %}
-<section class="kort">
-  <h2>Lägg order</h2>
-  {% if nasta %}
-  <p class="dampad">Nästa fyllning: <strong>{{ nasta.datum }}</strong> till stängningskurs. Lägg eller makulera order senast <strong>{{ ordertid }}</strong>.</p>
-  <form method="post" action="/liga/{{ liga.id }}/forseglad" class="formular order" id="orderformular"
-        data-runda="{{ forsegling.runda }}" data-liga="{{ liga.id }}" data-anvandare="{{ s.anvandare_id }}">
-    <input type="hidden" name="csrf" value="{{ s.csrf }}">
-    <input type="hidden" name="order_id"><input type="hidden" name="runda"><input type="hidden" name="chiffer">
-    <label>Aktie
-      <input id="ticker" list="tickers" placeholder="t.ex. VOLV B" autocapitalize="characters" autocomplete="off" required>
-    </label>
-    <datalist id="tickers">{% for t, a in tickers %}<option value="{{ t }}">{{ a.namn }}</option>{% endfor %}</datalist>
-    <div class="val">
-      <label><input type="radio" name="sida_lokal" value="kop" checked> Köp</label>
-      <label><input type="radio" name="sida_lokal" value="salj"> Sälj</label>
-    </div>
-    <label>Antal aktier <input id="antal" type="number" inputmode="numeric" min="1" step="1" required></label>
-    <button class="primar">Försegla och lägg order</button>
-    <p class="dampad liten" id="orderstatus" role="status">Ordern krypteras i din webbläsare och kan inte läsas av någon, inte heller av den som driver sajten, förrän ordertiden har gått ut.</p>
-    <noscript><p class="meddelande fel">Order kräver JavaScript, eftersom de förseglas i webbläsaren.</p></noscript>
-  </form>
+<section class="kassa-rad" aria-label="Kassa och investerat">
+  <div><span class="etikett">Kassa</span><strong class="tal">{{ kassa|kr }}</strong></div>
+  <div><span class="etikett">Investerat</span><strong class="tal">{{ (varde - kassa)|kr }}</strong></div>
+  <div><span class="etikett">Startkapital</span><strong class="tal">{{ liga.startkapital|kr(0) }}</strong></div>
+</section>
+
+<section class="sektion" aria-labelledby="innehav-rubrik">
+  <div class="sektion-huvud"><h2 id="innehav-rubrik">Innehav</h2>{% if innehav %}<span class="dampad liten">{{ innehav|length }} st</span>{% endif %}</div>
+  {% if innehav %}
+  <ul class="aktierader">
+    {% for i in innehav %}
+    <li><a href="/liga/{{ liga.id }}/aktie/{{ i.ticker|urlencode }}">
+      <span class="rad-namn"><strong>{{ i.namn }}</strong><span class="under"><span class="ticker">{{ i.ticker }}</span> {{ i.antal }} st · {{ i.andel|procent(0) }}</span></span>
+      <span class="rad-tal"><strong class="tal">{{ i.varde|kr(0) }}</strong>
+        <span class="under tal">{% if i.dag is not none %}<span class="{{ i.dag|riktning }}">{{ i.dag|procent(2, true) }}</span>{% endif %}{% if i.avkastning is not none %} · <span class="{{ i.avkastning|riktning }}" title="Sedan köp, med kostnader">{{ i.avkastning|procent(1, true) }}</span>{% endif %}</span></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  <p class="dampad liten">Procent: senaste dagen · sedan köp (inklusive courtage och slippage).</p>
   {% else %}
-  <p>Ligan tar inte emot fler order.</p>
+  <div class="tomt">
+    <p><strong>Inga innehav än.</strong> Hela startkapitalet ligger i kassan och får {{ (liga.parametrar.riskfri_ranta_ar|float * 100)|tal(1) }} % ränta per år.</p>
+    <p class="dampad">Topplistan mäter avkastning i förhållande till risk. Bara kassa ger Sharpe 0, och den som i snitt har mindre än {{ (liga.parametrar.min_investeringsgrad|float * 100)|tal(0) }} % investerat hamnar längre ner.</p>
+    <p><a class="knapp primar" href="/liga/{{ liga.id }}/aktier">Hitta aktier</a></p>
+  </div>
+  {% endif %}
+</section>
+
+</div>
+<div class="hoger">
+{% if not slut %}
+<section class="handla">
+  <form action="/liga/{{ liga.id }}/aktier" method="get" class="sok" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+    <input type="search" name="q" placeholder="Sök aktie att handla" aria-label="Sök aktie att handla" autocomplete="off">
+  </form>
+  {% if nasta %}
+  <p class="dampad liten">Order som läggs före <strong>{{ ordertid }}</strong> fylls till stängningskursen {{ nasta.datum|datum }}. De förseglas, så att ingen kan se dem innan dess.</p>
   {% endif %}
 </section>
 {% endif %}
 
 {% if oppna %}
-<section class="kort">
-  <h2>Väntande order</h2>
-  <ul class="lista">
-  {% for o in oppna %}
-    <li>
-      <div>{% if o.forseglad and not o.ticker %}<strong data-forseglad="{{ o.order_id }}">Förseglad order</strong>{% else %}<strong>{{ SIDA[o.sida] }} {{ o.antal }} {{ o.ticker }}</strong>{% endif %}
-        <span class="dampad">{% if o.makulerad_nr %}makulerad efter ordertiden – gäller efter fyllningen{% else %}fylls {{ o.tillfalle.split('/')[0] }}{% endif %}</span></div>
-      {% if not o.makulerad_nr %}
-      <form method="post" action="/liga/{{ liga.id }}/order/{{ o.order_id }}/makulera" class="inline">
-        <input type="hidden" name="csrf" value="{{ s.csrf }}"><button class="sekundar liten">Makulera</button>
-      </form>
-      {% endif %}
-    </li>
-  {% endfor %}
-  </ul>
+<section class="sektion" aria-labelledby="order-rubrik">
+  <div class="sektion-huvud"><h2 id="order-rubrik">Väntande order</h2></div>
+  {% include "_oppna.html" %}
 </section>
 {% endif %}
 
-<section class="kort">
-  <h2>Innehav</h2>
-  {% if innehav %}
-  <table class="tabell">
-    <thead><tr><th>Aktie</th><th class="tal">Antal</th><th class="tal">Kurs</th><th class="tal">Värde</th><th class="tal">Andel</th></tr></thead>
-    <tbody>
-    {% for i in innehav %}
-      <tr><td><strong>{{ i.ticker }}</strong><br><span class="dampad">{{ i.namn }}</span></td><td class="tal">{{ i.antal }}</td><td class="tal">{{ i.kurs|tal }}</td><td class="tal">{{ i.varde|tal(0) }}</td><td class="tal">{{ i.andel|procent }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p class="dampad">Inga innehav än. Hela kapitalet ligger i kassan.</p>
-  {% endif %}
-</section>
-
-<section class="kort">
-  <h2>Topplista {% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</h2>
+<section class="sektion" aria-labelledby="topp-rubrik">
+  <div class="sektion-huvud"><h2 id="topp-rubrik">Topplista</h2>{% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}<a class="till-hoger liten" href="/liga/{{ liga.id }}/topplista">Alla mått</a></div>
   {% include "_topplista.html" %}
-  <p><a href="/liga/{{ liga.id }}/topplista">Alla mått</a></p>
 </section>
+</div>
+</div>
 {% endblock %}

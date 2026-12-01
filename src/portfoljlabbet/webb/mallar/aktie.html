@@ -1,0 +1,93 @@
+{% extends "liga_bas.html" %}
+{% block titel %}{{ aktie.namn }} – {{ liga.namn }}{% endblock %}
+{% block skript %}<script src="/statiskt/tlock.min.js?v={{ version }}" defer></script>{% endblock %}
+{% block innehall %}
+<a class="tillbaka liten" href="/liga/{{ liga.id }}/aktier">← Aktier</a>
+<div class="aktiesida">
+<section class="aktie-huvud">
+  <h1>{{ aktie.namn }} <span class="ticker">{{ ticker }}</span></h1>
+  <p class="stort-tal" data-graf-varde>{{ k.kurs|tal(2) }} <span class="enhet">SEK</span></p>
+  <p class="forandringar">
+    {% if k.forandring is not none %}<span><span class="{{ k.forandring|riktning }}">{{ k.forandring|procent(2, true) }}</span> <span class="dampad">senaste dagen</span></span>{% endif %}
+    {% if period is not none %}<span><span class="{{ period|riktning }}">{{ period|procent(2, true) }}</span> <span class="dampad">{{ intervaller[intervall] }}</span></span>{% endif %}
+  </p>
+  <p class="dampad liten" data-graf-datum>{% if k.dag %}Stängningskurs {{ k.dag|datum }}{% else %}Ingen registrerad kurs än{% endif %}</p>
+  {{ graf }}
+  <nav class="chips intervall" aria-label="Tidsperiod">
+    {% for n, text in intervaller.items() %}<a href="?intervall={{ n }}" {% if n == intervall %}aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}
+  </nav>
+</section>
+
+<aside class="orderpanel" aria-labelledby="order-rubrik">
+  {% if nasta and forsegling %}
+  <h2 id="order-rubrik" class="dold">Handla {{ ticker }}</h2>
+  <form method="post" action="/liga/{{ liga.id }}/forseglad" id="orderformular"
+        data-runda="{{ forsegling.runda }}" data-liga="{{ liga.id }}" data-anvandare="{{ s.anvandare_id }}"
+        data-ticker="{{ ticker }}" data-kurs="{{ k.kurs or 0 }}" data-slippage="{{ spread / 2 }}"
+        data-courtage="{{ courtage_bps }}" data-kassa="{{ kassa }}" data-innehav="{{ rad.antal if rad else 0 }}">
+    <input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="tillbaka" value="{{ request.url.path }}">
+    <input type="hidden" name="order_id"><input type="hidden" name="runda"><input type="hidden" name="chiffer">
+    <div class="segment" role="radiogroup" aria-label="Köp eller sälj">
+      <label class="kop"><input type="radio" name="sida_lokal" value="kop" checked><span>Köp</span></label>
+      <label class="salj"><input type="radio" name="sida_lokal" value="salj" {% if not rad %}disabled{% endif %}><span>Sälj</span></label>
+    </div>
+    <div class="faltrad">
+      <label class="falt">
+        <span class="etikett" data-mangd-etikett>Antal aktier</span>
+        <input id="mangd" type="number" inputmode="decimal" min="1" step="1" placeholder="0" required>
+      </label>
+      <div class="enhetsval" role="radiogroup" aria-label="Ange i">
+        <label><input type="radio" name="enhet" value="antal" checked><span>st</span></label>
+        <label><input type="radio" name="enhet" value="belopp"><span>kr</span></label>
+      </div>
+    </div>
+    <div class="snabbval" data-snabbval>
+      <button type="button" class="chip" data-andel="0.1">10 % av kassan</button>
+      <button type="button" class="chip" data-andel="0.25">25 %</button>
+      {% if rad %}<button type="button" class="chip" data-allt hidden>Sälj allt ({{ rad.antal }} st)</button>{% endif %}
+    </div>
+    <dl class="uppskattning" aria-live="polite">
+      <div><dt>Antal</dt><dd data-u="antal">–</dd></div>
+      <div><dt>Senaste kurs</dt><dd>{{ k.kurs|tal(2) }} kr</dd></div>
+      <div><dt>Slippage <span class="dampad">({{ (spread / 200)|tal(3) }} %)</span></dt><dd data-u="slippage">–</dd></div>
+      <div><dt>Courtage <span class="dampad">({{ (courtage_bps|float / 100)|tal(2) }} %)</span></dt><dd data-u="courtage">–</dd></div>
+      <div class="summa"><dt data-u="summa-etikett">Totalt, ungefär</dt><dd data-u="summa">–</dd></div>
+      <div><dt>Kassa efter</dt><dd data-u="kassa">{{ kassa|kr }}</dd></div>
+    </dl>
+    <p class="varning liten" data-u="varning" hidden></p>
+    <button class="primar bred-knapp" data-skicka>Förhandsgranska</button>
+    <p class="dampad liten" id="orderstatus" role="status">Fylls till stängningskursen {{ nasta.datum|datum }}, inte till senaste kursen. Lägg ordern före {{ ordertid[11:] }}. Den förseglas i din webbläsare, så att ingen kan läsa den innan dess.</p>
+    <noscript><p class="meddelande fel">Order kräver JavaScript, eftersom de förseglas i webbläsaren.</p></noscript>
+  </form>
+  {% else %}
+  <p class="dampad">Ligan tar inte emot fler order.</p>
+  {% endif %}
+
+  {% if rad %}
+  <div class="mitt-innehav">
+    <h2>Ditt innehav</h2>
+    <dl class="nyckeltal-rutnat">
+      <div><dt>Antal</dt><dd>{{ rad.antal }} st</dd></div>
+      <div><dt>Värde</dt><dd>{{ rad.varde|kr(0) }}</dd></div>
+      <div><dt>Anskaffningskurs</dt><dd>{{ rad.gav|tal(2) }} kr</dd></div>
+      <div><dt>Sedan köp</dt><dd class="{{ rad.avkastning|riktning }}">{{ rad.avkastning_kr|kr_tecken }} ({{ rad.avkastning|procent(1, true) }})</dd></div>
+    </dl>
+  </div>
+  {% endif %}
+  {% if mina_oppna %}
+  <div class="mina-order"><h2>Dina väntande order</h2>{% set oppna = mina_oppna %}{% include "_oppna.html" %}</div>
+  {% endif %}
+</aside>
+
+<section class="nyckeltal" aria-labelledby="nt-rubrik">
+  <h2 id="nt-rubrik">Nyckeltal</h2>
+  <dl class="nyckeltal-rutnat">
+    {% for namn, varde, typ in nyckeltal %}
+    <div><dt>{{ namn }}</dt><dd>{% if varde is none %}<span class="dampad">–</span>{% elif typ == 'procent' %}{{ varde|procent(2) }}{% elif typ == 'mdkr' %}{{ varde|mdkr }}{% elif typ == 'kr' %}{{ varde|tal(2) }} kr{% else %}{{ varde|tal(1) }}{% endif %}</dd></div>
+    {% endfor %}
+    <div><dt>Spread enligt ligan</dt><dd>{{ (spread / 100)|tal(2) }} %</dd></div>
+  </dl>
+  <p class="dampad liten">Nyckeltalen är beräknade ur bolagets senaste rapporter (via Yahoo){% if marknad_hamtad %}, hämtade {{ marknad_hamtad[:10]|datum }}{% endif %}. De är information, kan avvika från andra källor och påverkar inte ligan. ISIN {{ aktie.isin }}.</p>
+</section>
+</div>
+{% endblock %}

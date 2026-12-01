@@ -1,0 +1,8 @@
+[Unit]
+Description=Sharpe: kurshistorik och nyckeltal för aktiesidorna
+[Service]
+Type=oneshot
+WorkingDirectory=%h/portfoljlabbet
+EnvironmentFile=%h/.config/portfoljlabbet.env
+ExecStart=%h/portfoljlabbet/.venv/bin/labbet marknadsdata
+UMask=0077

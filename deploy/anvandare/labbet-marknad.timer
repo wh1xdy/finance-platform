@@ -1,0 +1,9 @@
+[Unit]
+Description=Hämta marknadsdata varje morgon
+
+[Timer]
+OnCalendar=*-*-* 06:40:00 Europe/Stockholm
+Persistent=true
+
+[Install]
+WantedBy=timers.target

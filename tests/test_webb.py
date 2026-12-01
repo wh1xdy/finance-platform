@@ -43,8 +43,10 @@ def test_hela_flodet(labb, ligafil, klocka, klient, falsk_forsegling):
     klocka(stockholm(2026, 12, 7, 10))
     sida = klient.get(f"/liga/{liga.id}").text
     assert "17:15" in sida
-    runda = int(re.search(r'data-runda="(\d+)"', sida).group(1))
-    aid = re.search(r'data-anvandare="([^"]+)"', sida).group(1)
+    aktiesida = klient.get(f"/liga/{liga.id}/aktie/AAA").text
+    assert "Nyckeltal" in aktiesida and "orderformular" in aktiesida
+    runda = int(re.search(r'data-runda="(\d+)"', aktiesida).group(1))
+    aid = re.search(r'data-anvandare="([^"]+)"', aktiesida).group(1)
     oid = "f_" + "1" * 16
     chiffer = falsk_forsegling.forsegla(runda, {"liga_id": liga.id, "anvandare_id": aid, "order_id": oid,
                                                 "ticker": "AAA", "sida": "kop", "antal": 10})
@@ -73,7 +75,8 @@ def test_hela_flodet(labb, ligafil, klocka, klient, falsk_forsegling):
     kor_dag(labb, klocka, date(2026, 12, 7))
     p = klient.get(f"/api/v1/ligor/{liga.id}/portfolj", headers=h).json()
     assert {i["ticker"]: i["antal"] for i in p["innehav"]} == {"AAA": 10, "BBB B": 20}
-    for url in ("", "/topplista", "/aktier", "/historik", "/regler"):
+    for url in ("", "/topplista", "/aktier", "/aktier?sortera=upp", "/historik", "/regler", "/aktie/BBB%20B",
+                "/aktie/AAA?intervall=1a"):
         r = klient.get(f"/liga/{liga.id}{url}")
         assert r.status_code == 200, url
     assert "Content-Security-Policy" in r.headers

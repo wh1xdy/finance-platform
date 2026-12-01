@@ -1,10 +1,11 @@
 <ol class="topplista">
 {% for m, namn in tl.rader %}
   <li class="{{ 'egen' if s and m.anvandare_id == s.anvandare_id }}{{ ' ej-krav' if not m.uppfyller_krav }}">
-    <span class="namn">{{ namn }}</span>
-    <span class="sharpe" title="Sharpekvot">{{ m.sharpe|tal(2) }}</span>
-    <span class="avk {{ 'upp' if m.avkastning >= 0 else 'ned' }}">{{ m.avkastning|procent(1, true) }}</span>
+    <span class="plats">{{ loop.index }}</span>
+    <span class="namn">{{ namn }}{% if s and m.anvandare_id == s.anvandare_id %} <span class="dampad">(du)</span>{% endif %}</span>
+    <span class="sharpe"><span class="etikett">Sharpe</span>{{ m.sharpe|tal(2) }}</span>
+    <span class="avk {{ m.avkastning|riktning }}">{{ m.avkastning|procent(1, true) }}</span>
   </li>
 {% endfor %}
 </ol>
-<p class="dampad liten">Sharpekvot efter {{ tl.dagar }} handelsdagar. Gråmarkerade har i snitt haft mindre än {{ (tl.krav * 100)|tal(0) }} % investerat.</p>
+<p class="dampad liten">{% if tl.dagar %}Efter {{ tl.dagar }} handelsdagar.{% else %}Ingen handelsdag än.{% endif %} Nedtonade har i snitt haft mindre än {{ (tl.krav * 100)|tal(0) }} % investerat.</p>

@@ -126,6 +126,23 @@ def tick():
 
 
 @main.command()
+@click.option("--paus", default=1.0, help="Sekunder mellan anropen till Yahoo.")
+def marknadsdata(paus):
+    """Hämta kurshistorik och nyckeltal för aktiesidorna (information, inte del av kedjan)."""
+    from portfoljlabbet import marknad
+
+    labb = _labb()
+    symboler: dict[str, str] = {}
+    for l in labb.tillstand().ligor.values():
+        if l.slut.isoformat() not in l.fyllda:
+            symboler.update({a["ticker"]: a["yahoo"] for a in l.parametrar["universum"]["aktier"]})
+    if not symboler:
+        from portfoljlabbet import universum as u
+        symboler = {a["ticker"]: a["yahoo"] for a in u.ladda("stockholm-large-mid")}
+    marknad.hamta(labb.db, symboler, paus)
+
+
+@main.command()
 def stampla():
     """Tidsstämpla kedjans huvud nu."""
     h = _kor(lambda: _labb().stampla())

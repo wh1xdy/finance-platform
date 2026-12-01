@@ -1,22 +1,35 @@
-{% extends "bas.html" %}
+{% extends "liga_bas.html" %}
 {% block titel %}Aktier – {{ liga.namn }}{% endblock %}
 {% block innehall %}
-<h1>{{ liga.namn }}</h1>
-{% set aktiv = 'aktier' %}{% include "_flikar.html" %}
-<section class="kort">
-  <h2>Aktier ({{ aktier|length }})</h2>
-  <p class="dampad">Senaste registrerade stängningskurs{% if kursdag %} ({{ kursdag }}){% endif %}. Slippage är vad nästa fyllning kostar utöver courtaget, enligt ligans spreadmodell.</p>
-  <input type="search" class="filter" data-filter="#aktielista" placeholder="Sök aktie" aria-label="Sök aktie">
-  <div class="rulla">
-  <table class="tabell" id="aktielista">
-    <thead><tr><th>Aktie</th><th class="tal">Kurs</th><th class="tal">Slippage</th></tr></thead>
-    <tbody>
-    {% for a in aktier %}
-      <tr><td><strong>{{ a.ticker }}</strong><br><span class="dampad">{{ a.namn }}</span></td>
-        <td class="tal">{{ a.kurs|tal }}</td><td class="tal">{{ (a.spread_bps|float / 200)|tal(3) }} %</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="aktiesok">
+  <h1>Aktier</h1>
+  <div class="sok sok-stor" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+    <input type="search" placeholder="Sök på namn eller kortnamn" aria-label="Sök aktie" data-filter="#aktielista" value="{{ request.query_params.get('q', '') }}" autocomplete="off" autofocus>
   </div>
-</section>
+  <nav class="chips" aria-label="Sortera">
+    {% for k, namn in sorteringar.items() %}
+    <a href="?sortera={{ k }}" {% if k == sortera %}aria-current="true"{% endif %}>{{ namn }}</a>
+    {% endfor %}
+  </nav>
+  <p class="dampad liten">{{ aktier|length }} aktier på Stockholmsbörsens Large och Mid Cap.{% if kursdag %} Stängningskurser {{ kursdag|datum }}.{% endif %}</p>
+</div>
+
+<div class="lista-ram">
+  <div class="lista-huvud" aria-hidden="true">
+    <span>Aktie</span><span class="bred">Börsvärde</span><span class="bred">P/E</span><span>Kurs</span><span>Dag</span>
+  </div>
+  <ul class="aktierader aktielista" id="aktielista">
+    {% for a in aktier %}
+    <li data-sok="{{ a.namn|lower }} {{ a.ticker|lower }}"><a href="/liga/{{ liga.id }}/aktie/{{ a.ticker|urlencode }}">
+      <span class="rad-namn"><strong>{{ a.namn }}</strong><span class="under"><span class="ticker">{{ a.ticker }}</span>{% if a.ticker in mina %} <span class="aga">Äger</span>{% endif %}</span></span>
+      <span class="tal bred dampad">{{ a.borsvarde|mdkr }}</span>
+      <span class="tal bred dampad">{{ a.pe|tal(1) if a.pe else '–' }}</span>
+      <span class="tal">{{ a.kurs|tal(2) }}</span>
+      <span class="tal dag {{ a.dag|riktning }}">{{ a.dag|procent(2, true) }}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  <p class="tomt" data-inga-traffar hidden>Ingen aktie matchar sökningen.</p>
+</div>
 {% endblock %}

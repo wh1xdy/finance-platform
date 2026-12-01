@@ -1,10 +1,9 @@
-{% extends "bas.html" %}
+{% extends "liga_bas.html" %}
 {% block titel %}Regler – {{ liga.namn }}{% endblock %}
 {% block innehall %}
-<h1>{{ liga.namn }}</h1>
-{% set aktiv = 'regler' %}{% include "_flikar.html" %}
-<section class="kort">
-  <h2>Regler och kostnader</h2>
+<h1>Regler och kostnader</h1>
+<p class="ingress">Samma regler för alla, låsta när ligan skapades. Ingen kan ändra dem, inte heller den som driver sajten.</p>
+<section class="sektion">
   {% include "_regler.html" %}
 </section>
 {% endblock %}
