@@ -275,9 +275,8 @@ function live() {
       }));
       const kl = d.kurstid ? new Date(d.kurstid).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) : null;
       sektion.classList.toggle("oppet", d.oppet.length > 0);
-      status.textContent = d.fel ? "kunde inte hämta kurser just nu"
-        : d.oppet.length ? `live · ${d.oppet.join(" och ")} öppet${kl ? ` · kurser ${kl}` : ""}`
-        : `börserna stängda${kl ? ` · senaste kurs ${kl}` : ""}`;
+      status.textContent = d.fel ? "kunde inte hämta kurser" : `${d.oppet.length ? "live" : "stängt"}${kl ? ` · ${kl}` : ""}`;
+      status.title = d.oppet.length ? `${d.oppet.join(" och ")} har öppet` : "Börserna är stängda";
     } catch {
       status.textContent = "kunde inte uppdatera just nu";
     }
