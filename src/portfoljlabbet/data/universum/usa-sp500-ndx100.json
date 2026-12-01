@@ -1,0 +1,5187 @@
+{
+ "namn": "usa-sp500-ndx100",
+ "kalla": "Nasdaq Nordic, kontrollerad mot Yahoo",
+ "hamtad": "2026-12-01",
+ "aktier": [
+  {
+   "ticker": "A",
+   "yahoo": "A",
+   "namn": "Agilent Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "AAPL",
+   "yahoo": "AAPL",
+   "namn": "Apple Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ABBV",
+   "yahoo": "ABBV",
+   "namn": "AbbVie",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "ABNB",
+   "yahoo": "ABNB",
+   "namn": "Airbnb",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "ABT",
+   "yahoo": "ABT",
+   "namn": "Abbott Laboratories",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "ACGL",
+   "yahoo": "ACGL",
+   "namn": "Arch Capital Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "ACN",
+   "yahoo": "ACN",
+   "namn": "Accenture",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ADBE",
+   "yahoo": "ADBE",
+   "namn": "Adobe Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ADI",
+   "yahoo": "ADI",
+   "namn": "Analog Devices",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ADM",
+   "yahoo": "ADM",
+   "namn": "Archer Daniels Midland",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "ADP",
+   "yahoo": "ADP",
+   "namn": "Automatic Data Processing",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "ADSK",
+   "yahoo": "ADSK",
+   "namn": "Autodesk",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "AEE",
+   "yahoo": "AEE",
+   "namn": "Ameren",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "AEP",
+   "yahoo": "AEP",
+   "namn": "American Electric Power",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "AES",
+   "yahoo": "AES",
+   "namn": "AES Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "AFL",
+   "yahoo": "AFL",
+   "namn": "Aflac",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "AIG",
+   "yahoo": "AIG",
+   "namn": "American International Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "AIZ",
+   "yahoo": "AIZ",
+   "namn": "Assurant",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "AJG",
+   "yahoo": "AJG",
+   "namn": "Arthur J. Gallagher & Co.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "AKAM",
+   "yahoo": "AKAM",
+   "namn": "Akamai Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ALAB",
+   "yahoo": "ALAB",
+   "namn": "Astera Labs, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "ALB",
+   "yahoo": "ALB",
+   "namn": "Albemarle Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "ALGN",
+   "yahoo": "ALGN",
+   "namn": "Align Technology",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "ALL",
+   "yahoo": "ALL",
+   "namn": "Allstate",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "ALLE",
+   "yahoo": "ALLE",
+   "namn": "Allegion",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "ALNY",
+   "yahoo": "ALNY",
+   "namn": "Alnylam Pharmaceuticals, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "AMAT",
+   "yahoo": "AMAT",
+   "namn": "Applied Materials",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "AMCR",
+   "yahoo": "AMCR",
+   "namn": "Amcor",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "AMD",
+   "yahoo": "AMD",
+   "namn": "Advanced Micro Devices",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "AME",
+   "yahoo": "AME",
+   "namn": "Ametek",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "AMGN",
+   "yahoo": "AMGN",
+   "namn": "Amgen",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "AMP",
+   "yahoo": "AMP",
+   "namn": "Ameriprise Financial",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "AMT",
+   "yahoo": "AMT",
+   "namn": "American Tower",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "AMZN",
+   "yahoo": "AMZN",
+   "namn": "Amazon",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "ANET",
+   "yahoo": "ANET",
+   "namn": "Arista Networks",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "AON",
+   "yahoo": "AON",
+   "namn": "Aon plc",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "AOS",
+   "yahoo": "AOS",
+   "namn": "A. O. Smith",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "APA",
+   "yahoo": "APA",
+   "namn": "APA Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "APD",
+   "yahoo": "APD",
+   "namn": "Air Products",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "APH",
+   "yahoo": "APH",
+   "namn": "Amphenol",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "APO",
+   "yahoo": "APO",
+   "namn": "Apollo Global Management",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "APP",
+   "yahoo": "APP",
+   "namn": "AppLovin",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "APTV",
+   "yahoo": "APTV",
+   "namn": "Aptiv",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "ARE",
+   "yahoo": "ARE",
+   "namn": "Alexandria Real Estate Equities",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "ARES",
+   "yahoo": "ARES",
+   "namn": "Ares Management",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "ARM",
+   "yahoo": "ARM",
+   "namn": "Arm Holdings plc American Depositary Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "ASML",
+   "yahoo": "ASML",
+   "namn": "ASML Holding N.V. New York Registry Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "ATO",
+   "yahoo": "ATO",
+   "namn": "Atmos Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "AVGO",
+   "yahoo": "AVGO",
+   "namn": "Broadcom",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "AVY",
+   "yahoo": "AVY",
+   "namn": "Avery Dennison",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "AWK",
+   "yahoo": "AWK",
+   "namn": "American Water Works",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "AXON",
+   "yahoo": "AXON",
+   "namn": "Axon Enterprise",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "AXP",
+   "yahoo": "AXP",
+   "namn": "American Express",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "AZO",
+   "yahoo": "AZO",
+   "namn": "AutoZone",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "BA",
+   "yahoo": "BA",
+   "namn": "Boeing",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "BAC",
+   "yahoo": "BAC",
+   "namn": "Bank of America",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "BALL",
+   "yahoo": "BALL",
+   "namn": "Ball Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "BAX",
+   "yahoo": "BAX",
+   "namn": "Baxter International",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "BBY",
+   "yahoo": "BBY",
+   "namn": "Best Buy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "BDX",
+   "yahoo": "BDX",
+   "namn": "Becton Dickinson",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "BE",
+   "yahoo": "BE",
+   "namn": "Bloom Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "BEN",
+   "yahoo": "BEN",
+   "namn": "Franklin Resources",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "BF.B",
+   "yahoo": "BF-B",
+   "namn": "Brown–Forman",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "BG",
+   "yahoo": "BG",
+   "namn": "Bunge Global",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "BIIB",
+   "yahoo": "BIIB",
+   "namn": "Biogen",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "BKNG",
+   "yahoo": "BKNG",
+   "namn": "Booking Holdings",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "BKR",
+   "yahoo": "BKR",
+   "namn": "Baker Hughes",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "BLK",
+   "yahoo": "BLK",
+   "namn": "BlackRock",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "BMY",
+   "yahoo": "BMY",
+   "namn": "Bristol Myers Squibb",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "BNY",
+   "yahoo": "BNY",
+   "namn": "BNY Mellon",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "BR",
+   "yahoo": "BR",
+   "namn": "Broadridge Financial Solutions",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "BRK.B",
+   "yahoo": "BRK-B",
+   "namn": "Berkshire Hathaway",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "BRO",
+   "yahoo": "BRO",
+   "namn": "Brown & Brown",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "BSX",
+   "yahoo": "BSX",
+   "namn": "Boston Scientific",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "BX",
+   "yahoo": "BX",
+   "namn": "Blackstone Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "BXP",
+   "yahoo": "BXP",
+   "namn": "BXP, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "C",
+   "yahoo": "C",
+   "namn": "Citigroup",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "CAH",
+   "yahoo": "CAH",
+   "namn": "Cardinal Health",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "CARR",
+   "yahoo": "CARR",
+   "namn": "Carrier Global",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "CASY",
+   "yahoo": "CASY",
+   "namn": "Casey's",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "CAT",
+   "yahoo": "CAT",
+   "namn": "Caterpillar Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "CB",
+   "yahoo": "CB",
+   "namn": "Chubb Limited",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "CBOE",
+   "yahoo": "CBOE",
+   "namn": "Cboe Global Markets",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "CBRE",
+   "yahoo": "CBRE",
+   "namn": "CBRE Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "CCEP",
+   "yahoo": "CCEP",
+   "namn": "Coca-Cola Europacific Partners plc Ordinary Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "CCI",
+   "yahoo": "CCI",
+   "namn": "Crown Castle",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "CCL",
+   "yahoo": "CCL",
+   "namn": "Carnival Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "CDNS",
+   "yahoo": "CDNS",
+   "namn": "Cadence Design Systems",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "CDW",
+   "yahoo": "CDW",
+   "namn": "CDW Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "CEG",
+   "yahoo": "CEG",
+   "namn": "Constellation Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "CF",
+   "yahoo": "CF",
+   "namn": "CF Industries",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "CFG",
+   "yahoo": "CFG",
+   "namn": "Citizens Financial Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "CHD",
+   "yahoo": "CHD",
+   "namn": "Church & Dwight",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "CHRW",
+   "yahoo": "CHRW",
+   "namn": "C.H. Robinson",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "CHTR",
+   "yahoo": "CHTR",
+   "namn": "Charter Communications",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "CI",
+   "yahoo": "CI",
+   "namn": "Cigna",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "CIEN",
+   "yahoo": "CIEN",
+   "namn": "Ciena",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "CINF",
+   "yahoo": "CINF",
+   "namn": "Cincinnati Financial",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "CL",
+   "yahoo": "CL",
+   "namn": "Colgate-Palmolive",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "CLX",
+   "yahoo": "CLX",
+   "namn": "Clorox",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "CMCSA",
+   "yahoo": "CMCSA",
+   "namn": "Comcast",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "CME",
+   "yahoo": "CME",
+   "namn": "CME Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "CMG",
+   "yahoo": "CMG",
+   "namn": "Chipotle Mexican Grill",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "CMI",
+   "yahoo": "CMI",
+   "namn": "Cummins",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "CMS",
+   "yahoo": "CMS",
+   "namn": "CMS Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "CNC",
+   "yahoo": "CNC",
+   "namn": "Centene Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "CNP",
+   "yahoo": "CNP",
+   "namn": "CenterPoint Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "COF",
+   "yahoo": "COF",
+   "namn": "Capital One",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "COHR",
+   "yahoo": "COHR",
+   "namn": "Coherent Corp.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "COIN",
+   "yahoo": "COIN",
+   "namn": "Coinbase",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "COO",
+   "yahoo": "COO",
+   "namn": "Cooper Companies (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "COP",
+   "yahoo": "COP",
+   "namn": "ConocoPhillips",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "COR",
+   "yahoo": "COR",
+   "namn": "Cencora",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "COST",
+   "yahoo": "COST",
+   "namn": "Costco",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "CPAY",
+   "yahoo": "CPAY",
+   "namn": "Corpay",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "CPRT",
+   "yahoo": "CPRT",
+   "namn": "Copart",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "CPT",
+   "yahoo": "CPT",
+   "namn": "Camden Property Trust",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "CRH",
+   "yahoo": "CRH",
+   "namn": "CRH plc",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "CRL",
+   "yahoo": "CRL",
+   "namn": "Charles River Laboratories",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "CRM",
+   "yahoo": "CRM",
+   "namn": "Salesforce",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "CRWD",
+   "yahoo": "CRWD",
+   "namn": "CrowdStrike",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "CRWV",
+   "yahoo": "CRWV",
+   "namn": "CoreWeave, Inc. A",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "CSCO",
+   "yahoo": "CSCO",
+   "namn": "Cisco",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "CSGP",
+   "yahoo": "CSGP",
+   "namn": "CoStar Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "CSX",
+   "yahoo": "CSX",
+   "namn": "CSX Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "CTAS",
+   "yahoo": "CTAS",
+   "namn": "Cintas",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "CTSH",
+   "yahoo": "CTSH",
+   "namn": "Cognizant",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "CVNA",
+   "yahoo": "CVNA",
+   "namn": "Carvana",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "CVS",
+   "yahoo": "CVS",
+   "namn": "CVS Health",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "CVX",
+   "yahoo": "CVX",
+   "namn": "Chevron Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "D",
+   "yahoo": "D",
+   "namn": "Dominion Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "DAL",
+   "yahoo": "DAL",
+   "namn": "Delta Air Lines",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "DASH",
+   "yahoo": "DASH",
+   "namn": "DoorDash",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "DD",
+   "yahoo": "DD",
+   "namn": "DuPont",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "DDOG",
+   "yahoo": "DDOG",
+   "namn": "Datadog",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "DE",
+   "yahoo": "DE",
+   "namn": "Deere & Company",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "DECK",
+   "yahoo": "DECK",
+   "namn": "Deckers Brands",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "DELL",
+   "yahoo": "DELL",
+   "namn": "Dell Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "DG",
+   "yahoo": "DG",
+   "namn": "Dollar General",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "DGX",
+   "yahoo": "DGX",
+   "namn": "Quest Diagnostics",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "DHI",
+   "yahoo": "DHI",
+   "namn": "D. R. Horton",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "DHR",
+   "yahoo": "DHR",
+   "namn": "Danaher Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "DIS",
+   "yahoo": "DIS",
+   "namn": "Walt Disney Company (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "DLR",
+   "yahoo": "DLR",
+   "namn": "Digital Realty",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "DLTR",
+   "yahoo": "DLTR",
+   "namn": "Dollar Tree",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "DOC",
+   "yahoo": "DOC",
+   "namn": "Healthpeak Properties",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "DOV",
+   "yahoo": "DOV",
+   "namn": "Dover Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "DOW",
+   "yahoo": "DOW",
+   "namn": "Dow Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "DPZ",
+   "yahoo": "DPZ",
+   "namn": "Domino's",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "DRI",
+   "yahoo": "DRI",
+   "namn": "Darden Restaurants",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "DTE",
+   "yahoo": "DTE",
+   "namn": "DTE Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "DUK",
+   "yahoo": "DUK",
+   "namn": "Duke Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "DVA",
+   "yahoo": "DVA",
+   "namn": "DaVita",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "DVN",
+   "yahoo": "DVN",
+   "namn": "Devon Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "DXCM",
+   "yahoo": "DXCM",
+   "namn": "Dexcom",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "EBAY",
+   "yahoo": "EBAY",
+   "namn": "eBay Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "ECHO",
+   "yahoo": "ECHO",
+   "namn": "EchoStar",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "ECL",
+   "yahoo": "ECL",
+   "namn": "Ecolab",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "ED",
+   "yahoo": "ED",
+   "namn": "Consolidated Edison",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "EFX",
+   "yahoo": "EFX",
+   "namn": "Equifax",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "EG",
+   "yahoo": "EG",
+   "namn": "Everest Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "EIX",
+   "yahoo": "EIX",
+   "namn": "Edison International",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "EL",
+   "yahoo": "EL",
+   "namn": "Estée Lauder Companies (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "ELV",
+   "yahoo": "ELV",
+   "namn": "Elevance Health",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "EME",
+   "yahoo": "EME",
+   "namn": "Emcor",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "EMR",
+   "yahoo": "EMR",
+   "namn": "Emerson Electric",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "EOG",
+   "yahoo": "EOG",
+   "namn": "EOG Resources",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "EQIX",
+   "yahoo": "EQIX",
+   "namn": "Equinix",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "EQT.US",
+   "yahoo": "EQT",
+   "namn": "EQT Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "ERIE",
+   "yahoo": "ERIE",
+   "namn": "Erie Indemnity",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "ES",
+   "yahoo": "ES",
+   "namn": "Eversource Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "ESS",
+   "yahoo": "ESS",
+   "namn": "Essex Property Trust",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "ETN",
+   "yahoo": "ETN",
+   "namn": "Eaton Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "ETR",
+   "yahoo": "ETR",
+   "namn": "Entergy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "EVRG",
+   "yahoo": "EVRG",
+   "namn": "Evergy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "EW",
+   "yahoo": "EW",
+   "namn": "Edwards Lifesciences",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "EXC",
+   "yahoo": "EXC",
+   "namn": "Exelon",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "EXE",
+   "yahoo": "EXE",
+   "namn": "Expand Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "EXPD",
+   "yahoo": "EXPD",
+   "namn": "Expeditors International",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "EXPE",
+   "yahoo": "EXPE",
+   "namn": "Expedia Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "EXR",
+   "yahoo": "EXR",
+   "namn": "Extra Space Storage",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "F",
+   "yahoo": "F",
+   "namn": "Ford Motor Company",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "FANG",
+   "yahoo": "FANG",
+   "namn": "Diamondback Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "FAST",
+   "yahoo": "FAST",
+   "namn": "Fastenal",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "FCX",
+   "yahoo": "FCX",
+   "namn": "Freeport-McMoRan",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "FDS",
+   "yahoo": "FDS",
+   "namn": "FactSet",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "FDX",
+   "yahoo": "FDX",
+   "namn": "FedEx",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "FDXF",
+   "yahoo": "FDXF",
+   "namn": "FedEx Freight",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "FE",
+   "yahoo": "FE",
+   "namn": "FirstEnergy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "FER",
+   "yahoo": "FER",
+   "namn": "Ferrovial N.V. Ordinary Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "FERG",
+   "yahoo": "FERG",
+   "namn": "Ferguson Enterprises",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "FFIV",
+   "yahoo": "FFIV",
+   "namn": "F5, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "FICO",
+   "yahoo": "FICO",
+   "namn": "Fair Isaac",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "FIS",
+   "yahoo": "FIS",
+   "namn": "Fidelity National Information Services",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "FISV",
+   "yahoo": "FISV",
+   "namn": "Fiserv",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "FITB",
+   "yahoo": "FITB",
+   "namn": "Fifth Third Bancorp",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "FIX",
+   "yahoo": "FIX",
+   "namn": "Comfort Systems USA",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "FLEX",
+   "yahoo": "FLEX",
+   "namn": "Flex Ltd.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "FOX",
+   "yahoo": "FOX",
+   "namn": "Fox Corporation (Class B)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "FOXA",
+   "yahoo": "FOXA",
+   "namn": "Fox Corporation (Class A)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "FRT",
+   "yahoo": "FRT",
+   "namn": "Federal Realty Investment Trust",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "FSLR",
+   "yahoo": "FSLR",
+   "namn": "First Solar",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "FTNT",
+   "yahoo": "FTNT",
+   "namn": "Fortinet",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "FTV",
+   "yahoo": "FTV",
+   "namn": "Fortive",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "GD",
+   "yahoo": "GD",
+   "namn": "General Dynamics",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "GDDY",
+   "yahoo": "GDDY",
+   "namn": "GoDaddy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "GE",
+   "yahoo": "GE",
+   "namn": "GE Aerospace",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "GEHC",
+   "yahoo": "GEHC",
+   "namn": "GE HealthCare",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "GEN",
+   "yahoo": "GEN",
+   "namn": "Gen Digital",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "GEV",
+   "yahoo": "GEV",
+   "namn": "GE Vernova",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "GILD",
+   "yahoo": "GILD",
+   "namn": "Gilead Sciences",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "GIS",
+   "yahoo": "GIS",
+   "namn": "General Mills",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "GL",
+   "yahoo": "GL",
+   "namn": "Globe Life",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "GLW",
+   "yahoo": "GLW",
+   "namn": "Corning Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "GM",
+   "yahoo": "GM",
+   "namn": "General Motors",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "GNRC",
+   "yahoo": "GNRC",
+   "namn": "Generac",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "GOOG",
+   "yahoo": "GOOG",
+   "namn": "Alphabet Inc. (Class C)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "GOOGL",
+   "yahoo": "GOOGL",
+   "namn": "Alphabet Inc. (Class A)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "GPC",
+   "yahoo": "GPC",
+   "namn": "Genuine Parts Company",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "GPN",
+   "yahoo": "GPN",
+   "namn": "Global Payments",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "GRMN",
+   "yahoo": "GRMN",
+   "namn": "Garmin",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "GS",
+   "yahoo": "GS",
+   "namn": "Goldman Sachs",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "GWW",
+   "yahoo": "GWW",
+   "namn": "W. W. Grainger",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "HAL",
+   "yahoo": "HAL",
+   "namn": "Halliburton",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "HAS",
+   "yahoo": "HAS",
+   "namn": "Hasbro",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "HBAN",
+   "yahoo": "HBAN",
+   "namn": "Huntington Bancshares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "HCA",
+   "yahoo": "HCA",
+   "namn": "HCA Healthcare",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "HD",
+   "yahoo": "HD",
+   "namn": "Home Depot (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "HIG",
+   "yahoo": "HIG",
+   "namn": "Hartford (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "HII",
+   "yahoo": "HII",
+   "namn": "Huntington Ingalls Industries",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "HLT",
+   "yahoo": "HLT",
+   "namn": "Hilton Worldwide",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "HON",
+   "yahoo": "HON",
+   "namn": "Honeywell Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "HONA",
+   "yahoo": "HONA",
+   "namn": "Honeywell Aerospace",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "HOOD",
+   "yahoo": "HOOD",
+   "namn": "Robinhood Markets",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "HPE",
+   "yahoo": "HPE",
+   "namn": "Hewlett Packard Enterprise",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "HPQ",
+   "yahoo": "HPQ",
+   "namn": "HP Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "HRL",
+   "yahoo": "HRL",
+   "namn": "Hormel Foods",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "HSIC",
+   "yahoo": "HSIC",
+   "namn": "Henry Schein",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "HST",
+   "yahoo": "HST",
+   "namn": "Host Hotels & Resorts",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "HSY",
+   "yahoo": "HSY",
+   "namn": "Hershey Company (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "HUBB",
+   "yahoo": "HUBB",
+   "namn": "Hubbell Incorporated",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "HUM",
+   "yahoo": "HUM",
+   "namn": "Humana",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "HWM",
+   "yahoo": "HWM",
+   "namn": "Howmet Aerospace",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "IBKR",
+   "yahoo": "IBKR",
+   "namn": "Interactive Brokers",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "IBM",
+   "yahoo": "IBM",
+   "namn": "IBM",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ICE",
+   "yahoo": "ICE",
+   "namn": "Intercontinental Exchange",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "IDXX",
+   "yahoo": "IDXX",
+   "namn": "Idexx Laboratories",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "IEX",
+   "yahoo": "IEX",
+   "namn": "IDEX Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "IFF",
+   "yahoo": "IFF",
+   "namn": "International Flavors & Fragrances",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "ILMN",
+   "yahoo": "ILMN",
+   "namn": "Illumina, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "INCY",
+   "yahoo": "INCY",
+   "namn": "Incyte",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "INTC",
+   "yahoo": "INTC",
+   "namn": "Intel",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "INTU",
+   "yahoo": "INTU",
+   "namn": "Intuit",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "INVH",
+   "yahoo": "INVH",
+   "namn": "Invitation Homes",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "IP",
+   "yahoo": "IP",
+   "namn": "International Paper",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "IQV",
+   "yahoo": "IQV",
+   "namn": "IQVIA",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "IR",
+   "yahoo": "IR",
+   "namn": "Ingersoll Rand",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "IRM",
+   "yahoo": "IRM",
+   "namn": "Iron Mountain",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "ISRG",
+   "yahoo": "ISRG",
+   "namn": "Intuitive Surgical",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "IT",
+   "yahoo": "IT",
+   "namn": "Gartner",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ITW",
+   "yahoo": "ITW",
+   "namn": "Illinois Tool Works",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "IVZ",
+   "yahoo": "IVZ",
+   "namn": "Invesco",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "J",
+   "yahoo": "J",
+   "namn": "Jacobs Solutions",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "JBHT",
+   "yahoo": "JBHT",
+   "namn": "J.B. Hunt",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "JBL",
+   "yahoo": "JBL",
+   "namn": "Jabil",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "JCI",
+   "yahoo": "JCI",
+   "namn": "Johnson Controls",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "JKHY",
+   "yahoo": "JKHY",
+   "namn": "Jack Henry & Associates",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "JNJ",
+   "yahoo": "JNJ",
+   "namn": "Johnson & Johnson",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "JPM",
+   "yahoo": "JPM",
+   "namn": "JPMorgan Chase",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "KDP",
+   "yahoo": "KDP",
+   "namn": "Keurig Dr Pepper",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "KEY",
+   "yahoo": "KEY",
+   "namn": "KeyCorp",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "KEYS",
+   "yahoo": "KEYS",
+   "namn": "Keysight Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "KHC",
+   "yahoo": "KHC",
+   "namn": "Kraft Heinz",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "KIM",
+   "yahoo": "KIM",
+   "namn": "Kimco Realty",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "KKR",
+   "yahoo": "KKR",
+   "namn": "KKR & Co.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "KLAC",
+   "yahoo": "KLAC",
+   "namn": "KLA Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "KMB",
+   "yahoo": "KMB",
+   "namn": "Kimberly-Clark",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "KMI",
+   "yahoo": "KMI",
+   "namn": "Kinder Morgan",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "KO",
+   "yahoo": "KO",
+   "namn": "Coca-Cola Company (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "KR",
+   "yahoo": "KR",
+   "namn": "Kroger",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "L",
+   "yahoo": "L",
+   "namn": "Loews Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "LDOS",
+   "yahoo": "LDOS",
+   "namn": "Leidos",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "LEN",
+   "yahoo": "LEN",
+   "namn": "Lennar",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "LH",
+   "yahoo": "LH",
+   "namn": "Labcorp",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "LHX",
+   "yahoo": "LHX",
+   "namn": "L3Harris",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "LII",
+   "yahoo": "LII",
+   "namn": "Lennox International",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "LIN",
+   "yahoo": "LIN",
+   "namn": "Linde plc",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "LITE",
+   "yahoo": "LITE",
+   "namn": "Lumentum",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "LLY",
+   "yahoo": "LLY",
+   "namn": "Lilly (Eli)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "LMT",
+   "yahoo": "LMT",
+   "namn": "Lockheed Martin",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "LNT",
+   "yahoo": "LNT",
+   "namn": "Alliant Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "LOW",
+   "yahoo": "LOW",
+   "namn": "Lowe's",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "LRCX",
+   "yahoo": "LRCX",
+   "namn": "Lam Research",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "LULU",
+   "yahoo": "LULU",
+   "namn": "Lululemon Athletica",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "LUV",
+   "yahoo": "LUV",
+   "namn": "Southwest Airlines",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "LVS",
+   "yahoo": "LVS",
+   "namn": "Las Vegas Sands",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "LYB",
+   "yahoo": "LYB",
+   "namn": "LyondellBasell",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "LYV",
+   "yahoo": "LYV",
+   "namn": "Live Nation Entertainment",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "MA",
+   "yahoo": "MA",
+   "namn": "Mastercard",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "MAA",
+   "yahoo": "MAA",
+   "namn": "Mid-America Apartment Communities",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "MAR",
+   "yahoo": "MAR",
+   "namn": "Marriott International",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "MAS",
+   "yahoo": "MAS",
+   "namn": "Masco",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "MCD",
+   "yahoo": "MCD",
+   "namn": "McDonald's",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "MCHP",
+   "yahoo": "MCHP",
+   "namn": "Microchip Technology",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "MCK",
+   "yahoo": "MCK",
+   "namn": "McKesson",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "MCO",
+   "yahoo": "MCO",
+   "namn": "Moody's Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "MDLZ",
+   "yahoo": "MDLZ",
+   "namn": "Mondelez International",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "MDT",
+   "yahoo": "MDT",
+   "namn": "Medtronic",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "MELI",
+   "yahoo": "MELI",
+   "namn": "MercadoLibre, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "MET",
+   "yahoo": "MET",
+   "namn": "MetLife",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "META",
+   "yahoo": "META",
+   "namn": "Meta Platforms",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "MGM",
+   "yahoo": "MGM",
+   "namn": "MGM Resorts",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "MKC",
+   "yahoo": "MKC",
+   "namn": "McCormick & Company",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "MLM",
+   "yahoo": "MLM",
+   "namn": "Martin Marietta Materials",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "MMM",
+   "yahoo": "MMM",
+   "namn": "3M",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "MNST",
+   "yahoo": "MNST",
+   "namn": "Monster Beverage",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "MO",
+   "yahoo": "MO",
+   "namn": "Altria",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "MOS",
+   "yahoo": "MOS",
+   "namn": "Mosaic Company (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "MPC",
+   "yahoo": "MPC",
+   "namn": "Marathon Petroleum",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "MPWR",
+   "yahoo": "MPWR",
+   "namn": "Monolithic Power Systems",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "MRK",
+   "yahoo": "MRK",
+   "namn": "Merck & Co.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "MRNA",
+   "yahoo": "MRNA",
+   "namn": "Moderna",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "MRSH",
+   "yahoo": "MRSH",
+   "namn": "Marsh McLennan",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "MRVL",
+   "yahoo": "MRVL",
+   "namn": "Marvell Technology",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "MS",
+   "yahoo": "MS",
+   "namn": "Morgan Stanley",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "MSCI",
+   "yahoo": "MSCI",
+   "namn": "MSCI",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "MSFT",
+   "yahoo": "MSFT",
+   "namn": "Microsoft",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "MSI",
+   "yahoo": "MSI",
+   "namn": "Motorola Solutions",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "MSTR",
+   "yahoo": "MSTR",
+   "namn": "Strategy Inc A",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "MTB",
+   "yahoo": "MTB",
+   "namn": "M&T Bank",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "MTD",
+   "yahoo": "MTD",
+   "namn": "Mettler Toledo",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "MU",
+   "yahoo": "MU",
+   "namn": "Micron Technology",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "NBIS",
+   "yahoo": "NBIS",
+   "namn": "Nebius Group N.V. A Ordinary Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "NCLH",
+   "yahoo": "NCLH",
+   "namn": "Norwegian Cruise Line Holdings",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "NDAQ",
+   "yahoo": "NDAQ",
+   "namn": "Nasdaq, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "NDSN",
+   "yahoo": "NDSN",
+   "namn": "Nordson Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "NEE",
+   "yahoo": "NEE",
+   "namn": "NextEra Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "NEM",
+   "yahoo": "NEM",
+   "namn": "Newmont",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "NFLX",
+   "yahoo": "NFLX",
+   "namn": "Netflix",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "NI",
+   "yahoo": "NI",
+   "namn": "NiSource",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "NKE",
+   "yahoo": "NKE",
+   "namn": "Nike, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "NOC",
+   "yahoo": "NOC",
+   "namn": "Northrop Grumman",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "NOW",
+   "yahoo": "NOW",
+   "namn": "ServiceNow",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "NRG",
+   "yahoo": "NRG",
+   "namn": "NRG Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "NSC",
+   "yahoo": "NSC",
+   "namn": "Norfolk Southern",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "NTAP",
+   "yahoo": "NTAP",
+   "namn": "NetApp",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "NTRS",
+   "yahoo": "NTRS",
+   "namn": "Northern Trust",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "NUE",
+   "yahoo": "NUE",
+   "namn": "Nucor",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "NVDA",
+   "yahoo": "NVDA",
+   "namn": "Nvidia",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "NVR",
+   "yahoo": "NVR",
+   "namn": "NVR, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "NWS",
+   "yahoo": "NWS",
+   "namn": "News Corp (Class B)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "NWSA",
+   "yahoo": "NWSA",
+   "namn": "News Corp (Class A)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "NXPI",
+   "yahoo": "NXPI",
+   "namn": "NXP Semiconductors",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "O",
+   "yahoo": "O",
+   "namn": "Realty Income",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "ODFL",
+   "yahoo": "ODFL",
+   "namn": "Old Dominion",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "OKE",
+   "yahoo": "OKE",
+   "namn": "Oneok",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "OKTA",
+   "yahoo": "OKTA",
+   "namn": "Okta, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "OMC",
+   "yahoo": "OMC",
+   "namn": "Omnicom Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "ON",
+   "yahoo": "ON",
+   "namn": "ON Semiconductor",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ORCL",
+   "yahoo": "ORCL",
+   "namn": "Oracle Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ORLY",
+   "yahoo": "ORLY",
+   "namn": "O'Reilly Automotive",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "OTIS",
+   "yahoo": "OTIS",
+   "namn": "Otis Worldwide",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "OXY",
+   "yahoo": "OXY",
+   "namn": "Occidental Petroleum",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "P",
+   "yahoo": "P",
+   "namn": "Everpure",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "PANW",
+   "yahoo": "PANW",
+   "namn": "Palo Alto Networks",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "PAYX",
+   "yahoo": "PAYX",
+   "namn": "Paychex",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "PCAR",
+   "yahoo": "PCAR",
+   "namn": "Paccar",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "PCG",
+   "yahoo": "PCG",
+   "namn": "PG&E Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "PDD",
+   "yahoo": "PDD",
+   "namn": "PDD Holdings Inc. American Depositary Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "PEG",
+   "yahoo": "PEG",
+   "namn": "Public Service Enterprise Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "PEP",
+   "yahoo": "PEP",
+   "namn": "PepsiCo",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "PFE",
+   "yahoo": "PFE",
+   "namn": "Pfizer",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "PFG",
+   "yahoo": "PFG",
+   "namn": "Principal Financial Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "PG",
+   "yahoo": "PG",
+   "namn": "Procter & Gamble",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "PGR",
+   "yahoo": "PGR",
+   "namn": "Progressive Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "PH",
+   "yahoo": "PH",
+   "namn": "Parker Hannifin",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "PHM",
+   "yahoo": "PHM",
+   "namn": "PulteGroup",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "PKG",
+   "yahoo": "PKG",
+   "namn": "Packaging Corporation of America",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "PLD",
+   "yahoo": "PLD",
+   "namn": "Prologis",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "PLTR",
+   "yahoo": "PLTR",
+   "namn": "Palantir Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "PM",
+   "yahoo": "PM",
+   "namn": "Philip Morris International",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "PNC",
+   "yahoo": "PNC",
+   "namn": "PNC Financial Services",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "PNR",
+   "yahoo": "PNR",
+   "namn": "Pentair",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "PNW",
+   "yahoo": "PNW",
+   "namn": "Pinnacle West Capital",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "PODD",
+   "yahoo": "PODD",
+   "namn": "Insulet Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "PPG",
+   "yahoo": "PPG",
+   "namn": "PPG Industries",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "PPL",
+   "yahoo": "PPL",
+   "namn": "PPL Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "PRU",
+   "yahoo": "PRU",
+   "namn": "Prudential Financial",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "PSA",
+   "yahoo": "PSA",
+   "namn": "Public Storage",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "PSX",
+   "yahoo": "PSX",
+   "namn": "Phillips 66",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "PTC",
+   "yahoo": "PTC",
+   "namn": "PTC Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "PWR",
+   "yahoo": "PWR",
+   "namn": "Quanta Services",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "PYPL",
+   "yahoo": "PYPL",
+   "namn": "PayPal",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "Q",
+   "yahoo": "Q",
+   "namn": "Qnity Electronics",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "QCOM",
+   "yahoo": "QCOM",
+   "namn": "Qualcomm",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "RCL",
+   "yahoo": "RCL",
+   "namn": "Royal Caribbean Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "RDDT",
+   "yahoo": "RDDT",
+   "namn": "Reddit",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "REG",
+   "yahoo": "REG",
+   "namn": "Regency Centers",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "REGN",
+   "yahoo": "REGN",
+   "namn": "Regeneron Pharmaceuticals",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "RF",
+   "yahoo": "RF",
+   "namn": "Regions Financial Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "RJF",
+   "yahoo": "RJF",
+   "namn": "Raymond James Financial",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "RKLB",
+   "yahoo": "RKLB",
+   "namn": "Rocket Lab Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "RL",
+   "yahoo": "RL",
+   "namn": "Ralph Lauren Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "RMD",
+   "yahoo": "RMD",
+   "namn": "ResMed",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "ROK",
+   "yahoo": "ROK",
+   "namn": "Rockwell Automation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "ROL",
+   "yahoo": "ROL",
+   "namn": "Rollins, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "ROP",
+   "yahoo": "ROP",
+   "namn": "Roper Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ROST",
+   "yahoo": "ROST",
+   "namn": "Ross Stores",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "RSG",
+   "yahoo": "RSG",
+   "namn": "Republic Services",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "RTX",
+   "yahoo": "RTX",
+   "namn": "RTX Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "RVTY",
+   "yahoo": "RVTY",
+   "namn": "Revvity",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "SBAC",
+   "yahoo": "SBAC",
+   "namn": "SBA Communications",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "SBUX",
+   "yahoo": "SBUX",
+   "namn": "Starbucks",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "SCHW",
+   "yahoo": "SCHW",
+   "namn": "Charles Schwab Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "SHOP",
+   "yahoo": "SHOP",
+   "namn": "Shopify Inc. A Subordinate Voting Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "SHW",
+   "yahoo": "SHW",
+   "namn": "Sherwin-Williams",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "SJM",
+   "yahoo": "SJM",
+   "namn": "J.M. Smucker Company (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "SKYD",
+   "yahoo": "SKYD",
+   "namn": "Skydance",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "SLB",
+   "yahoo": "SLB",
+   "namn": "Schlumberger",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "SMCI",
+   "yahoo": "SMCI",
+   "namn": "Supermicro",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "SNA",
+   "yahoo": "SNA",
+   "namn": "Snap-on",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "SNDK",
+   "yahoo": "SNDK",
+   "namn": "Sandisk",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "SNPS",
+   "yahoo": "SNPS",
+   "namn": "Synopsys",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "SO",
+   "yahoo": "SO",
+   "namn": "Southern Company",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "SOLV",
+   "yahoo": "SOLV",
+   "namn": "Solventum",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "SPCX",
+   "yahoo": "SPCX",
+   "namn": "Space Exploration Technologies Corp. A",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "SPG",
+   "yahoo": "SPG",
+   "namn": "Simon Property Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "SPGI",
+   "yahoo": "SPGI",
+   "namn": "S&P Global",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "SRE",
+   "yahoo": "SRE",
+   "namn": "Sempra",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "STE",
+   "yahoo": "STE",
+   "namn": "Steris",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "STLD",
+   "yahoo": "STLD",
+   "namn": "Steel Dynamics",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "STT",
+   "yahoo": "STT",
+   "namn": "State Street Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "STX",
+   "yahoo": "STX",
+   "namn": "Seagate Technology",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "STZ",
+   "yahoo": "STZ",
+   "namn": "Constellation Brands",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "SW",
+   "yahoo": "SW",
+   "namn": "Smurfit Westrock",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "SWK",
+   "yahoo": "SWK",
+   "namn": "Stanley Black & Decker",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "SWKS",
+   "yahoo": "SWKS",
+   "namn": "Skyworks Solutions",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "SYF",
+   "yahoo": "SYF",
+   "namn": "Synchrony Financial",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "SYK",
+   "yahoo": "SYK",
+   "namn": "Stryker Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "SYY",
+   "yahoo": "SYY",
+   "namn": "Sysco",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "T",
+   "yahoo": "T",
+   "namn": "AT&T",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "TDG",
+   "yahoo": "TDG",
+   "namn": "TransDigm Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "TDY",
+   "yahoo": "TDY",
+   "namn": "Teledyne Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "TECH",
+   "yahoo": "TECH",
+   "namn": "Bio-Techne",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "TEL",
+   "yahoo": "TEL",
+   "namn": "TE Connectivity",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "TER",
+   "yahoo": "TER",
+   "namn": "Teradyne",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "TFC",
+   "yahoo": "TFC",
+   "namn": "Truist Financial",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "TGT",
+   "yahoo": "TGT",
+   "namn": "Target Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "TJX",
+   "yahoo": "TJX",
+   "namn": "TJX Companies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "TKO",
+   "yahoo": "TKO",
+   "namn": "TKO Group Holdings",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "TMO",
+   "yahoo": "TMO",
+   "namn": "Thermo Fisher Scientific",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "TMUS",
+   "yahoo": "TMUS",
+   "namn": "T-Mobile US",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "TPL",
+   "yahoo": "TPL",
+   "namn": "Texas Pacific Land Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "TPR",
+   "yahoo": "TPR",
+   "namn": "Tapestry, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "TRGP",
+   "yahoo": "TRGP",
+   "namn": "Targa Resources",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "TRI",
+   "yahoo": "TRI",
+   "namn": "Thomson Reuters Corporation Common Shares",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "Nasdaq-100",
+   "sektor": ""
+  },
+  {
+   "ticker": "TRMB",
+   "yahoo": "TRMB",
+   "namn": "Trimble Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "TROW",
+   "yahoo": "TROW",
+   "namn": "T. Rowe Price",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "TRV",
+   "yahoo": "TRV",
+   "namn": "Travelers Companies (The)",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "TSCO",
+   "yahoo": "TSCO",
+   "namn": "Tractor Supply",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "TSLA",
+   "yahoo": "TSLA",
+   "namn": "Tesla, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "TSN",
+   "yahoo": "TSN",
+   "namn": "Tyson Foods",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "TT",
+   "yahoo": "TT",
+   "namn": "Trane Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "TTWO",
+   "yahoo": "TTWO",
+   "namn": "Take-Two Interactive",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "TWLO",
+   "yahoo": "TWLO",
+   "namn": "Twilio",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "TXN",
+   "yahoo": "TXN",
+   "namn": "Texas Instruments",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "TXT",
+   "yahoo": "TXT",
+   "namn": "Textron",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "TYL",
+   "yahoo": "TYL",
+   "namn": "Tyler Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "UAL",
+   "yahoo": "UAL",
+   "namn": "United Airlines Holdings",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "UBER",
+   "yahoo": "UBER",
+   "namn": "Uber",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "UDR",
+   "yahoo": "UDR",
+   "namn": "UDR, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "UHS",
+   "yahoo": "UHS",
+   "namn": "Universal Health Services",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "ULTA",
+   "yahoo": "ULTA",
+   "namn": "Ulta Beauty",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "UNH",
+   "yahoo": "UNH",
+   "namn": "UnitedHealth Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "UNP",
+   "yahoo": "UNP",
+   "namn": "Union Pacific Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "UPS",
+   "yahoo": "UPS",
+   "namn": "United Parcel Service",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "URI",
+   "yahoo": "URI",
+   "namn": "United Rentals",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "USB",
+   "yahoo": "USB",
+   "namn": "U.S. Bancorp",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "V",
+   "yahoo": "V",
+   "namn": "Visa Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "VEEV",
+   "yahoo": "VEEV",
+   "namn": "Veeva Systems",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "VICI",
+   "yahoo": "VICI",
+   "namn": "Vici Properties",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "VLO",
+   "yahoo": "VLO",
+   "namn": "Valero Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "VLTO",
+   "yahoo": "VLTO",
+   "namn": "Veralto",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "VMC",
+   "yahoo": "VMC",
+   "namn": "Vulcan Materials Company",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Materials"
+  },
+  {
+   "ticker": "VMRK",
+   "yahoo": "VMRK",
+   "namn": "Vivmark Residential",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "VRSK",
+   "yahoo": "VRSK",
+   "namn": "Verisk Analytics",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "VRSN",
+   "yahoo": "VRSN",
+   "namn": "Verisign",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "VRT",
+   "yahoo": "VRT",
+   "namn": "Vertiv",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "VRTX",
+   "yahoo": "VRTX",
+   "namn": "Vertex Pharmaceuticals",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "VST",
+   "yahoo": "VST",
+   "namn": "Vistra Corp.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "VTR",
+   "yahoo": "VTR",
+   "namn": "Ventas",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "VTRS",
+   "yahoo": "VTRS",
+   "namn": "Viatris",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "VYLR",
+   "yahoo": "VYLR",
+   "namn": "Vylor",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "VZ",
+   "yahoo": "VZ",
+   "namn": "Verizon",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Communication Services"
+  },
+  {
+   "ticker": "WAB",
+   "yahoo": "WAB",
+   "namn": "Wabtec",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "WAT",
+   "yahoo": "WAT",
+   "namn": "Waters Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "WDAY",
+   "yahoo": "WDAY",
+   "namn": "Workday, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "WDC",
+   "yahoo": "WDC",
+   "namn": "Western Digital",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "WEC",
+   "yahoo": "WEC",
+   "namn": "WEC Energy Group",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "WELL",
+   "yahoo": "WELL",
+   "namn": "Welltower",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "WFC",
+   "yahoo": "WFC",
+   "namn": "Wells Fargo",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "WM",
+   "yahoo": "WM",
+   "namn": "Waste Management",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "WMB",
+   "yahoo": "WMB",
+   "namn": "Williams Companies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "WMT",
+   "yahoo": "WMT",
+   "namn": "Walmart",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Consumer Staples"
+  },
+  {
+   "ticker": "WRB",
+   "yahoo": "WRB",
+   "namn": "W. R. Berkley Corporation",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "WSM",
+   "yahoo": "WSM",
+   "namn": "Williams-Sonoma, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "WST",
+   "yahoo": "WST",
+   "namn": "West Pharmaceutical Services",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "WTW",
+   "yahoo": "WTW",
+   "namn": "Willis Towers Watson",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "WY",
+   "yahoo": "WY",
+   "namn": "Weyerhaeuser",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Real Estate"
+  },
+  {
+   "ticker": "WYNN",
+   "yahoo": "WYNN",
+   "namn": "Wynn Resorts",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "XEL",
+   "yahoo": "XEL",
+   "namn": "Xcel Energy",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500 + Nasdaq-100",
+   "sektor": "Utilities"
+  },
+  {
+   "ticker": "XOM",
+   "yahoo": "XOM",
+   "namn": "ExxonMobil",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Energy"
+  },
+  {
+   "ticker": "XYL",
+   "yahoo": "XYL",
+   "namn": "Xylem Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Industrials"
+  },
+  {
+   "ticker": "XYZ",
+   "yahoo": "XYZ",
+   "namn": "Block, Inc.",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Financials"
+  },
+  {
+   "ticker": "YUM",
+   "yahoo": "YUM",
+   "namn": "Yum! Brands",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Consumer Discretionary"
+  },
+  {
+   "ticker": "ZBH",
+   "yahoo": "ZBH",
+   "namn": "Zimmer Biomet",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  },
+  {
+   "ticker": "ZBRA",
+   "yahoo": "ZBRA",
+   "namn": "Zebra Technologies",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Information Technology"
+  },
+  {
+   "ticker": "ZTS",
+   "yahoo": "ZTS",
+   "namn": "Zoetis",
+   "isin": "",
+   "marknad": "US",
+   "valuta": "USD",
+   "segment": "S&P 500",
+   "sektor": "Health Care"
+  }
+ ]
+}

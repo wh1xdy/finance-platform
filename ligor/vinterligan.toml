@@ -5,7 +5,8 @@ namn = "Vinterligan 2026/27"
 start = "2026-12-07"
 slut = "2027-01-29"
 startkapital = "100000"
-universum = "stockholm-large-mid"
+# Stockholm Large + Mid Cap (SEK) och S&P 500 + Nasdaq-100 (USD).
+universum = ["stockholm-large-mid", "usa-sp500-ndx100"]
 
 # Riksbankens styrränta när ligan skapas: 2 % sedan 2026-11-11 (riksbank.se). Kassan får denna
 # ränta och den är riskfri ränta i Sharpekvoten. Kontrollera på riksbank.se.
@@ -21,6 +22,7 @@ minuter_fore = 15
 
 [kostnader]
 courtage_bps = "5"          # 0,05 %
+vaxling_bps = "25"          # 0,25 % växlingsavgift på amerikanska affärer, som hos Avanza
 courtage_min_kr = "0"
 slippage = "halv_spread"
 # Median daglig omsättning (SEK) de senaste 20 handelsdagarna -> modellerad spread

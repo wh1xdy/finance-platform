@@ -106,9 +106,15 @@ def hamta_usa() -> list[dict]:
                 aktier[t] = {"ticker": t, "namn": namn, "sektor": rad.get("sector", ""), "index": ["Nasdaq-100"]}
     if len(aktier) < 450:
         raise Fel(f"Bara {len(aktier)} amerikanska aktier hittades; listorna har troligen ändrat format.")
+    try:
+        svenska = {a["ticker"] for a in ladda("stockholm-large-mid")}
+    except Fel:
+        svenska = set()
     ut = []
     for a in sorted(aktier.values(), key=lambda a: a["ticker"]):
-        ut.append({"ticker": a["ticker"], "yahoo": a["ticker"].replace(".", "-"), "namn": a["namn"], "isin": "",
+        # Samma kortnamn som en svensk aktie (t.ex. EQT) får suffixet .US hos oss.
+        ut.append({"ticker": a["ticker"] + ".US" if a["ticker"] in svenska else a["ticker"],
+                   "yahoo": a["ticker"].replace(".", "-"), "namn": a["namn"], "isin": "",
                    "marknad": "US", "valuta": "USD", "segment": " + ".join(a["index"]), "sektor": a["sektor"]})
     return ut
 

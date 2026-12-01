@@ -135,14 +135,15 @@ def marknadsdata(paus):
     from portfoljlabbet import marknad
 
     labb = _labb()
-    symboler: dict[str, str] = {}
+    aktier: list[dict] = []
     for l in labb.tillstand().ligor.values():
-        if l.slut.isoformat() not in l.fyllda:
-            symboler.update({a["ticker"]: a["yahoo"] for a in l.parametrar["universum"]["aktier"]})
-    if not symboler:
+        if not l.slutfort():
+            aktier += l.parametrar["universum"]["aktier"]
+    if not aktier:
         from portfoljlabbet import universum as u
-        symboler = {a["ticker"]: a["yahoo"] for a in u.ladda("stockholm-large-mid")}
-    marknad.hamta(labb.db, symboler, paus)
+        aktier = u.ladda("stockholm-large-mid") + u.ladda("usa-sp500-ndx100")
+    marknad.hamta(labb.db, {a["ticker"]: a["yahoo"] for a in aktier}, paus,
+                  valutor_per_ticker={a["ticker"]: a.get("valuta", "SEK") for a in aktier})
 
 
 @main.command()

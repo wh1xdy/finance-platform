@@ -71,7 +71,9 @@ class Klient:
         Aktier som inte finns i vikter säljs. Säljer före köp (motorn gör likadant).
         Affärer under min_affar_kr hoppas över: de kostar mer i spread än de ger."""
         info = next(l for l in self.ligor() if l["liga_id"] == liga)
-        courtage = float(info["parametrar"]["kostnader"]["courtage_bps"]) / 1e4
+        kostnader = info["parametrar"]["kostnader"]
+        courtage = float(kostnader["courtage_bps"]) / 1e4
+        vaxling = float(kostnader.get("vaxling_bps", 0)) / 1e4
         aktier = {a["ticker"]: a for a in self.aktier(liga)}
         p = self.portfolj(liga)
         varde = float(p["varde"])
@@ -79,13 +81,14 @@ class Klient:
         ordrar = []
         for ticker in sorted(set(nu) | set(vikter)):
             a = aktier[ticker]
-            if a["kurs"] is None:
+            if a.get("kurs_sek") is None:
                 continue
-            kurs = float(a["kurs"])
+            kurs = float(a["kurs_sek"])  # i kronor; amerikanska aktier omräknade med senaste valutakurs
             slip = float(a["spread_bps"]) / 2e4
+            vx = vaxling if a.get("valuta", "SEK") != "SEK" else 0.0
             mal = vikter.get(ticker, 0.0) * varde
             if mal > 0:
-                mal_antal = math.floor(mal / (kurs * (1 + slip) * (1 + courtage)))
+                mal_antal = math.floor(mal / (kurs * (1 + slip) * (1 + courtage + vx)))
             else:
                 mal_antal = 0
             diff = mal_antal - nu.get(ticker, 0)

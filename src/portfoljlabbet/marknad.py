@@ -62,20 +62,32 @@ def _senaste(res: list, kvartal: str, ar: str) -> tuple[float | None, str | None
     return None, None
 
 
-def berakna(chart: dict, tidsserie: list, valutor: dict[str, float], idag: date) -> dict:
+def tolka_chart(chart: dict) -> tuple[list[list], list[list]]:
     res = chart["chart"]["result"][0]
     ts = res.get("timestamp") or []
     stang = (res.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
     historik = [[_dag(t), round(c, 4)] for t, c in zip(ts, stang) if c is not None]
-    ut: dict = {"historik": historik, "nyckeltal": {}}
+    utd = [[_dag(u["date"]), u["amount"]] for u in ((res.get("events") or {}).get("dividends") or {}).values()]
+    return historik, sorted(utd)
+
+
+def sla_ihop(gammal: list[list], ny: list[list], behall_dagar: int = 800) -> list[list]:
+    """Slår ihop [datum, värde]-listor; nyare värden för samma datum vinner."""
+    per = {d: v for d, v in gammal}
+    per.update({d: v for d, v in ny})
+    grans = (date.today() - timedelta(days=behall_dagar)).isoformat()
+    return [[d, per[d]] for d in sorted(per) if d >= grans]
+
+
+def berakna(historik: list[list], utdelningar: list[list], tidsserie: list, valutor: dict[str, float],
+            idag: date) -> dict:
+    n: dict = {}
     if not historik:
-        return ut
+        return n
     pris = historik[-1][1]
     ar = [c for d, c in historik if date.fromisoformat(d) > idag - timedelta(days=365)]
-    n = ut["nyckeltal"]
     n["hogsta_52v"], n["lagsta_52v"] = max(ar), min(ar)
-    utd = [(u["date"], u["amount"]) for u in ((res.get("events") or {}).get("dividends") or {}).values()]
-    utd12 = sum(a for t, a in utd if date.fromisoformat(_dag(t)) > idag - timedelta(days=365))
+    utd12 = sum(a for d, a in utdelningar if date.fromisoformat(d) > idag - timedelta(days=365))
     n["utdelning_12m"] = utd12 or None
     n["direktavkastning"] = utd12 / pris if utd12 else None
 
@@ -90,16 +102,18 @@ def berakna(chart: dict, tidsserie: list, valutor: dict[str, float], idag: date)
     netto, v3 = _tolv_manader(tidsserie, "quarterlyNetIncome", "annualNetIncome", idag)
     ek, v4 = _senaste(tidsserie, "quarterlyStockholdersEquity", "annualStockholdersEquity")
     antal, _ = _senaste(tidsserie, "quarterlyOrdinarySharesNumber", "annualOrdinarySharesNumber")
-    eps_sek, oms_sek, ek_sek = sek(eps, v1), sek(oms, v2), sek(ek, v4)
+    # Allt räknas i aktiens handelsvaluta (SEK i Stockholm, USD i USA): rapportvaluta → handelsvaluta.
+    handel = valutor.get("_handel", 1.0)
+    eps_h, oms_h, ek_h = (None if x is None else x / handel for x in (sek(eps, v1), sek(oms, v2), sek(ek, v4)))
     borsvarde = pris * antal if antal else None
-    n["borsvarde"] = borsvarde
-    n["vinst_per_aktie"] = eps_sek
-    n["pe"] = pris / eps_sek if eps_sek and eps_sek > 0 else None
-    n["ps"] = borsvarde / oms_sek if borsvarde and oms_sek and oms_sek > 0 else None
-    n["pek"] = borsvarde / ek_sek if borsvarde and ek_sek and ek_sek > 0 else None
+    n["borsvarde"] = borsvarde * handel if borsvarde else None  # alltid i SEK
+    n["vinst_per_aktie"] = eps_h
+    n["pe"] = pris / eps_h if eps_h and eps_h > 0 else None
+    n["ps"] = borsvarde / oms_h if borsvarde and oms_h and oms_h > 0 else None
+    n["pek"] = borsvarde / ek_h if borsvarde and ek_h and ek_h > 0 else None
     n["vinstmarginal"] = netto / oms if netto is not None and oms and v2 == v3 else None
     n["rapportvaluta"] = v1 or v2
-    return ut
+    return n
 
 
 def _hamta_json(klient: httpx.Client, url: str, params: dict) -> dict | None:
@@ -117,38 +131,70 @@ def _hamta_json(klient: httpx.Client, url: str, params: dict) -> dict | None:
     return None
 
 
-def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print) -> int:
+RAPPORTER_GILTIGA_DAGAR = 7
+
+
+def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
+          valutor_per_ticker: dict[str, str] | None = None) -> int:
+    """Inkrementell: sparad historik kompletteras med senaste månaden; rapporter hämtas om
+    bara när de är äldre än en vecka (bolag rapporterar kvartalsvis)."""
     db.execute(SCHEMA)
     idag = nu().astimezone(STOCKHOLM).date()
     p2 = int(time.time())
     p1 = p2 - 86400 * 800
     valutor: dict[str, float] = {"SEK": 1.0}
-    klar = 0
+    klar = anrop = 0
     with httpx.Client(headers={"User-Agent": ANVANDARAGENT}, timeout=20) as k:
+
+        def valutakurs(v: str) -> float:
+            nonlocal anrop
+            if v not in valutor:
+                fx = _hamta_json(k, CHART_URL.format(symbol=f"{v}SEK=X"), {"range": "5d", "interval": "1d"})
+                anrop += 1
+                try:
+                    valutor[v] = fx["chart"]["result"][0]["meta"]["regularMarketPrice"]
+                except (TypeError, KeyError, IndexError):
+                    valutor[v] = 0.0
+                time.sleep(paus)
+            return valutor[v]
+
         for ticker, symbol in symboler.items():
+            r = db.execute("SELECT data FROM marknadsdata WHERE ticker = ?", (ticker,)).fetchone()
+            sparad = json.loads(r[0]) if r else {}
+            historik, utd = sparad.get("historik") or [], sparad.get("utdelningar") or []
+            fard = ("utdelningar" in sparad and bool(historik)
+                    and historik[-1][0] >= (idag - timedelta(days=20)).isoformat())
             chart = _hamta_json(k, CHART_URL.format(symbol=symbol),
-                                {"range": "2y", "interval": "1d", "events": "div", "includeAdjustedClose": "false"})
-            time.sleep(paus)
-            serie = _hamta_json(k, TIDSSERIE.format(symbol=symbol),
-                                {"type": ",".join(TYPER), "period1": p1, "period2": p2})
+                                {"range": "1mo" if fard else "2y", "interval": "1d", "events": "div",
+                                 "includeAdjustedClose": "false"})
+            anrop += 1
             time.sleep(paus)
             if not chart or not chart.get("chart", {}).get("result"):
                 logg(f"Ingen kurshistorik för {ticker}")
                 continue
-            res = (serie or {}).get("timeseries", {}).get("result") or []
+            ny_hist, ny_utd = tolka_chart(chart)
+            historik, utd = sla_ihop(historik, ny_hist), sla_ihop(utd, ny_utd)
+            tidsserie = sparad.get("tidsserie")
+            rapporter = sparad.get("rapporter_hamtade", "")
+            if tidsserie is None or rapporter < (idag - timedelta(days=RAPPORTER_GILTIGA_DAGAR)).isoformat():
+                serie = _hamta_json(k, TIDSSERIE.format(symbol=symbol),
+                                    {"type": ",".join(TYPER), "period1": p1, "period2": p2})
+                anrop += 1
+                time.sleep(paus)
+                if serie is not None:
+                    tidsserie = serie.get("timeseries", {}).get("result") or []
+                    rapporter = idag.isoformat()
+            tidsserie = tidsserie or []
             for typ in TYPER:
-                for _, _, valuta in _serie(res, typ):
-                    if valuta not in valutor:
-                        fx = _hamta_json(k, CHART_URL.format(symbol=f"{valuta}SEK=X"), {"range": "5d", "interval": "1d"})
-                        try:
-                            valutor[valuta] = fx["chart"]["result"][0]["meta"]["regularMarketPrice"]
-                        except (TypeError, KeyError, IndexError):
-                            valutor[valuta] = 0.0
-                        time.sleep(paus)
-            data = berakna(chart, res, valutor, idag)
+                for _, _, valuta in _serie(tidsserie, typ):
+                    valutakurs(valuta)
+            handel = (valutor_per_ticker or {}).get(ticker, "SEK")
+            fx = dict(valutor, _handel=valutakurs(handel) if handel != "SEK" else 1.0)
+            data = {"historik": historik, "utdelningar": utd, "tidsserie": tidsserie, "rapporter_hamtade": rapporter,
+                    "valuta": handel, "nyckeltal": berakna(historik, utd, tidsserie, fx, idag)}
             db.execute("INSERT OR REPLACE INTO marknadsdata VALUES (?, ?, ?)", (ticker, iso(nu()), json.dumps(data)))
             klar += 1
-    logg(f"Marknadsdata uppdaterad för {klar} av {len(symboler)} aktier.")
+    logg(f"Marknadsdata uppdaterad för {klar} av {len(symboler)} aktier med {anrop} anrop.")
     return klar
 
 
