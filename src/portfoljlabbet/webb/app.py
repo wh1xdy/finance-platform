@@ -221,7 +221,7 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
         "forsegling": labb().forsegling_info(l),
         "graf": graf.linje([{"namn": "Portföljvärde", "punkter": serie, "klass": "s0"}], format="kr",
                            ton="upp" if varde >= l.startkapital else "ned", etikett="Portföljvärde per handelsdag",
-                           fmt=lambda v: kr(v, 0)),
+                           fmt=lambda v: kr(v, 0), fmt_x=datum),
     }
 
 
@@ -357,7 +357,7 @@ def topplista_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning))
     serier = vy.index_serier(l, labb().smeknamn(), s["anvandare_id"])
     return sida(request, "topplista.html", s, liga=l, tl=topplista_vy(l), aktiv="topplista", serier=serier,
                 graf=graf.linje(serier, format="index", etikett="Portföljvärde som index, start = 100",
-                                fmt=lambda v: tal(v, 0)))
+                                fmt=lambda v: tal(v, 0), fmt_x=datum))
 
 
 @app.get("/liga/{liga_id}/regler", response_class=HTMLResponse)
@@ -425,6 +425,8 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
     historik = [tuple(p) for p in md.get("historik") or []]
     registrerade = [(d.isoformat(), float(t.kurser[d][ticker]["stangning"])) for d in vy.handelsdagar_med_kurser(t)
                     if ticker in t.kurser[d]]
+    if k.dag:
+        historik = [p for p in historik if p[0] <= k.dag.isoformat()]
     sista = historik[-1][0] if historik else ""
     historik += [p for p in registrerade if p[0] > sista]
     punkter = historik[-INTERVALL[intervall][1]:]
@@ -438,8 +440,9 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
         intervall=intervall, intervaller={n: v[0] for n, v in INTERVALL.items()}, period=period,
         graf=graf.linje([{"namn": ticker, "punkter": punkter, "klass": "s0"}], format="pris",
                         ton="ned" if period is not None and period < 0 else "upp", etikett=f"Kurs för {ticker}",
-                        fmt=lambda v: tal(v, 2 if v < 1000 else 0)),
-        nyckeltal=[(namn, nyckeltal.get(n), typ) for n, namn, typ in NYCKELTAL], marknad_hamtad=md.get("hamtad"),
+                        fmt=lambda v: tal(v, 2 if v < 1000 else 0), fmt_x=datum),
+        nyckeltal=[(namn, nyckeltal.get(n), typ) for n, namn, typ in NYCKELTAL]
+        + [("Omsättning/dag, 20 d", vy.omsattning(t, ticker), "mdkr")], marknad_hamtad=md.get("hamtad"),
         rad=rad, kassa=l.deltagare[aid].kassa, spread=spread, nasta=nasta,
         ordertid=lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
         ordertid_iso=nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,

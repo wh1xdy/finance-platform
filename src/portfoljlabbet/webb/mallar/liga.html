@@ -17,8 +17,8 @@
 </section>
 
 <section class="kassa-rad" aria-label="Kassa och investerat">
-  <div><span class="etikett">Kassa</span><strong class="tal">{{ kassa|kr }}</strong></div>
-  <div><span class="etikett">Investerat</span><strong class="tal">{{ (varde - kassa)|kr }}</strong></div>
+  <div><span class="etikett">Kassa</span><strong class="tal">{{ kassa|kr(0) }}</strong></div>
+  <div><span class="etikett">Investerat</span><strong class="tal">{{ (varde - kassa)|kr(0) }}</strong></div>
   <div><span class="etikett">Startkapital</span><strong class="tal">{{ liga.startkapital|kr(0) }}</strong></div>
 </section>
 
@@ -53,7 +53,7 @@
     <input type="search" name="q" placeholder="Sök aktie att handla" aria-label="Sök aktie att handla" autocomplete="off">
   </form>
   {% if nasta %}
-  <p class="dampad liten">Order som läggs före <strong>{{ ordertid }}</strong> fylls till stängningskursen {{ nasta.datum|datum }}. De förseglas, så att ingen kan se dem innan dess.</p>
+  <p class="dampad liten">Order som läggs före kl. <strong>{{ ordertid[11:] }}</strong> fylls till stängningskursen {{ nasta.datum|datum }}. De förseglas, så att ingen kan se dem innan dess.</p>
   {% endif %}
 </section>
 {% endif %}

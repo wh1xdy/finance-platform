@@ -65,7 +65,7 @@ function nedrakning() {
       if (kvar <= 0) { ut.textContent = "stängd"; el.classList.remove("snart"); return; }
       const min = Math.floor(kvar / 60000);
       const h = Math.floor(min / 60);
-      ut.textContent = h >= 24 ? `om ${Math.floor(h / 24)} d` : h > 0 ? `om ${h} h ${min % 60} min` : `om ${min} min`;
+      ut.textContent = h >= 24 ? `om ${Math.floor(h / 24)} d` : h > 0 ? `om ${h} h${min % 60 ? ` ${min % 60} min` : ""}` : `om ${min} min`;
       el.classList.toggle("snart", kvar < 30 * 60000);
     };
     uppdatera();

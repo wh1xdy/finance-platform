@@ -1,4 +1,4 @@
-{% macro flik(namn, href, text, ikon) %}<a href="{{ href }}" {% if aktiv == namn %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true">{{ ikon|safe }}</svg><span>{{ text }}</span></a>{% endmacro %}
+{% macro flik(namn, href, text, ikon) %}<a href="{{ href }}" aria-label="{{ text }}" {% if aktiv == namn %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true">{{ ikon|safe }}</svg><span>{{ text }}</span></a>{% endmacro %}
 <nav class="flikar" aria-label="Ligan">
   {{ flik('oversikt', '/liga/' ~ liga.id, 'Översikt', '<path d="M4 19V10l8-6 8 6v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>') }}
   {{ flik('aktier', '/liga/' ~ liga.id ~ '/aktier', 'Aktier', '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>') }}

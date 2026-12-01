@@ -51,6 +51,15 @@ def kurser_alla(t: Tillstand) -> dict[str, Kurs]:
     return ut
 
 
+def omsattning(t: Tillstand, ticker: str, dagar: int = 20) -> float | None:
+    """Median av daglig omsättning (kurs × volym) de senaste handelsdagarna, som i spreadmodellen."""
+    import statistics
+
+    v = [float(t.kurser[d][ticker]["stangning"]) * int(t.kurser[d][ticker]["volym"])
+         for d in handelsdagar_med_kurser(t) if ticker in t.kurser[d]][-dagar:]
+    return statistics.median(v) if v else None
+
+
 def anskaffning(l: Liga, anvandare_id: str) -> dict[str, Decimal]:
     """Anskaffningsvärde per aktie (genomsnittsmetoden, inklusive courtage och slippage)."""
     kostnad: dict[str, Decimal] = {}
@@ -108,6 +117,6 @@ def index_serier(l: Liga, namn: dict[str, str], egen: str | None) -> list[dict]:
     """Alla deltagares värde som index (start = 100), för topplistans graf."""
     serier = []
     for i, a in enumerate(sorted(l.deltagare, key=lambda a: (a != egen, namn.get(a, a)))):
-        pts = [("start", 100.0)] + [(d, float(v[a] / l.startkapital * 100)) for d, v, _ in l.varden if a in v]
+        pts = [("Start", 100.0)] + [(d, float(v[a] / l.startkapital * 100)) for d, v, _ in l.varden if a in v]
         serier.append({"namn": namn.get(a, "?"), "punkter": pts, "klass": f"s{i % 6}", "egen": a == egen})
     return serier

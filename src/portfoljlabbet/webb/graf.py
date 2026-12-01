@@ -27,7 +27,7 @@ def _skala(varden: list[float]) -> tuple[float, float]:
 
 
 def linje(serier: list[dict], format: str = "kr", ton: str | None = None, etikett: str = "Diagram",
-          fmt=lambda v: f"{v:,.0f}".replace(",", " ")) -> Markup:
+          fmt=lambda v: f"{v:,.0f}".replace(",", " "), fmt_x=lambda d: d) -> Markup:
     """serier: [{"namn", "punkter": [(datum, värde)], "klass": "s0"}]. Alla serier delar x (datum)."""
     serier = [s for s in serier if len(s["punkter"]) >= 1]
     if not serier:
@@ -65,5 +65,5 @@ def linje(serier: list[dict], format: str = "kr", ton: str | None = None, etiket
         f'<div class="g-yta-wrap">{etiketter}'
         f'<svg viewBox="0 0 {B} {H}" preserveAspectRatio="none" role="img" aria-label="{escape(etikett)}">'
         f'{"".join(delar)}<line class="g-markor" x1="0" x2="0" y1="0" y2="{H}" vector-effect="non-scaling-stroke"/></svg>'
-        f'</div><figcaption class="g-x"><span>{escape(datum[0])}</span><span>{escape(datum[-1])}</span></figcaption>'
+        f'</div><figcaption class="g-x"><span>{escape(fmt_x(datum[0]))}</span><span>{escape(fmt_x(datum[-1]))}</span></figcaption>'
         f'</figure>')

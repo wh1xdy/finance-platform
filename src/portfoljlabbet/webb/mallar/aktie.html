@@ -5,7 +5,7 @@
 <a class="tillbaka liten" href="/liga/{{ liga.id }}/aktier">← Aktier</a>
 <div class="aktiesida">
 <section class="aktie-huvud">
-  <h1>{{ aktie.namn }} <span class="ticker">{{ ticker }}</span></h1>
+  <h1>{{ aktie.namn }}{% if aktie.namn|upper != ticker %} <span class="ticker">{{ ticker }}</span>{% endif %}</h1>
   <p class="stort-tal" data-graf-varde>{{ k.kurs|tal(2) }} <span class="enhet">SEK</span></p>
   <p class="forandringar">
     {% if k.forandring is not none %}<span><span class="{{ k.forandring|riktning }}">{{ k.forandring|procent(2, true) }}</span> <span class="dampad">senaste dagen</span></span>{% endif %}

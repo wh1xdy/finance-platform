@@ -69,6 +69,7 @@
 /* ---------- grund ---------- */
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
 body {
   margin: 0;
@@ -130,6 +131,7 @@ h1 .ticker { font-size: 0.8rem; vertical-align: 0.2em; margin-left: 0.25rem; }
 }
 .ordertid svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .ordertid .nedrakning:not(:empty)::before { content: "· "; }
+@media (max-width: 599px) { .ordertid-ord { display: none; } }
 .ordertid.snart { background: var(--varning-svag); color: var(--varning); }
 .konto-nav { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; font-size: 0.875rem; }
 .konto-nav .smeknamn { color: var(--text); text-decoration: none; font-weight: 560; }
@@ -203,7 +205,7 @@ a.kort:hover { border-color: var(--linje-stark); }
 .graf.aktiv .g-markor { opacity: 1; }
 .g-punkt { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--yta); border: 2px solid var(--s0); pointer-events: none; }
 .ton-upp .g-punkt { border-color: var(--upp); } .ton-ned .g-punkt { border-color: var(--ned); }
-.g-y { position: absolute; left: 0; font-size: 0.6875rem; color: var(--dampad); font-variant-numeric: tabular-nums; background: var(--bakgrund); padding: 0 0.25rem 0 0; line-height: 1; transform: translateY(-120%); pointer-events: none; }
+.g-y { position: absolute; z-index: 1; left: 0; font-size: 0.6875rem; color: var(--dampad); font-variant-numeric: tabular-nums; background: var(--bakgrund); padding: 0 0.25rem 0 0; line-height: 1; transform: translateY(-120%); pointer-events: none; }
 .g-y0 { top: 0; transform: none; margin-top: 2px; } .g-y1 { top: 33.333%; } .g-y2 { top: 66.667%; } .g-y3 { top: 100%; }
 .g-x { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--dampad); margin-top: 0.35rem; font-variant-numeric: tabular-nums; }
 .graf.tom { height: 120px; display: grid; place-items: center; color: var(--dampad); background: var(--yta-2); border-radius: var(--radie-liten); }
@@ -280,6 +282,7 @@ a.kort:hover { border-color: var(--linje-stark); }
 .topplista .egen { background: var(--accent-svag); border-radius: var(--radie-liten); border-bottom-color: transparent; }
 .topplista .sharpe { font-size: 1.125rem; font-weight: 700; text-align: right; display: flex; flex-direction: column; line-height: 1.15; }
 .topplista .sharpe .etikett { font-size: 0.625rem; font-weight: 500; letter-spacing: 0.02em; }
+.topplista li:not(:first-child) .sharpe .etikett { display: none; }
 .topplista .avk { text-align: right; font-weight: 600; font-size: 0.875rem; }
 .ej-krav { opacity: 0.55; }
 
@@ -438,10 +441,19 @@ table.liten th, table.liten td { padding: 0.25rem 0.9rem 0.25rem 0; text-align: 
 
 @media (max-width: 380px) {
   .kassa-rad strong { font-size: 0.875rem; }
-  .ordertid > span:first-of-type { display: none; }
+  .ligasida .logo { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
   button:active, .knapp:active { transform: none; }
 }
+
+/* ---------- inbjudan ---------- */
+
+.inbjudan { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+.inbjudan h1 { font-size: 2rem; letter-spacing: -0.02em; }
+.inbjudan .nyckeltal-rutnat { margin-top: 1rem; }
+.utfallbar { margin-top: 0.5rem; border-top: 1px solid var(--linje); }
+.utfallbar summary { cursor: pointer; padding: 0.85rem 0; font-weight: 600; color: var(--accent); list-style-position: inside; }
+.utfallbar[open] summary { margin-bottom: 0.5rem; }

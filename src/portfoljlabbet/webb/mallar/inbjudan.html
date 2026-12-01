@@ -1,26 +1,40 @@
 {% extends "bas.html" %}
 {% block titel %}Inbjudan – {{ liga.namn }}{% endblock %}
 {% block innehall %}
-<section class="kort">
-  <h1>Inbjudan till {{ liga.namn }}</h1>
-  <p class="ingress">Läs reglerna och kostnaderna. De är låsta och gäller alla i ligan på samma sätt.</p>
-  {% include "_regler.html" %}
+{% set p = liga.parametrar %}{% set k = p.kostnader %}
+<div class="inbjudan">
+<section>
+  <p class="etikett">Du är inbjuden till</p>
+  <h1>{{ liga.namn }}</h1>
+  <p class="ingress">Handla aktier på Stockholmsbörsen med påhittade pengar och tävla mot dina vänner. Topplistan mäter avkastning i förhållande till risk, inte vem som chansar mest.</p>
+  <dl class="nyckeltal-rutnat">
+    <div><dt>Period</dt><dd>{{ p.start|datum }} – {{ p.slut|datum }}</dd></div>
+    <div><dt>Startkapital</dt><dd>{{ p.startkapital|kr(0) }}</dd></div>
+    <div><dt>Aktier</dt><dd>{{ p.universum.aktier|length }} st, Large och Mid Cap</dd></div>
+    <div><dt>Kostnad per affär</dt><dd>{{ (k.courtage_bps|float / 100)|tal(2) }} % + slippage</dd></div>
+  </dl>
+  <p class="dampad liten">Alla order fylls till dagens stängningskurs om de läggs före kl. 17:15. Reglerna är låsta och gäller alla på samma sätt.</p>
+  <details class="utfallbar">
+    <summary>Alla regler och kostnader</summary>
+    {% include "_regler.html" %}
+  </details>
 </section>
-<section class="kort smal">
+<section class="kort">
   <form method="post" class="formular">
     <input type="hidden" name="godkant" value="{{ liga.parametrar_hash }}">
     {% if s %}
       <input type="hidden" name="csrf" value="{{ s.csrf }}">
-      <p>Du är inloggad som <strong>{{ s.smeknamn }}</strong>.</p>
+      <h2>Gå med som {{ s.smeknamn }}</h2>
     {% else %}
       <h2>Skapa konto</h2>
-      <p class="dampad">Välj ett smeknamn, inte ditt riktiga namn. Vi sparar bara smeknamnet och ett krypterat lösenord, ingen e-post.</p>
+      <p class="dampad liten">Välj ett smeknamn, inte ditt riktiga namn. Vi sparar bara smeknamnet och ett krypterat lösenord, ingen e-post.</p>
       <label>Smeknamn <input name="smeknamn" value="{{ smeknamn or '' }}" minlength="2" maxlength="20" pattern="[A-Za-z0-9åäöÅÄÖ_\-]+" autocomplete="username" autocapitalize="none" required></label>
-      <label>Lösenord (minst 10 tecken) <input name="losenord" type="password" minlength="10" autocomplete="new-password" required></label>
+      <label>Lösenord, minst 10 tecken <input name="losenord" type="password" minlength="10" autocomplete="new-password" required></label>
       <label>Lösenordet igen <input name="losenord2" type="password" minlength="10" autocomplete="new-password" required></label>
     {% endif %}
-    <label class="kryss"><input type="checkbox" required> Jag har läst reglerna och kostnaderna och godkänner dem.</label>
-    <button class="primar">Gå med i ligan</button>
+    <label class="kryss"><input type="checkbox" required> Jag har läst reglerna och godkänner dem.</label>
+    <button class="primar bred-knapp">Gå med i ligan</button>
   </form>
 </section>
+</div>
 {% endblock %}
