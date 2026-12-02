@@ -64,7 +64,9 @@ def universum_hamta(marknad, namn):
     ok, fel = u.kontrollera_symboler(aktier)
     for a in fel:
         click.echo(f"Utan kurser hos Yahoo, utesluten: {a['ticker']} ({a['yahoo']})")
-    click.echo(f"Sparad: {u.spara(namn, ok, 'Nasdaq Nordic, kontrollerad mot Yahoo')} ({len(ok)} aktier)")
+    kalla = {"sto": "Nasdaq Nordic", "usa": "Wikipedia (S&P 500) och Nasdaq (Nasdaq-100)",
+             "osl": "Wikipedia och OSLO_EXTRA, de mest omsatta enligt Yahoo"}[marknad]
+    click.echo(f"Sparad: {u.spara(namn, ok, kalla + ', kontrollerad mot Yahoo')} ({len(ok)} aktier)")
 
 
 @main.group()

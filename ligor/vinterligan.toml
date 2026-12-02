@@ -7,8 +7,8 @@ start = "2026-12-07"
 startkapital = "100000"
 # Deltagarna kan skicka pengar till varandra. Avkastning och Sharpe räknas tidsviktat.
 overforingar = true
-# Stockholm Large + Mid Cap (SEK) och S&P 500 + Nasdaq-100 (USD).
-universum = ["stockholm-large-mid", "usa-sp500-ndx100"]
+# Stockholm Large + Mid Cap (SEK), Oslo Børs 60 mest omsatta (NOK) och S&P 500 + Nasdaq-100 (USD).
+universum = ["stockholm-large-mid", "oslo-60", "usa-sp500-ndx100"]
 
 # Riksbankens styrränta när ligan skapas: 2 % sedan 2026-11-11 (riksbank.se). Kassan får denna
 # ränta och den är riskfri ränta i Sharpekvoten. Kontrollera på riksbank.se.
@@ -24,7 +24,7 @@ minuter_fore = 15
 
 [kostnader]
 courtage_bps = "5"          # 0,05 %
-vaxling_bps = "25"          # 0,25 % växlingsavgift på amerikanska affärer, som hos Avanza
+vaxling_bps = "25"          # 0,25 % växlingsavgift på amerikanska och norska affärer, som hos Avanza
 courtage_min_kr = "0"
 slippage = "halv_spread"
 # Median daglig omsättning (SEK) de senaste 20 handelsdagarna -> modellerad spread

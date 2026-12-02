@@ -125,10 +125,26 @@ def hamta_usa() -> list[dict]:
     return ut
 
 
+# Wikipedias bolagslista saknar flera nyare och stora bolag. Kandidaterna kompletteras därför med
+# Euronexts OBX-ändringar i september 2026 (Aker, Bakkafrost, BlueNord, DOF, TGS, Protector,
+# Wallenius Wilhelmsen) och kända större bolag. Yahoo avgör: kortnamn utan kurser faller bort,
+# och bara omsättningen bestämmer vilka som kommer med.
+OSLO_EXTRA = {
+    "AKRBP": "Aker BP", "VAR": "Vår Energi", "HAFNI": "Hafnia", "AUTO": "AutoStore", "VEND": "Vend Marketplaces",
+    "PROT": "Protector Forsikring", "WAWI": "Wallenius Wilhelmsen", "BNOR": "BlueNord",
+    "DOFG": "DOF Group", "SB1NO": "SpareBank 1 Sør-Norge", "CADLR": "Cadeler", "HAUTO": "Höegh Autoliners",
+    "OET": "Okeanis Eco Tankers", "FLNG": "FLEX LNG", "HSHP": "Himalaya Shipping", "ELO": "Elopak",
+    "MULTI": "Multiconsult", "KCC": "Klaveness Combination Carriers", "NSKOG": "Norske Skog", "AKH": "Aker Horizons",
+    "VOW": "Vow", "BELCO": "Belships", "2020": "2020 Bulkers", "SMCRT": "SmartCraft", "KOA": "Kongsberg Automotive",
+    "AKAST": "Akastor", "NORSE": "Norse Atlantic", "RECSI": "REC Silicon", "XXL": "XXL", "KMAR": "Kongsberg Maritime",
+    "CMBTO": "CMB.TECH", "ARCH": "Archer", "SOFTX": "SoftwareOne", "BONHR": "Bonheur", "HUNT": "Hunter Group",
+}
+
+
 def hamta_oslo(antal: int = 60, dagar: int = 92) -> list[dict]:
-    """De `antal` mest omsatta aktierna på Oslo Børs (ungefär som huvudindexet OSEBX): bolagen ur
-    Wikipedias lista över noterade bolag, rangordnade efter medianomsättning i NOK de senaste
-    `dagar` dagarna enligt Yahoo. Euronexts egna listor ligger bakom ett bot-skydd."""
+    """De `antal` mest omsatta aktierna på Oslo Børs (ungefär som huvudindexet OSEBX): kandidater ur
+    Wikipedias lista över noterade bolag och OSLO_EXTRA, rangordnade efter medianomsättning i NOK de
+    senaste `dagar` dagarna enligt Yahoo. Euronexts egna listor ligger bakom ett bot-skydd."""
     from statistics import median
 
     from portfoljlabbet.kurser.yahoo import Yahoo
@@ -149,6 +165,8 @@ def hamta_oslo(antal: int = 60, dagar: int = 92) -> list[dict]:
                 bolag[kort] = {"namn": rad[0].replace("*", "").strip(), "bransch": rad[3] if len(rad) > 3 else ""}
     if len(bolag) < 100:
         raise Fel(f"Bara {len(bolag)} norska bolag hittades; listan har troligen ändrat format.")
+    for kort, namn in OSLO_EXTRA.items():
+        bolag.setdefault(kort, {"namn": namn, "bransch": ""})
     idag = date.today()
     svar = Yahoo().hamta({t: t + ".OL" for t in bolag}, idag - timedelta(days=dagar), idag)
     omsattning = {}

@@ -1,0 +1,597 @@
+{
+ "namn": "oslo-60",
+ "kalla": "Wikipedia och OSLO_EXTRA, de mest omsatta enligt Yahoo, kontrollerad mot Yahoo",
+ "hamtad": "2026-12-02",
+ "aktier": [
+  {
+   "ticker": "AKER",
+   "yahoo": "AKER.OL",
+   "namn": "Aker",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 148505136
+  },
+  {
+   "ticker": "AKRBP",
+   "yahoo": "AKRBP.OL",
+   "namn": "Aker BP",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 354475334
+  },
+  {
+   "ticker": "AKSO",
+   "yahoo": "AKSO.OL",
+   "namn": "Aker Solutions",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 16170812
+  },
+  {
+   "ticker": "ATEA",
+   "yahoo": "ATEA.OL",
+   "namn": "Atea",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 11953019
+  },
+  {
+   "ticker": "AUTO",
+   "yahoo": "AUTO.OL",
+   "namn": "AutoStore",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 62715047
+  },
+  {
+   "ticker": "B2I",
+   "yahoo": "B2I.OL",
+   "namn": "B2Impact",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 12747341
+  },
+  {
+   "ticker": "BAKKA",
+   "yahoo": "BAKKA.OL",
+   "namn": "Bakkafrost",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 44686980
+  },
+  {
+   "ticker": "BNOR",
+   "yahoo": "BNOR.OL",
+   "namn": "BlueNord",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 51529710
+  },
+  {
+   "ticker": "BRG",
+   "yahoo": "BRG.OL",
+   "namn": "Borregaard",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 11676075
+  },
+  {
+   "ticker": "BWLPG",
+   "yahoo": "BWLPG.OL",
+   "namn": "BW LPG",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 73124043
+  },
+  {
+   "ticker": "CMBTO",
+   "yahoo": "CMBTO.OL",
+   "namn": "CMB.TECH",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 52692259
+  },
+  {
+   "ticker": "DNB",
+   "yahoo": "DNB.OL",
+   "namn": "DNB ASA",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 441311134
+  },
+  {
+   "ticker": "DNO",
+   "yahoo": "DNO.OL",
+   "namn": "DNO International",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 53374709
+  },
+  {
+   "ticker": "DOFG",
+   "yahoo": "DOFG.OL",
+   "namn": "DOF Group",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 38096087
+  },
+  {
+   "ticker": "ELK",
+   "yahoo": "ELK.OL",
+   "namn": "Elkem",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 30904384
+  },
+  {
+   "ticker": "ENDUR",
+   "yahoo": "ENDUR.OL",
+   "namn": "Endúr",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 16457229
+  },
+  {
+   "ticker": "EPR",
+   "yahoo": "EPR.OL",
+   "namn": "Europris",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 16229826
+  },
+  {
+   "ticker": "EQNR",
+   "yahoo": "EQNR.OL",
+   "namn": "Equinor",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 1132810730
+  },
+  {
+   "ticker": "FRO",
+   "yahoo": "FRO.OL",
+   "namn": "Frontline Ltd.",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 436447500
+  },
+  {
+   "ticker": "GJF",
+   "yahoo": "GJF.OL",
+   "namn": "Gjensidige Forsikring",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 74114422
+  },
+  {
+   "ticker": "HAFNI",
+   "yahoo": "HAFNI.OL",
+   "namn": "Hafnia",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 71729649
+  },
+  {
+   "ticker": "HAUTO",
+   "yahoo": "HAUTO.OL",
+   "namn": "Höegh Autoliners",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 59197556
+  },
+  {
+   "ticker": "HEX",
+   "yahoo": "HEX.OL",
+   "namn": "Hexagon Composites",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 13220557
+  },
+  {
+   "ticker": "HSHP",
+   "yahoo": "HSHP.OL",
+   "namn": "Himalaya Shipping",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 21176639
+  },
+  {
+   "ticker": "HUNT",
+   "yahoo": "HUNT.OL",
+   "namn": "Hunter Group",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 80154794
+  },
+  {
+   "ticker": "KCC",
+   "yahoo": "KCC.OL",
+   "namn": "Klaveness Combination Carriers",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 10185608
+  },
+  {
+   "ticker": "KIT",
+   "yahoo": "KIT.OL",
+   "namn": "Kitron",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 62161142
+  },
+  {
+   "ticker": "KMAR",
+   "yahoo": "KMAR.OL",
+   "namn": "Kongsberg Maritime",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 58306897
+  },
+  {
+   "ticker": "KOG",
+   "yahoo": "KOG.OL",
+   "namn": "Kongsberg Gruppen",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 338217186
+  },
+  {
+   "ticker": "LSG",
+   "yahoo": "LSG.OL",
+   "namn": "Lerøy Seafood Group",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 18051281
+  },
+  {
+   "ticker": "MING",
+   "yahoo": "MING.OL",
+   "namn": "SpareBank 1 SMN",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 17599019
+  },
+  {
+   "ticker": "MOWI",
+   "yahoo": "MOWI.OL",
+   "namn": "Mowi",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 232677193
+  },
+  {
+   "ticker": "MPCC",
+   "yahoo": "MPCC.OL",
+   "namn": "MPC Container Ships",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 33979888
+  },
+  {
+   "ticker": "NAPA",
+   "yahoo": "NAPA.OL",
+   "namn": "Napatech",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 10911228
+  },
+  {
+   "ticker": "NAS",
+   "yahoo": "NAS.OL",
+   "namn": "Norwegian Air Shuttle",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 65488145
+  },
+  {
+   "ticker": "NHY",
+   "yahoo": "NHY.OL",
+   "namn": "Norsk Hydro",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 252468701
+  },
+  {
+   "ticker": "NOD",
+   "yahoo": "NOD.OL",
+   "namn": "Nordic Semiconductor",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 138413775
+  },
+  {
+   "ticker": "ODL",
+   "yahoo": "ODL.OL",
+   "namn": "Odfjell Drilling",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 27921755
+  },
+  {
+   "ticker": "OET",
+   "yahoo": "OET.OL",
+   "namn": "Okeanis Eco Tankers",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 88351159
+  },
+  {
+   "ticker": "ORK",
+   "yahoo": "ORK.OL",
+   "namn": "Orkla Group",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 151152191
+  },
+  {
+   "ticker": "PEN",
+   "yahoo": "PEN.OL",
+   "namn": "Panoro Energy",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 18060897
+  },
+  {
+   "ticker": "PEXIP",
+   "yahoo": "PEXIP.OL",
+   "namn": "Pexip ASA",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 10349093
+  },
+  {
+   "ticker": "PLT",
+   "yahoo": "PLT.OL",
+   "namn": "poLight",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 10456286
+  },
+  {
+   "ticker": "PROT",
+   "yahoo": "PROT.OL",
+   "namn": "Protector Forsikring",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 33649946
+  },
+  {
+   "ticker": "SALM",
+   "yahoo": "SALM.OL",
+   "namn": "SalMar",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 96475624
+  },
+  {
+   "ticker": "SATS",
+   "yahoo": "SATS.OL",
+   "namn": "SATS",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 17062884
+  },
+  {
+   "ticker": "SB1NO",
+   "yahoo": "SB1NO.OL",
+   "namn": "SpareBank 1 Sør-Norge",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 48505522
+  },
+  {
+   "ticker": "SCATC",
+   "yahoo": "SCATC.OL",
+   "namn": "Scatec",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 52029862
+  },
+  {
+   "ticker": "STB",
+   "yahoo": "STB.OL",
+   "namn": "Storebrand",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 103655657
+  },
+  {
+   "ticker": "SUBC",
+   "yahoo": "SUBC.OL",
+   "namn": "Subsea 7",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 84738336
+  },
+  {
+   "ticker": "TEL.OL",
+   "yahoo": "TEL.OL",
+   "namn": "Telenor",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 229904506
+  },
+  {
+   "ticker": "TGS",
+   "yahoo": "TGS.OL",
+   "namn": "TGS-NOPEC Geophysical Company",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 50487979
+  },
+  {
+   "ticker": "TOM",
+   "yahoo": "TOM.OL",
+   "namn": "Tomra Systems",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 56603742
+  },
+  {
+   "ticker": "VAR",
+   "yahoo": "VAR.OL",
+   "namn": "Vår Energi",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 263436234
+  },
+  {
+   "ticker": "VEI",
+   "yahoo": "VEI.OL",
+   "namn": "Veidekke",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 15205770
+  },
+  {
+   "ticker": "VEND",
+   "yahoo": "VEND.OL",
+   "namn": "Vend Marketplaces",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 132980742
+  },
+  {
+   "ticker": "WAWI",
+   "yahoo": "WAWI.OL",
+   "namn": "Wallenius Wilhelmsen",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 47629582
+  },
+  {
+   "ticker": "WWI",
+   "yahoo": "WWI.OL",
+   "namn": "Wilh. Wilhelmsen Holding ser. A",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 14273604
+  },
+  {
+   "ticker": "YAR",
+   "yahoo": "YAR.OL",
+   "namn": "Yara International",
+   "isin": "",
+   "marknad": "OSL",
+   "valuta": "NOK",
+   "segment": "topp 60 efter omsättning",
+   "omsattning_nok": 199232233
+  }
+ ]
+}
