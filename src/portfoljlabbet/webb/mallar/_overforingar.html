@@ -1,0 +1,16 @@
+{% if overforingar %}
+<ul class="orderrader">
+  {% for o in overforingar %}
+  <li>
+    <span class="sida-markor {{ 'salj' if o.ut else 'kop' }}" aria-hidden="true">{{ '−' if o.ut else '+' }}</span>
+    <span class="rad-namn">
+      <strong>{{ 'Till' if o.ut else 'Från' }} {{ o.motpart }}</strong>
+      <span class="dampad liten">{% if o.status == 'vantar' %}Genomförs vid stängningen {{ o.tillfalle[:10]|datum }}{% elif o.status == 'genomford' %}Genomförd {{ o.datum|datum }}{% else %}Avvisad {{ o.datum|datum }}{% if o.kommentar %} · {{ o.kommentar }}{% endif %}{% endif %}</span>
+    </span>
+    <span class="rad-tal"><strong class="tal {{ '' if o.status == 'avvisad' else ('ned' if o.ut else 'upp') }}">{{ '−' if o.ut else '+' }}{{ o.belopp|kr }}</strong></span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="tomt">Inga överföringar än.</p>
+{% endif %}

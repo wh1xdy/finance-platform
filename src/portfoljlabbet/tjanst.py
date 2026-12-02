@@ -74,6 +74,7 @@ def standardparametrar() -> dict:
             "spread_utan_historik_bps": "50",
         },
         "order": {"max_oppna_per_deltagare": 2000, "hela_aktier": True, "blankning": False},
+        "overforingar": False,
     }
 
 
@@ -86,14 +87,17 @@ def _sla_ihop(bas: dict, over: dict) -> dict:
 
 def bygg_parametrar(fil: dict, idag: date) -> dict:
     p = _sla_ihop(standardparametrar(), fil)
-    for nyckel in ("namn", "start", "slut", "startkapital", "universum"):
+    for nyckel in ("namn", "start", "startkapital", "universum"):
         if nyckel not in p:
             raise Fel(f"Ligafilen saknar {nyckel}")
-    start, slut = date.fromisoformat(p["start"]), date.fromisoformat(p["slut"])
+    # Utan slut är ligan öppen: den pågår tills vidare och nya deltagare kan gå med när som helst.
+    start = date.fromisoformat(p["start"])
     if not any(kalender.handelsdag(start, m) for m in kalender.TYP):
         raise Fel(f"Startdagen {start} är ingen handelsdag.")
-    if slut <= start:
+    if "slut" in p and date.fromisoformat(p["slut"]) <= start:
         raise Fel("Slutdagen måste vara efter startdagen.")
+    if not isinstance(p["overforingar"], bool):
+        raise Fel("overforingar ska vara true eller false.")
     if start < idag:
         raise Fel("Startdagen har redan passerat.")
     if Decimal(p["startkapital"]) <= 0:
@@ -361,7 +365,7 @@ class Labb:
                 raise Fel("Du måste godkänna ligans regler och kostnader (de kan ha ändrats sedan sidan laddades).")
             if anvandare_id in liga.deltagare:
                 raise Fel("Du är redan med i ligan.")
-            if nu() >= liga.forsta_ordertid():
+            if not liga.oppen and nu() >= liga.forsta_ordertid():
                 raise Fel("Ligan har redan startat.")
             self.logga("medlem", {"liga_id": liga_id, "anvandare_id": anvandare_id, "godkant": godkant})
 
@@ -372,6 +376,49 @@ class Labb:
 
     def nasta(self, liga: Liga, marknad: str = "STO") -> Tillfalle | None:
         return kalender.nasta_tillfalle(nu(), liga.start, liga.slut, liga.minuter_fore, marknad)
+
+    def nasta_alla(self, liga: Liga) -> Tillfalle | None:
+        """Nästa tillfälle på någon av ligans marknader (det med tidigast ordertid)."""
+        tf = [t for m in liga.marknader if (t := self.nasta(liga, m))]
+        return min(tf, key=lambda t: t.ordertid(liga.minuter_fore)) if tf else None
+
+    def overfor(self, liga_id: str, anvandare_id: str, till: str, belopp: str, overforing_id: str | None = None,
+                kanal: str = "webb") -> Kvitto:
+        """Överföring till en annan deltagare. Den genomförs vid nästa stängning (Stockholm eller USA),
+        före dagens affärer, om kassan räcker då. Den kan inte ångras."""
+        with self._las:
+            liga = self.liga(liga_id)
+            if not liga.parametrar.get("overforingar"):
+                raise Fel("Ligan tillåter inte överföringar.")
+            if anvandare_id not in liga.deltagare:
+                raise Fel("Du är inte med i ligan.")
+            if till not in liga.deltagare or till == anvandare_id or self.db.execute(
+                    "SELECT 1 FROM anvandare WHERE id = ? AND borttagen IS NULL", (till,)).fetchone() is None:
+                raise Fel("Välj en annan deltagare i ligan.")
+            text = str(belopp).replace(" ", "").replace("\u00a0", "").replace(",", ".").removesuffix("kr")
+            try:
+                b = Decimal(text)
+            except ArithmeticError:
+                raise Fel("Beloppet är inte ett tal.") from None
+            if not b.is_finite() or b <= 0 or b != b.quantize(Decimal("0.01")) or b > Decimal("1e12"):
+                raise Fel("Beloppet ska vara positivt, med högst två decimaler.")
+            vantande = [o for o in liga.overforingar.values() if o.fran == anvandare_id and o.status == "vantar"]
+            if len(vantande) >= 20:
+                raise Fel("Du har redan 20 väntande överföringar.")
+            if sum((o.belopp for o in vantande), b) > liga.deltagare[anvandare_id].kassa:
+                raise Fel("Kassan räcker inte, räknat med dina väntande överföringar.")
+            oid = overforing_id or "t_" + secrets.token_hex(8)
+            if not re.fullmatch(r"t_[0-9a-f]{16}", oid):
+                raise Fel("Ogiltigt id.")
+            if oid in liga.overforingar:
+                raise Fel("Överföringen är redan registrerad.")
+            t = self.nasta_alla(liga)
+            if t is None:
+                raise Fel("Ligan har slutat.")
+            d = {"liga_id": liga_id, "anvandare_id": anvandare_id, "overforing_id": oid, "till": till,
+                 "belopp": format(b.quantize(Decimal("0.01")), "f"), "tillfalle": t.nyckel, "kanal": kanal}
+            h = self.logga("overforing", d)
+            return Kvitto(oid, h.nr, h.tid, h.hash, h.innehall, d)
 
     def lagg_ordrar(self, liga_id: str, anvandare_id: str, ordrar: list[dict], kanal: str) -> list[Kvitto]:
         """Lägger en eller flera order (allt eller inget). Varje order blir en händelse och

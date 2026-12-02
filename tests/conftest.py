@@ -108,7 +108,7 @@ def ligafil(tmp_path):
         rader = {"namn": '"Testligan"', "start": '"2026-12-07"', "slut": '"2026-12-11"',
                  "startkapital": '"100000"', "riskfri_ranta_ar": '"0"'}
         rader.update({k: v for k, v in over.items()})
-        text = "\n".join(f"{k} = {v}" for k, v in rader.items())
+        text = "\n".join(f"{k} = {v}" for k, v in rader.items() if v is not None)  # slut=None: öppen liga
         text += "\n[universum]\nnamn = \"test\"\n"
         aktier = UNIVERSUM["aktier"] + ([{"ticker": "AAPL", "yahoo": "AAPL", "namn": "Apple", "isin": "",
                                            "marknad": "US", "valuta": "USD"}] if usa else [])

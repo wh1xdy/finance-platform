@@ -1,0 +1,31 @@
+{% extends "liga_bas.html" %}
+{% block titel %}Skicka pengar – {{ liga.namn }}{% endblock %}
+{% block innehall %}
+<a class="tillbaka liten" href="/liga/{{ liga.id }}">← Översikt</a>
+<h1>Skicka pengar</h1>
+<p class="ingress">Skicka pengar ur kassan till en annan deltagare. Överföringen genomförs vid nästa stängning, före dagens affärer, och kan inte ångras. Den ändrar portföljernas värde men inte avkastningen eller Sharpe, eftersom de räknas tidsviktat.</p>
+
+{% if not mottagare %}
+<p class="tomt">Det finns ingen annan deltagare i ligan än.</p>
+{% elif not nasta %}
+<p class="tomt">Ligan har slutat.</p>
+{% else %}
+<form method="post" class="formular kort smal-form">
+  <input type="hidden" name="csrf" value="{{ s.csrf }}">
+  <input type="hidden" name="overforing_id" value="{{ ny_id }}">
+  <label>Till
+    <select name="till" required>{% for a, n in mottagare %}<option value="{{ a }}"{% if request.query_params.get('till') == a %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  </label>
+  <label>Belopp i kronor
+    <input name="belopp" inputmode="decimal" autocomplete="off" required placeholder="t.ex. 5000">
+  </label>
+  <p class="dampad liten">I kassan nu: <strong class="tal">{{ kassa|kr }}</strong>. Lägg före kl. {{ nasta_ordertid[11:] }} så genomförs den vid stängningen {{ nasta.datum|datum }} kl. {{ nasta_stangning[11:] }}. Räcker inte kassan då avvisas den.</p>
+  <button class="primar bred-knapp">Skicka</button>
+</form>
+{% endif %}
+
+<section class="sektion" aria-labelledby="ov-rubrik">
+  <h2 id="ov-rubrik">Dina överföringar</h2>
+  {% include "_overforingar.html" %}
+</section>
+{% endblock %}

@@ -25,6 +25,7 @@ from portfoljlabbet import live as livemodul
 from portfoljlabbet import marknad as marknadsdata
 from portfoljlabbet.webb import graf, vy
 from portfoljlabbet.motor import Liga
+from portfoljlabbet import statistik
 from portfoljlabbet.statistik import preliminar, topplista
 from portfoljlabbet.tid import STOCKHOLM, lokal, nu
 from portfoljlabbet.tjanst import Labb
@@ -135,6 +136,7 @@ MARKNADSNAMN = {"STO": "Stockholm", "US": "USA"}
 STATUS = {"oppen": "Väntar på fyllning", "fylld": "Fylld", "delvis": "Delvis fylld", "avvisad": "Avvisad",
           "makulerad": "Makulerad", "utgangen": "Utgången"}
 OK = {"order": "Ordern är förseglad och lagd. Den öppnas efter ordertiden och fylls vid stängningen.", "makulerad": "Ordern är makulerad.",
+      "overford": "Överföringen är registrerad. Den genomförs vid nästa stängning, före dagens affärer.",
       "med": "Du är med i ligan.", "losen": "Lösenordet är bytt.", "nyckel": "Nyckeln är återkallad."}
 mallar.env.globals.update(SIDA=SIDA, STATUS=STATUS, MARKNADSNAMN=MARKNADSNAMN)
 
@@ -248,8 +250,11 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
     ordertider = [(MARKNADSNAMN[m], t) for m in l.marknader if (t := labb().nasta(l, m))]
     serie = [("Start" if d == "start" else d, v) for d, v in serie]
     return {
-        "liga": l, "kassa": dl.kassa, "varde": varde, "avkastning": float(varde / l.startkapital - 1),
-        "avkastning_kr": varde - l.startkapital, "innehav": rader, "dag": dag, "dag_kr": dag_kr,
+        # Tidsviktad avkastning: överföringar ändrar värdet men inte avkastningen.
+        "liga": l, "kassa": dl.kassa, "varde": varde, "avkastning": statistik.index(l, anvandare_id) - 1,
+        "avkastning_kr": varde - l.startkapital - vy.overfort(l, anvandare_id), "overfort": vy.overfort(l, anvandare_id),
+        "overforingar": mina_overforingar(l, anvandare_id, vantande=True),
+        "innehav": rader, "dag": dag, "dag_kr": dag_kr,
         "nasta": nasta, "ordertider": [(namn, lokal(t.ordertid(l.minuter_fore)), t.datum) for namn, t in ordertider],
         "oppna": [o for o in ordrar if o.status == "oppen"], "senaste": [o for o in ordrar if o.status != "oppen"][:20],
         "kursdag": max(kurser.values(), key=lambda k: k.dag).dag if kurser else None,
@@ -270,10 +275,30 @@ def min_liga(liga_id: str, s) -> Liga:
     return l
 
 
-def topplista_vy(l: Liga) -> dict:
+PERIODER = {"1m": ("Senaste månaden", 30), "3m": ("3 månader", 91), "alla": ("Hela tiden", None)}
+
+
+def topplista_vy(l: Liga, period: str = "alla") -> dict:
+    """Topplistan för hela ligan eller de senaste 30/91 dagarna (räknat från senaste handelsdagen)."""
     namn = labb().smeknamn()
-    return {"rader": [(m, namn.get(m.anvandare_id, "?")) for m in topplista(l)], "preliminar": preliminar(l),
+    dagar = PERIODER.get(period, PERIODER["alla"])[1]
+    fran = (date.fromisoformat(l.varden[-1][0]) - timedelta(days=dagar)).isoformat() if dagar and l.varden else None
+    rader = topplista(l, fran)
+    min_dagar = int(l.parametrar.get("min_dagar_for_rankning", 20))
+    return {"rader": [(m, namn.get(m.anvandare_id, "?")) for m in rader], "period": period if dagar else "alla",
+            "preliminar": preliminar(l) if not fran else max((m.dagar for m in rader), default=0) < min_dagar,
             "dagar": len(l.varden), "krav": float(Decimal(l.parametrar["min_investeringsgrad"]))}
+
+
+def mina_overforingar(l: Liga, anvandare_id: str, vantande: bool = False) -> list[dict]:
+    namn = labb().smeknamn()
+    ut = []
+    for o in sorted(l.overforingar.values(), key=lambda o: -o.nr):
+        if anvandare_id not in (o.fran, o.till) or (vantande and o.status != "vantar"):
+            continue
+        ut.append(dict(o.som_dict(), ut=o.fran == anvandare_id,
+                       motpart=namn.get(o.till if o.fran == anvandare_id else o.fran, "?")))
+    return ut
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -333,7 +358,7 @@ def inbjudan(request: Request, kod: str, godkant: str = Form(""), smeknamn: str 
             raise Fel("Lösenorden är inte lika.")
         if godkant != l.parametrar_hash:
             raise Fel("Du måste godkänna ligans regler och kostnader.")
-        if nu() >= l.forsta_ordertid():
+        if not l.oppen and nu() >= l.forsta_ordertid():
             raise Fel("Ligan har redan startat.")
         aid = labb().skapa_anvandare(smeknamn.strip(), losenord)
         labb().anvand_inbjudan(kod, aid, godkant)
@@ -405,13 +430,43 @@ def makulera(request: Request, liga_id: str, order_id: str, tillbaka: str = Form
 
 
 @app.get("/liga/{liga_id}/topplista", response_class=HTMLResponse)
-def topplista_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
+def topplista_sida(request: Request, liga_id: str, period: str = "alla", s=Depends(kraver_inloggning)):
     l = min_liga(liga_id, s)
     serier = vy.index_serier(l, labb().smeknamn(), s["anvandare_id"])
-    return sida(request, "topplista.html", s, liga=l, tl=topplista_vy(l), aktiv="topplista", serier=serier,
+    return sida(request, "topplista.html", s, liga=l, tl=topplista_vy(l, period), aktiv="topplista", serier=serier,
+                perioder={k: v[0] for k, v in PERIODER.items()},
                 live=live_vy(l, s, False),
                 graf=graf.linje(serier, format="index", etikett="Portföljvärde som index, start = 100",
                                 fmt=lambda v: tal(v, 0), fmt_x=datum))
+
+
+@app.get("/liga/{liga_id}/overfor", response_class=HTMLResponse)
+def overfor_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning), fel: str | None = None,
+                 status: int = 200):
+    l = min_liga(liga_id, s)
+    if not l.parametrar.get("overforingar"):
+        raise HTTPException(404, "Ligan har inga överföringar.")
+    namn = labb().smeknamn()
+    borttagna = {r["id"] for r in labb().db.execute("SELECT id FROM anvandare WHERE borttagen IS NOT NULL")}
+    mottagare = sorted(((a, namn.get(a, "?")) for a in l.deltagare if a != s["anvandare_id"] and a not in borttagna),
+                       key=lambda x: x[1].lower())
+    t = labb().nasta_alla(l)
+    return sida(request, "overfor.html", s, status=status, fel=fel, liga=l, aktiv="oversikt", mottagare=mottagare,
+                kassa=l.deltagare[s["anvandare_id"]].kassa, overforingar=mina_overforingar(l, s["anvandare_id"]),
+                nasta=t, nasta_ordertid=lokal(t.ordertid(l.minuter_fore)) if t else None,
+                nasta_stangning=lokal(t.stangning()) if t else None, ny_id="t_" + secrets.token_hex(8))
+
+
+@app.post("/liga/{liga_id}/overfor")
+def overfor(request: Request, liga_id: str, till: str = Form(""), belopp: str = Form(""),
+            overforing_id: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    kolla_csrf(s, csrf)
+    min_liga(liga_id, s)
+    try:
+        labb().overfor(liga_id, s["anvandare_id"], till, belopp, overforing_id or None)
+    except Fel as e:
+        return overfor_sida(request, liga_id, s, fel=str(e), status=400)
+    return RedirectResponse(f"/liga/{liga_id}/overfor?ok=overford", status_code=303)
 
 
 @app.get("/liga/{liga_id}/regler", response_class=HTMLResponse)
@@ -716,13 +771,15 @@ def historik_sida(request: Request, liga_id: str, s=Depends(kraver_inloggning)):
     l = min_liga(liga_id, s)
     ordrar = sorted((o for o in l.ordrar.values() if o.anvandare_id == s["anvandare_id"]), key=lambda o: -o.nr)
     return sida(request, "historik.html", s, liga=l, ordrar=ordrar, aktiv="historik", varden=[
-        (d, v[s["anvandare_id"]]) for d, v, _ in l.varden if s["anvandare_id"] in v][::-1])
+        (d, v[s["anvandare_id"]]) for d, v, _ in l.varden if s["anvandare_id"] in v][::-1],
+        overforingar=mina_overforingar(l, s["anvandare_id"]))
 
 
 def mina_kvitton(l: Liga, anvandare_id: str) -> list[dict]:
     nr = {o.nr for o in l.ordrar.values() if o.anvandare_id == anvandare_id}
-    return [{"order_id": h.data["order_id"], "nr": h.nr, "tid": h.tid, "hash": h.hash, "innehall": h.innehall,
-             "data": h.data} for h in kedja.alla(labb().db) if h.nr in nr]
+    nr |= {o.nr for o in l.overforingar.values() if o.fran == anvandare_id}
+    return [{"order_id": h.data.get("order_id") or h.data.get("overforing_id"), "nr": h.nr, "tid": h.tid,
+             "hash": h.hash, "innehall": h.innehall, "data": h.data} for h in kedja.alla(labb().db) if h.nr in nr]
 
 
 @app.get("/liga/{liga_id}/kvitton.json")
@@ -845,6 +902,11 @@ class OrderIn(BaseModel):
     ref: str = ""
 
 
+class OverforingIn(BaseModel):
+    till: str  # smeknamn
+    belopp: str
+
+
 class OrdrarIn(BaseModel):
     ordrar: list[OrderIn]
 
@@ -912,6 +974,7 @@ def api_kurser(fran: date | None = None, ticker: str | None = None, aid: str = D
 def api_portfolj(liga_id: str, aid: str = Depends(api_anvandare)):
     v = liga_vy(api_liga(liga_id, aid), aid)
     return {"kassa": str(v["kassa"]), "varde": str(v["varde"]), "kursdag": str(v["kursdag"]) if v["kursdag"] else None,
+            "avkastning": v["avkastning"], "overfort": str(v["overfort"]),
             "innehav": [{"ticker": i["ticker"], "antal": i["antal"], "kurs": str(i["kurs"]), "varde": str(i["varde"])}
                         for i in v["innehav"]]}
 
@@ -955,9 +1018,30 @@ def api_makulera(liga_id: str, order_id: str, aid: str = Depends(api_anvandare))
     return {"nr": h.nr, "hash": h.hash}
 
 
+@app.get("/api/v1/ligor/{liga_id}/overforingar")
+def api_overforingar(liga_id: str, aid: str = Depends(api_anvandare)):
+    """Dina överföringar, in och ut."""
+    return mina_overforingar(api_liga(liga_id, aid), aid)
+
+
+@app.post("/api/v1/ligor/{liga_id}/overforingar")
+def api_overfor(liga_id: str, body: OverforingIn, aid: str = Depends(api_anvandare)):
+    """Skicka pengar till en annan deltagare (smeknamn). Genomförs vid nästa stängning."""
+    l = api_liga(liga_id, aid)
+    namn = labb().smeknamn()
+    till = [a for a in l.deltagare if namn.get(a, "").lower() == body.till.strip().lower()]
+    if len(till) != 1:
+        raise HTTPException(400, "Ingen deltagare i ligan har det smeknamnet.")
+    try:
+        k = labb().overfor(liga_id, aid, till[0], body.belopp, kanal="api")
+    except Fel as e:
+        raise HTTPException(400, str(e))
+    return {"kvitto": k.som_dict()}
+
+
 @app.get("/api/v1/ligor/{liga_id}/topplista")
-def api_topplista(liga_id: str, aid: str = Depends(api_anvandare)):
-    tl = topplista_vy(api_liga(liga_id, aid))
+def api_topplista(liga_id: str, period: str = "alla", aid: str = Depends(api_anvandare)):
+    tl = topplista_vy(api_liga(liga_id, aid), period)
     return {"preliminar": tl["preliminar"], "dagar": tl["dagar"],
             "rader": [dict(m.__dict__, smeknamn=n) for m, n in tl["rader"]]}
 

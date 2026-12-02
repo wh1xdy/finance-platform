@@ -3,8 +3,10 @@
 
 namn = "Vinterligan 2026/27"
 start = "2026-12-07"
-slut = "2027-01-29"
+# Ingen slut: ligan är öppen, pågår tills vidare och nya deltagare kan gå med när som helst.
 startkapital = "100000"
+# Deltagarna kan skicka pengar till varandra. Avkastning och Sharpe räknas tidsviktat.
+overforingar = true
 # Stockholm Large + Mid Cap (SEK) och S&P 500 + Nasdaq-100 (USD).
 universum = ["stockholm-large-mid", "usa-sp500-ndx100"]
 

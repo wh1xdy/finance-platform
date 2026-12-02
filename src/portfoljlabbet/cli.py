@@ -83,7 +83,9 @@ def liga_skapa(fil):
     with open(fil, "rb") as f:
         p = _kor(lambda: bygg_parametrar(tomllib.load(f), idag_stockholm()))
     k = p["kostnader"]
-    click.echo(f"{p['namn']}: {p['start']} – {p['slut']}, startkapital {p['startkapital']} {p['valuta']}")
+    period = f"{p['start']} – {p['slut']}" if "slut" in p else f"från {p['start']}, ingen slutdag (öppen liga)"
+    click.echo(f"{p['namn']}: {period}, startkapital {p['startkapital']} {p['valuta']}"
+               + (", överföringar mellan deltagare tillåtna" if p.get("overforingar") else ""))
     click.echo(f"Aktier: {len(p['universum']['aktier'])} ({p['universum']['namn']})")
     click.echo(f"Courtage {k['courtage_bps']} punkter (minst {k['courtage_min_kr']} kr), slippage halv spread: "
                + ", ".join(f"≥{int(g) / 1e6:g} MSEK → {b}" for g, b in k["spread_nivaer"]))
@@ -111,7 +113,7 @@ def liga_lista():
     labb = _labb()
     namn = labb.smeknamn()
     for l in labb.tillstand().ligor.values():
-        click.echo(f"{l.id}  {l.namn}  {l.start} – {l.slut}  deltagare: "
+        click.echo(f"{l.id}  {l.namn}  {l.start} – {'' if l.oppen else l.slut}  deltagare: "
                    + ", ".join(namn.get(a, a) for a in l.deltagare))
 
 

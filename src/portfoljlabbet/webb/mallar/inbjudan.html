@@ -8,7 +8,7 @@
   <h1>{{ liga.namn }}</h1>
   <p class="ingress">Handla aktier på Stockholmsbörsen med påhittade pengar och tävla mot dina vänner. Topplistan mäter avkastning i förhållande till risk, inte vem som chansar mest.</p>
   <dl class="nyckeltal-rutnat">
-    <div><dt>Period</dt><dd>{{ p.start|datum }} – {{ p.slut|datum }}</dd></div>
+    <div><dt>Period</dt><dd>{% if liga.oppen %}från {{ p.start|datum }}, ingen slutdag{% else %}{{ p.start|datum }} – {{ p.slut|datum }}{% endif %}</dd></div>
     <div><dt>Startkapital</dt><dd>{{ p.startkapital|kr(0) }}</dd></div>
     <div><dt>Aktier</dt><dd>{{ p.universum.aktier|length }} st, Large och Mid Cap</dd></div>
     <div><dt>Kostnad per affär</dt><dd>{{ (k.courtage_bps|float / 100)|tal(2) }} % + slippage</dd></div>

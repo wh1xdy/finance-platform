@@ -15,6 +15,11 @@ efter stängningen gäller först efter fyllningen.
 Förseglade order (`order_forseglad`) är tidslåst krypterade till drand-rundan
 direkt efter ordertiden och får innehåll först med `order_oppnad`. Bara öppnade
 order fylls; klartexten måste höra till rätt användare, liga och order-id.
+
+En liga utan `slut` är öppen: den pågår tills vidare och nya deltagare kan gå med
+när som helst. Överföringar mellan deltagare (`overforing`, bara om parametern
+`overforingar` är satt) följer samma ordertid som order och genomförs vid
+fyllningen, efter räntan och före affärerna.
 """
 
 from __future__ import annotations
@@ -24,9 +29,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
 
-from portfoljlabbet import forsegling
 from datetime import timedelta
 
+from portfoljlabbet import forsegling
 from portfoljlabbet.kalender import Tillfalle, handelsdagar
 from portfoljlabbet.kedja import Handelse, innehallshash, kanonisk
 from portfoljlabbet.tid import fran_iso
@@ -79,6 +84,24 @@ class Order:
 
 
 @dataclass
+class Overforing:
+    overforing_id: str
+    nr: int
+    tid: str
+    fran: str
+    till: str
+    belopp: Decimal
+    tillfalle: str
+    status: str = "vantar"  # vantar | genomford | avvisad
+    kommentar: str = ""
+    datum: str | None = None
+
+    def som_dict(self) -> dict:
+        return {k: s(v) if isinstance(v, Decimal) else v for k, v in
+                ((k, getattr(self, k)) for k in self.__dataclass_fields__)}
+
+
+@dataclass
 class Deltagare:
     anvandare_id: str
     kassa: Decimal
@@ -100,14 +123,21 @@ class Liga:
     varden: list[tuple[str, dict[str, Decimal], dict[str, Decimal]]] = field(default_factory=list)
     affarer: list[dict] = field(default_factory=list)
     senaste_fyllning_nr: int = 0
+    overforingar: dict[str, Overforing] = field(default_factory=dict)
+    floden: dict[str, dict[str, Decimal]] = field(default_factory=dict)  # datum -> deltagare -> netto in
 
     @property
     def start(self) -> date:
         return date.fromisoformat(self.parametrar["start"])
 
     @property
+    def oppen(self) -> bool:
+        """Ingen slutdag: ligan pågår tills vidare."""
+        return "slut" not in self.parametrar
+
+    @property
     def slut(self) -> date:
-        return date.fromisoformat(self.parametrar["slut"])
+        return date.max if self.oppen else date.fromisoformat(self.parametrar["slut"])
 
     @property
     def minuter_fore(self) -> int:
@@ -136,13 +166,18 @@ class Liga:
         return self.universum[ticker].get("valuta", "SEK")
 
     def forsta_ordertid(self):
-        return min(Tillfalle.for_marknad(handelsdagar(self.start, self.slut, m)[0], m).ordertid(self.minuter_fore)
+        horisont = min(self.slut, self.start + timedelta(days=31))
+        return min(Tillfalle.for_marknad(handelsdagar(self.start, horisont, m)[0], m).ordertid(self.minuter_fore)
                    for m in self.marknader)
 
+    def sista_handelsdagen(self, dag: date, marknad: str) -> bool:
+        return not self.oppen and not handelsdagar(dag + timedelta(days=1), self.slut, marknad)
+
     def slutfort(self) -> bool:
-        """Sant när ligans sista fyllningstillfälle på varje marknad är fyllt."""
-        return all(Tillfalle.for_marknad(handelsdagar(self.start, self.slut, m)[-1], m).nyckel in self.fyllda
-                   for m in self.marknader)
+        """Sant när ligans sista fyllningstillfälle på varje marknad är fyllt. En öppen liga slutar aldrig."""
+        return not self.oppen and all(
+            Tillfalle.for_marknad(handelsdagar(self.start, self.slut, m)[-1], m).nyckel in self.fyllda
+            for m in self.marknader)
 
 
 @dataclass
@@ -200,7 +235,7 @@ class Tillstand:
             return self._avvikelse(h, "okänd liga")
         if d["godkant"] != liga.parametrar_hash:
             return self._avvikelse(h, "deltagaren godkände inte ligans parametrar")
-        if fran_iso(h.tid) >= liga.forsta_ordertid():
+        if not liga.oppen and fran_iso(h.tid) >= liga.forsta_ordertid():
             return self._avvikelse(h, "anslöt efter att ligan startat")
         if d["anvandare_id"] in liga.deltagare:
             return self._avvikelse(h, "redan med i ligan")
@@ -276,6 +311,26 @@ class Tillstand:
             return self._avvikelse(h, "makulering av okänd order")
         if o.status == "oppen" and o.makulerad_nr is None:
             o.makulerad_nr = h.nr
+
+    def _overforing(self, h: Handelse, d: dict) -> None:
+        liga = self.ligor.get(d["liga_id"])
+        if liga is None or not liga.parametrar.get("overforingar"):
+            return self._avvikelse(h, "ligan tillåter inte överföringar")
+        if d["anvandare_id"] not in liga.deltagare or d["till"] not in liga.deltagare or d["till"] == d["anvandare_id"]:
+            return self._avvikelse(h, "överföring mellan några som inte är med i ligan")
+        try:
+            belopp = D(d["belopp"])
+        except (ArithmeticError, TypeError, ValueError):
+            return self._avvikelse(h, "ogiltigt belopp")
+        if not belopp.is_finite() or belopp <= 0 or belopp != kr(belopp) or d["overforing_id"] in liga.overforingar:
+            return self._avvikelse(h, "ogiltigt belopp eller upprepat id")
+        t = Tillfalle.fran_nyckel(d["tillfalle"])
+        if t.marknad not in liga.marknader:
+            return self._avvikelse(h, "okänt tillfälle")
+        if fran_iso(h.tid) >= t.ordertid(liga.minuter_fore):
+            return self._avvikelse(h, "överföringen lades efter ordertiden för sitt tillfälle")
+        liga.overforingar[d["overforing_id"]] = Overforing(d["overforing_id"], h.nr, h.tid, d["anvandare_id"],
+                                                           d["till"], belopp, d["tillfalle"])
 
     def _ordertid_stangd(self, h: Handelse, d: dict) -> None:
         if d["tillfalle"] in self.stangningar:
@@ -379,7 +434,7 @@ class Tillstand:
         status: dict[str, dict] = {}
         oppna = sorted((o for o in liga.ordrar.values() if o.status == "oppen"
                         and Tillfalle.fran_nyckel(o.tillfalle).typ == t.typ), key=lambda o: o.nr)
-        sista_dagen = not handelsdagar(dag + timedelta(days=1), liga.slut, marknad)
+        sista_dagen = liga.sista_handelsdagen(dag, marknad)
         valutor = {v: D(x) for v, x in (meta.get("valutor") or {}).items()}
 
         def fx(ticker: str) -> Decimal | None:
@@ -439,6 +494,22 @@ class Tillstand:
 
         if giltig:
             st = self.stangningar[t.nyckel]
+            # Överföringar som lades före ordertiden, före dagens affärer. Tillfällesnycklarna sorteras
+            # i tidsordning (datum, sedan stangning före stangning_us), så en överföring som inte kunde
+            # genomföras vid sitt tillfälle tas med vid nästa.
+            flyttade = []
+            for o in sorted(liga.overforingar.values(), key=lambda o: o.nr):
+                if o.status != "vantar" or o.tillfalle > t.nyckel or o.nr > st.sista_nr:
+                    continue
+                ok = kassa[o.fran] >= o.belopp
+                if ok:
+                    kassa[o.fran] -= o.belopp
+                    kassa[o.till] += o.belopp
+                flyttade.append({"overforing_id": o.overforing_id, "fran": o.fran, "till": o.till,
+                                 "belopp": s(o.belopp), "status": "genomford" if ok else "avvisad",
+                                 "kommentar": "" if ok else "otillräcklig kassa"})
+            if flyttade:
+                data["overforingar"] = flyttade
             aktuella = [o for o in oppna if o.nr <= st.sista_nr and o.tillfalle <= t.nyckel
                         and (not o.forseglad or o.oppnad)
                         and (o.makulerad_nr is None or o.makulerad_nr > st.sista_nr)]
@@ -530,6 +601,13 @@ class Tillstand:
             o = liga.ordrar[oid]
             for k, v in upd.items():
                 setattr(o, k, v)
+        for f in res.data.get("overforingar", []):
+            o = liga.overforingar[f["overforing_id"]]
+            o.status, o.kommentar, o.datum = f["status"], f["kommentar"], res.data["datum"]
+            if f["status"] == "genomford":
+                flode = liga.floden.setdefault(res.data["datum"], {})
+                flode[o.fran] = flode.get(o.fran, D(0)) - o.belopp
+                flode[o.till] = flode.get(o.till, D(0)) + o.belopp
         liga.fyllda[res.data["tillfalle"]] = nr
         if res.data.get("dagens_ranta"):
             liga.ranta_dagar.add(res.data["datum"])

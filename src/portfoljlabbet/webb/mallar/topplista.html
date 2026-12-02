@@ -3,11 +3,14 @@
 {% block innehall %}
 <div class="sektion-huvud"><h1>Topplista</h1>{% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</div>
 <p class="ingress">Rangordnad efter Sharpekvot: avkastning utöver räntan på kassan, i förhållande till hur mycket portföljen svänger. Jämn utveckling slår vilda chansningar.</p>
+<nav class="chips" aria-label="Period">
+  {% for k, namn in perioder.items() %}<a href="?period={{ k }}" {% if k == tl.period %}aria-current="true"{% endif %}>{{ namn }}</a>{% endfor %}
+</nav>
 
 {% include "_live.html" %}
 
 <section class="sektion" aria-labelledby="sharpe-rubrik">
-  <div class="sektion-huvud"><h2 id="sharpe-rubrik">Ställning efter Sharpe</h2></div>
+  <div class="sektion-huvud"><h2 id="sharpe-rubrik">Ställning efter Sharpe</h2><span class="dampad liten">{{ perioder[tl.period]|lower }}</span></div>
   {% include "_topplista.html" %}
 </section>
 
@@ -46,6 +49,7 @@
   <dl class="regler">
     <dt>Sharpe</dt><dd>Daglig avkastning utöver räntan, delad med hur mycket den varierar, uppräknad till ett år. Över 1 är bra. Över 2 är ovanligt under lång tid.</dd>
     <dt>Sortino</dt><dd>Som Sharpe, men bara nedgångar räknas som risk.</dd>
+    <dt>Avkastning</dt><dd>Tidsviktad: överföringar mellan deltagare ändrar värdet men inte avkastningen.</dd>
     <dt>Volatilitet</dt><dd>Hur mycket portföljens värde svänger, uppräknat till ett år.</dd>
     <dt>Största nedgång</dt><dd>Största fallet från en topp till en senare botten.</dd>
     <dt>Investerat</dt><dd>Genomsnittlig andel av portföljen som legat i aktier.</dd>

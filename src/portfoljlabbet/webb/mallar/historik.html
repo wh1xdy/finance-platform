@@ -31,9 +31,16 @@
   {% endif %}
 </section>
 
+{% if liga.parametrar.overforingar %}
+<section class="sektion" aria-labelledby="ov-rubrik">
+  <div class="sektion-huvud"><h2 id="ov-rubrik">Överföringar</h2><a class="till-hoger liten" href="/liga/{{ liga.id }}/overfor">Skicka pengar</a></div>
+  {% include "_overforingar.html" %}
+</section>
+{% endif %}
+
 <section class="sektion" aria-labelledby="gransk-rubrik">
   <h2 id="gransk-rubrik">Granska</h2>
-  <p>Varje order du lägger får ett kvitto med en hash ur händelsekedjan. Med kvittona och exporten kan du själv räkna om alla portföljer och topplistan, och se att ingen order ändrats eller lagts in i efterhand.</p>
+  <p>Varje order och överföring du lägger får ett kvitto med en hash ur händelsekedjan. Med kvittona och exporten kan du själv räkna om alla portföljer och topplistan, och se att ingen order ändrats eller lagts in i efterhand.</p>
   <p class="knappar"><a class="knapp sekundar" href="/liga/{{ liga.id }}/kvitton.json">Ladda ner mina kvitton</a> <a class="knapp sekundar" href="/liga/{{ liga.id }}/export.json">Ladda ner export</a></p>
   <p class="dampad liten">Så kontrollerar du: <a href="/om#granska">Om Sharpe</a>.</p>
 </section>

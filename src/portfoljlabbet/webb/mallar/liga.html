@@ -11,6 +11,7 @@
     <span><span class="{{ dag|riktning }}">{{ dag_kr|kr_tecken }} ({{ dag|procent(2, true) }})</span> <span class="dampad">senaste dagen</span></span>
     {% endif %}
     <span><span class="{{ avkastning|riktning }}">{{ avkastning_kr|kr_tecken }} ({{ avkastning|procent(2, true) }})</span> <span class="dampad">sedan start</span></span>
+    {% if overfort %}<span><span class="tal">{{ overfort|kr_tecken(0) }}</span> <span class="dampad">överfört</span></span>{% endif %}
   </p>
   <p class="dampad liten" data-graf-datum>{% if kursdag %}Stängningskurser {{ kursdag|datum }}{% else %}Ligan startar {{ liga.start|datum }}{% endif %}</p>
   {{ graf }}
@@ -58,6 +59,7 @@
   </ul>
   <p class="dampad liten">Order fylls till stängningskursen och förseglas, så att ingen kan se dem innan dess.</p>
   {% endif %}
+  {% if liga.parametrar.overforingar %}<p class="liten"><a href="/liga/{{ liga.id }}/overfor">Skicka pengar till en annan deltagare</a></p>{% endif %}
 </section>
 {% endif %}
 
@@ -65,6 +67,13 @@
 <section class="sektion" aria-labelledby="order-rubrik">
   <div class="sektion-huvud"><h2 id="order-rubrik">Väntande order</h2></div>
   {% include "_oppna.html" %}
+</section>
+{% endif %}
+
+{% if overforingar %}
+<section class="sektion" aria-labelledby="ov-rubrik">
+  <div class="sektion-huvud"><h2 id="ov-rubrik">Väntande överföringar</h2><a class="till-hoger liten" href="/liga/{{ liga.id }}/overfor">Alla</a></div>
+  {% include "_overforingar.html" %}
 </section>
 {% endif %}
 

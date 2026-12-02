@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from portfoljlabbet import statistik
 from portfoljlabbet.motor import Liga, Tillstand
 
 
@@ -121,17 +122,30 @@ def varde_serie(l: Liga, anvandare_id: str) -> list[tuple[str, float]]:
 
 
 def dagsforandring(l: Liga, anvandare_id: str) -> tuple[float | None, Decimal | None]:
-    s = [v[anvandare_id] for _, v, _ in l.varden if anvandare_id in v]
+    """Senaste handelsdagens förändring, utan dagens överföringar."""
+    s = [(d, v[anvandare_id]) for d, v, _ in l.varden if anvandare_id in v]
     if not s:
         return None, None
-    fore = s[-2] if len(s) > 1 else l.startkapital
-    return float(s[-1] / fore - 1), s[-1] - fore
+    fore = s[-2][1] if len(s) > 1 else l.startkapital
+    andring = s[-1][1] - l.floden.get(s[-1][0], {}).get(anvandare_id, Decimal(0)) - fore
+    return (float(andring / fore) if fore > 0 else None), andring
+
+
+def overfort(l: Liga, anvandare_id: str) -> Decimal:
+    """Summan av genomförda överföringar in minus ut."""
+    return sum((f.get(anvandare_id, Decimal(0)) for f in l.floden.values()), Decimal(0))
 
 
 def index_serier(l: Liga, namn: dict[str, str], egen: str | None) -> list[dict]:
-    """Alla deltagares värde som index (start = 100), för topplistans graf."""
+    """Alla deltagares tidsviktade avkastning som index (start = 100), för topplistans graf.
+    Alla serier har samma datum: den som gick med senare står på 100 fram till dess."""
     serier = []
     for i, a in enumerate(sorted(l.deltagare, key=lambda a: (a != egen, namn.get(a, a)))):
-        pts = [("Start", 100.0)] + [(d, float(v[a] / l.startkapital * 100)) for d, v, _ in l.varden if a in v]
+        r = {d: x for d, x, _, _ in statistik.dagar(l, a)}
+        pts, idx = [("Start", 100.0)], 100.0
+        for d, _, _ in l.varden:
+            if r.get(d) is not None:
+                idx *= 1 + r[d]
+            pts.append((d, idx))
         serier.append({"namn": namn.get(a, "?"), "punkter": pts, "klass": f"s{i % 6}", "egen": a == egen})
     return serier

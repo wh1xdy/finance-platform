@@ -18,6 +18,7 @@ from decimal import Decimal
 
 import httpx
 
+from portfoljlabbet import statistik
 from portfoljlabbet.kalender import NEW_YORK, handelsdag, stangningstid
 from portfoljlabbet.kurser.yahoo import ANVANDARAGENT
 from portfoljlabbet.motor import Liga, Tillstand
@@ -104,11 +105,14 @@ def stallning(l: Liga, t: Tillstand, namn: dict[str, str], egen: str | None,
             f = Decimal(1) if valuta == "SEK" else fx.get(valuta)
             if kurs is not None and f is not None:
                 varde += q * kurs * f
+        # Tidsviktat: dagens överföringar (genomförda vid en stängning i dag) räknas bort.
         tidigare = [v[a] for d, v, _ in l.varden if a in v and d < idag.isoformat()]
         ref = tidigare[-1] if tidigare else l.startkapital
-        rader.append({"namn": namn.get(a, "?"), "egen": a == egen, "varde": float(varde),
-                      "idag": float(varde / ref - 1), "sedan_start": float(varde / l.startkapital - 1)})
-    rader.sort(key=lambda r: -r["varde"])
+        flode = l.floden.get(idag.isoformat(), {}).get(a, Decimal(0))
+        i_dag = float((varde - flode) / ref - 1) if ref > 0 else 0.0
+        rader.append({"namn": namn.get(a, "?"), "egen": a == egen, "varde": float(varde), "idag": i_dag,
+                      "sedan_start": statistik.index(l, a, idag.isoformat()) * (1 + i_dag) - 1})
+    rader.sort(key=lambda r: -r["sedan_start"])
     return {"rader": rader, "kurstid": datetime.fromtimestamp(kurstid, timezone.utc).isoformat() if kurstid else None,
             "oppet": oppna_marknader(nu(), l.marknader)}
 
