@@ -25,6 +25,10 @@ Löpande fyllning (parametern fyllning.typ = "lopande"): en order (`order_lopand
 avslutet i första hela minuten minst `min_sekunder` efter den externa tidsstämpeln som täcker den,
 enligt minutdata (`minutkurser`). Blir det inget avslut fylls den till dagens stängningskurs.
 Löpande order kan inte makuleras. Utdelningar och splittar räknas på innehavet vid dagens början.
+
+Avnotering (parametern `avnotering_dagar`): saknar en aktie kurs de N senaste handelsdagarna på sin
+börs räknas den som avnoterad. Innehavet görs om till kassa till sista kursen (som ett kontant uppköp),
+och order i aktien avvisas.
 """
 
 from __future__ import annotations
@@ -132,7 +136,8 @@ class Liga:
     senaste_fyllning_nr: int = 0
     overforingar: dict[str, Overforing] = field(default_factory=dict)
     floden: dict[str, dict[str, Decimal]] = field(default_factory=dict)  # datum -> deltagare -> netto in
-    bolagshandelser: list[dict] = field(default_factory=list)  # utdelningar och splittar, med datum
+    bolagshandelser: list[dict] = field(default_factory=list)  # utdelningar, splittar och avnoteringar, med datum
+    avnoterade: set[str] = field(default_factory=set)
     ranta: dict[str, Decimal] = field(default_factory=dict)  # deltagare -> summa ränta på kassan
 
     @property
@@ -587,6 +592,21 @@ class Tillstand:
                     kassa[a] += r
                     data["ranta"][a] = s(r)
 
+        # Avnoteringar: innehavet blir kassa till sista kursen, före dagens affärer.
+        nya = self._avnoterade(liga, marknad, dag)
+        for ticker, senast in nya:
+            for a in deltagare:
+                q = innehav[a].get(ticker, 0)
+                if q and senast is not None and fx(ticker):
+                    belopp = kr(q * senast * fx(ticker))
+                    kassa[a] += belopp
+                    del innehav[a][ticker]
+                    data["bolagshandelser"].append({"anvandare_id": a, "ticker": ticker, "typ": "avnotering",
+                                                    "antal": q, "kurs": s(senast), "belopp": s(belopp)})
+        if nya:
+            data["avnoteringar"] = [ticker for ticker, _ in nya]
+        avnoterade = liga.avnoterade | {ticker for ticker, _ in nya}
+
         giltig, orsak = self.giltighet(liga, t)
         data["giltig"], data["orsak"] = giltig, orsak
 
@@ -613,6 +633,9 @@ class Tillstand:
                         and (o.makulerad_nr is None or o.makulerad_nr > st.sista_nr)]
         else:
             aktuella = []
+        for o in [o for o in aktuella if o.ticker in avnoterade]:
+            aktuella.remove(o)
+            status[o.order_id] = {"status": "avvisad", "kommentar": "aktien är avnoterad"}
         aktuella_id = {o.order_id for o in aktuella}
         # Säljorder först, så att köp kan använda frigjord kassa. Inom sidan i kedjeordning.
         for o in sorted(aktuella, key=lambda o: (o.sida != "salj", o.nr)):
@@ -628,6 +651,9 @@ class Tillstand:
         # ligger efter fyllningstiden. Gäller oavsett tillfällets giltighet (ordern bevisades i förväg).
         if liga.lopande:
             for o in sorted(self._vantande_lopande(liga, marknad, dag), key=lambda o: (o.fylls_fran, o.sida != "salj", o.nr)):
+                if o.ticker in avnoterade:
+                    status[o.order_id] = {"status": "avvisad", "kommentar": "aktien är avnoterad"}
+                    continue
                 kurs = kurser.get(o.ticker)
                 valutakurs = fx(o.ticker)
                 if not kurs or not valutakurs:
@@ -655,6 +681,25 @@ class Tillstand:
                     varde += q * k_ * f_
             data["varden"][a] = {"kassa": s(kassa[a]), "totalt": s(kr(varde))}
         return _Resultat(data, kassa, innehav, status)
+
+    def _avnoterade(self, liga: Liga, marknad: str, dag: date) -> list[tuple[str, Decimal | None]]:
+        """Aktier på marknaden som saknar kurs de N senaste handelsdagarna (med kurser) till och med dag,
+        och deras sista kända kurs. Bara ligor med parametern avnotering_dagar."""
+        n = liga.parametrar.get("avnotering_dagar")
+        if not n:
+            return []
+        dagar = sorted(d for (d, m), meta in self.kursmeta.items()
+                       if m == marknad and d <= dag and not meta.get("ingen_handel"))[-int(n):]
+        if len(dagar) < int(n):
+            return []
+        ut = []
+        for ticker, a in sorted(liga.universum.items()):
+            if a.get("marknad", "STO") != marknad or ticker in liga.avnoterade:
+                continue
+            if any(ticker in self.kurser.get(d, {}) for d in dagar):
+                continue
+            ut.append((ticker, self.kurs(ticker, dag)))
+        return ut
 
     def _affar(self, liga: Liga, o: Order, stang: Decimal, valutakurs: Decimal, dag: date,
                kassa: dict[str, Decimal], innehav: dict[str, dict[str, int]]) -> tuple[dict, dict]:
@@ -735,6 +780,7 @@ class Tillstand:
             liga.ranta_dagar.add(res.data["datum"])
         liga.affarer.extend(dict(r, datum=res.data["datum"]) for r in res.data["affarer"])
         liga.bolagshandelser.extend(dict(b, datum=res.data["datum"]) for b in res.data["bolagshandelser"])
+        liga.avnoterade.update(res.data.get("avnoteringar", []))
         for a, r in res.data["ranta"].items():
             liga.ranta[a] = liga.ranta.get(a, D(0)) + D(r)
         if res.data["varden"]:

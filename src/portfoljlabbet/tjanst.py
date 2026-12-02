@@ -75,6 +75,8 @@ def standardparametrar() -> dict:
         },
         "order": {"max_oppna_per_deltagare": 2000, "hela_aktier": True, "blankning": False},
         "overforingar": False,
+        # Aktie utan kurs så här många handelsdagar i följd räknas som avnoterad och blir kassa.
+        "avnotering_dagar": 10,
     }
 
 
@@ -98,6 +100,8 @@ def bygg_parametrar(fil: dict, idag: date) -> dict:
         raise Fel("Slutdagen måste vara efter startdagen.")
     if not isinstance(p["overforingar"], bool):
         raise Fel("overforingar ska vara true eller false.")
+    if not isinstance(p["avnotering_dagar"], int) or not 3 <= p["avnotering_dagar"] <= 60:
+        raise Fel("avnotering_dagar ska vara ett heltal mellan 3 och 60.")
     if start < idag:
         raise Fel("Startdagen har redan passerat.")
     if Decimal(p["startkapital"]) <= 0:
@@ -449,6 +453,8 @@ class Labb:
                     antal = 0
                 if ticker not in uni:
                     raise Fel(f"Order {i}: {ticker or '(tom)'} finns inte i ligans aktieurval.")
+                if ticker in liga.avnoterade:
+                    raise Fel(f"Order {i}: {ticker} är avnoterad och går inte att handla.")
                 if sida is None:
                     raise Fel(f"Order {i}: sida ska vara kop eller salj.")
                 if not 1 <= antal <= MAX_ANTAL:

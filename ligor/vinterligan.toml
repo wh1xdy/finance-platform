@@ -17,6 +17,8 @@ riskfri_ranta_ar = "0.02"
 # Andel av portföljen som i snitt måste vara investerad för att rankas överst.
 min_investeringsgrad = "0.5"
 min_dagar_for_rankning = 20
+# Aktie utan kurs så här många handelsdagar i följd räknas som avnoterad: innehavet blir kassa till sista kursen.
+avnotering_dagar = 10
 
 [fyllning]
 typ = "stangning"

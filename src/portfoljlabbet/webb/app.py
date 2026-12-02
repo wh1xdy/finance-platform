@@ -754,6 +754,19 @@ def aktier_sida(request: Request, liga_id: str, sortera: str = "", marknad: str 
                 extremnyckel=any(v.nyckel in EXTREM for v in villkor) or sortera in ("pe", "tillvaxt", "roic", "evebit"))
 
 
+def senaste_kurs(l: Liga, ticker: str) -> dict | None:
+    """I ligor med löpande fyllning: senaste kursen under dagen (Yahoo, cachad två minuter), så att
+    priset man ser ligger nära det man får. Oslo är cirka 15 minuter fördröjt hos Yahoo."""
+    sym = l.universum[ticker].get("yahoo")
+    if not l.lopande or not sym:
+        return None
+    v = livekurser.hamta({sym}).get(sym)
+    if not v or not v[1]:
+        return None
+    from datetime import datetime, timezone
+    return {"kurs": Decimal(str(v[0])), "tid": datetime.fromtimestamp(v[1], timezone.utc).isoformat()}
+
+
 @app.get("/liga/{liga_id}/aktie/{ticker}", response_class=HTMLResponse)
 def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m", s=Depends(kraver_inloggning)):
     l = min_liga(liga_id, s)
@@ -808,8 +821,9 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
         profil=md.get("profil") or {}, sektor_sv=sektorer.SEKTORER.get((md.get("profil") or {}).get("sektor", ""), ""),
         kategori=sektorer.KATEGORIER.get(sektorer.kategori({ticker: md.get("profil") or {}}, ticker) or "", ("",))[0],
         rad=rad, kassa=l.deltagare[aid].kassa, spread=spread, nasta=nasta,
-        ordertid=lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
-        ordertid_iso=nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,
+        ordertid=lokal(nasta.ordertid(l.minuter_fore)) if nasta and not l.lopande else None,
+        ordertid_iso=nasta.ordertid(l.minuter_fore).isoformat() if nasta and not l.lopande else None,
+        senast=senaste_kurs(l, ticker), avnoterad=ticker in l.avnoterade,
         forsegling=labb().forsegling_info(l, marknad), courtage_bps=l.parametrar["kostnader"]["courtage_bps"],
         marknad=marknad, valuta=valuta, fx=fx, vaxling_bps=l.parametrar["kostnader"].get("vaxling_bps", "0"),
         mina_oppna=[o for o in l.ordrar.values() if o.anvandare_id == aid and o.status == "oppen"
@@ -1012,14 +1026,30 @@ def api_aktier(liga_id: str, aid: str = Depends(api_anvandare)):
 
 @app.get("/api/v1/kurser")
 def api_kurser(fran: date | None = None, ticker: str | None = None, aid: str = Depends(api_anvandare)):
-    """Registrerade stängningskurser och volymer (samma som motorn använder)."""
+    """Registrerade stängningskurser och volymer (samma som motorn använder), alla marknader per datum."""
     t = labb().tillstand()
     ut = {}
     for d in sorted(t.kurser):
-        if fran and d < fran or t.kursmeta[d].get("ingen_handel"):
+        # Metadata ligger per datum och marknad; en dag utan handel på alla marknader har inga kurser.
+        if fran and d < fran or not t.kurser[d]:
             continue
         k = t.kurser[d]
         ut[d.isoformat()] = {ticker: k[ticker]} if ticker and ticker in k else ({} if ticker else k)
+    return ut
+
+
+@app.get("/api/v1/kursmeta")
+def api_kursmeta(fran: date | None = None, aid: str = Depends(api_anvandare)):
+    """Per datum och marknad: utdelningar och splittar (x-dag = datum), valutakurser (SEK per enhet),
+    om börsen var stängd, handelns slut och källans råa svar (SHA-256). Samma som motorn använder."""
+    t = labb().tillstand()
+    ut: dict[str, dict] = {}
+    for (d, m), meta in sorted(t.kursmeta.items()):
+        if fran and d < fran:
+            continue
+        ut.setdefault(d.isoformat(), {})[m] = {k: meta.get(k) for k in (
+            "utdelningar", "splittar", "valutor", "ingen_handel", "handelns_slut", "senast_handlad", "kalla",
+            "ra_sha256") if meta.get(k) is not None}
     return ut
 
 

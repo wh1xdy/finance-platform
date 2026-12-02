@@ -20,11 +20,13 @@
 </section>
 
 <aside class="orderpanel" aria-labelledby="order-rubrik">
-  {% if nasta and (forsegling or liga.lopande) %}
+  {% if avnoterad %}
+  <p class="meddelande">{{ ticker }} är avnoterad (ingen kurs på {{ liga.parametrar.avnotering_dagar }} handelsdagar). Innehav gjordes om till kassa till sista kursen.</p>
+  {% elif nasta and (forsegling or liga.lopande) %}
   <h2 id="order-rubrik" class="dold">Handla {{ ticker }}</h2>
   <form method="post" action="/liga/{{ liga.id }}/{{ 'order' if liga.lopande else 'forseglad' }}" id="orderformular"
         {% if liga.lopande %}data-lopande="1"{% else %}data-runda="{{ forsegling.runda }}"{% endif %} data-liga="{{ liga.id }}" data-anvandare="{{ s.anvandare_id }}"
-        data-ticker="{{ ticker }}" data-kurs="{{ k.kurs or 0 }}" data-slippage="{{ spread / 2 }}"
+        data-ticker="{{ ticker }}" data-kurs="{{ (senast.kurs if senast else k.kurs) or 0 }}" data-slippage="{{ spread / 2 }}"
         data-courtage="{{ courtage_bps }}" data-kassa="{{ kassa }}" data-innehav="{{ rad.antal if rad else 0 }}"
         data-valuta="{{ valuta }}" data-fx="{{ fx or 0 }}" data-vaxling="{{ vaxling_bps if valuta != 'SEK' else 0 }}" data-marknad="{{ marknad }}">
     <input type="hidden" name="csrf" value="{{ s.csrf }}"><input type="hidden" name="tillbaka" value="{{ request.url.path }}">
@@ -52,7 +54,8 @@
     </div>
     <dl class="uppskattning" aria-live="polite">
       <div><dt>Antal</dt><dd data-u="antal">–</dd></div>
-      <div><dt>{{ 'Senaste stängningskurs' if liga.lopande else 'Senaste kurs' }}</dt><dd>{{ k.kurs|tal(2) }} {{ 'kr' if valuta == 'SEK' else valuta }}</dd></div>
+      {% if senast %}<div><dt>Senaste kurs <span class="dampad">kl. {{ senast.tid|lokaltid }}{% if marknad == 'OSL' %}, 15 min fördröjd{% endif %}</span></dt><dd>{{ senast.kurs|tal(2) }} {{ 'kr' if valuta == 'SEK' else valuta }}</dd></div>
+      {% else %}<div><dt>{{ 'Senaste stängningskurs' if liga.lopande else 'Senaste kurs' }}</dt><dd>{{ k.kurs|tal(2) }} {{ 'kr' if valuta == 'SEK' else valuta }}</dd></div>{% endif %}
       {% if valuta != 'SEK' %}<div><dt>Valutakurs</dt><dd>{{ fx|tal(4) if fx else '–' }} kr/{{ valuta }}</dd></div>{% endif %}
       <div><dt>Slippage <span class="dampad">({{ (spread / 200)|tal(3) }} %)</span></dt><dd data-u="slippage">–</dd></div>
       <div><dt>Courtage <span class="dampad">({{ (courtage_bps|float / 100)|tal(2) }} %)</span></dt><dd data-u="courtage">–</dd></div>

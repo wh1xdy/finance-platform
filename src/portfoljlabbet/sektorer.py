@@ -96,7 +96,7 @@ def andelar(liga: Liga, t: Tillstand, profiler: dict[str, dict], anvandare_id: s
     räknas inte. {"dagar", "snitt": {kategori: andel}, "nu": {kategori: andel} eller None}."""
     affarer = sorted((a for a in liga.affarer if a["anvandare_id"] == anvandare_id and a.get("antal")),
                      key=lambda a: a["datum"])
-    splittar = [b for b in liga.bolagshandelser if b["anvandare_id"] == anvandare_id and b.get("typ") == "split"]
+    splittar = [b for b in liga.bolagshandelser if b["anvandare_id"] == anvandare_id and b.get("typ") in ("split", "avnotering")]
     innehav: dict[str, int] = {}
     i = 0
     summa = {k: 0.0 for k in KATEGORIER}
@@ -106,7 +106,7 @@ def andelar(liga: Liga, t: Tillstand, profiler: dict[str, dict], anvandare_id: s
             continue
         for b in splittar:
             if b["datum"] == d:
-                innehav[b["ticker"]] = int(b["efter"])
+                innehav[b["ticker"]] = int(b["efter"]) if b["typ"] == "split" else 0
         while i < len(affarer) and affarer[i]["datum"] <= d:
             a = affarer[i]
             innehav[a["ticker"]] = innehav.get(a["ticker"], 0) + (a["antal"] if a["sida"] == "kop" else -a["antal"])

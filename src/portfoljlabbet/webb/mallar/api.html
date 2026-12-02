@@ -16,6 +16,9 @@
     <dt>GET /api/v1/ligor/{liga}/order?status=oppen</dt><dd>Dina order.</dd>
     <dt>POST /api/v1/ligor/{liga}/order</dt><dd>1–500 order på en gång, allt eller inget. Svaret är kvitton; spara dem. Ordern är inte krypterad: den som driver servern kan läsa den före ordertiden. De andra deltagarna ser den först när den fyllts.</dd>
     <dt>POST /api/v1/ligor/{liga}/forseglade</dt><dd>Förseglade order, som webben använder: krypterade med tlock till drand-rundan i <code>forsegling</code> under ligans <code>marknader</code>, så att ingen, inte heller servern, kan läsa dem före ordertiden.</dd>
+    <dt>GET /api/v1/kurser?fran=ÅÅÅÅ-MM-DD&amp;ticker=…</dt><dd>Registrerade stängningskurser och volymer per datum, alla marknader.</dd>
+    <dt>GET /api/v1/kursmeta?fran=ÅÅÅÅ-MM-DD</dt><dd>Per datum och marknad: utdelningar och splittar (x-dag), valutakurser (SEK per enhet), stängda dagar och källans hash.</dd>
+    <dt>GET /api/v1/ligor/{liga}/export</dt><dd>Hela kedjan som ligan ser den. Med <code>portfoljlabbet.granskning.ombyggt(export["kedja"])</code> räknar du om ligan exakt som motorn: kassor, innehav, fyllningar, avnoteringar.</dd>
     <dt>DELETE /api/v1/ligor/{liga}/order/{order_id}</dt><dd>Makulera före ordertiden.</dd>
     <dt>GET /api/v1/ligor/{liga}/topplista</dt><dd>Sharpe, Sortino, volatilitet, största nedgång.</dd>
     <dt>GET /api/v1/ligor/{liga}/kvitton · /export</dt><dd>Kvitton och export för granskning.</dd>

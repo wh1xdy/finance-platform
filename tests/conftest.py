@@ -36,6 +36,7 @@ class FalskKalla:
         # AAPL 300, valutor fasta; CCC handlas aldrig (illikvid).
         self.minuter: dict[str, dict[int, tuple[str, int]]] = {}
         self.minutanrop = 0
+        self.borta: dict[str, date] = {}  # ticker -> första dagen utan kurs (avnoterad)
 
     def hamta_minuter(self, symboler, fran, till):
         self.minutanrop += 1
@@ -77,7 +78,7 @@ class FalskKalla:
                 kurser["_FX_USD"] = {"stangning": "10", "volym": 0}
                 kurser["EQNR"] = {"stangning": "250", "volym": 5_000_000}
                 kurser["_FX_NOK"] = {"stangning": "0.9", "volym": 0}
-                kurser = {t: v for t, v in kurser.items() if t in symboler}
+                kurser = {t: v for t, v in kurser.items() if t in symboler and not (t in self.borta and d >= self.borta[t])}
                 marknad = "US" if "AAPL" in symboler else "OSL" if "EQNR" in symboler else "STO"
                 slut = stangningstid(d, marknad).astimezone(timezone.utc)
                 dag = Dag(d, kurser, slut.isoformat(timespec="seconds"),
