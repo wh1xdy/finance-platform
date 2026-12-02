@@ -25,7 +25,7 @@
   <p>Ladda ner kvitton och export under fliken Historik i din liga. Sedan, med Python installerat:</p>
   <pre>pip install git+https://github.com/wh1xdy/finance-platform
 labbet verifiera-export export.json --kvitton kvitton.json --openssl --tlock</pre>
-  <p>Exporten visar allt i ligan fram till senaste fyllningen. Andras order som ännu inte fyllts visas bara som hashar, så att ingen kan kopiera dem innan de fyllts.</p>
+  <p>Exporten visar ligans händelser i klartext. Andras order syns först när deras eget fyllningstillfälle har fyllts; fram till dess visas de bara som hashar, så att ingen kan kopiera dem. En fyllning i Stockholm visar alltså inte kvällens order för USA.</p>
 </section>
 <section class="kort" id="integritet">
   <h2>Integritet</h2>

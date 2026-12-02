@@ -1,8 +1,9 @@
 """Granskning: export av kedjan för en ligamedlem, och kontroll av export och kvitton.
 
-Exporten visar allt i ligan fram till senaste fyllningen i klartext. Order som
-ännu inte fyllts (andras), andra ligors händelser och kontohändelser för andra
-visas bara som hashar – kedjan går ändå att räkna om från första händelsen.
+Exporten visar ligans händelser i klartext. Andras order, öppningar och makuleringar
+syns först när orderns eget tillfälle har fyllts; en fyllning i Stockholm visar alltså
+inte kvällens USA-order. Andra ligors händelser och kontohändelser för andra visas bara
+som hashar – kedjan går ändå att räkna om från första händelsen.
 """
 
 from __future__ import annotations
@@ -12,19 +13,24 @@ from pathlib import Path
 
 from portfoljlabbet import Fel, forsegling, kedja, stampel
 from portfoljlabbet.kedja import Handelse
-from portfoljlabbet.motor import Tillstand
+from portfoljlabbet.motor import Liga, Tillstand
 from portfoljlabbet.statistik import topplista
 
 OPPNA_TYPER = {"kurser", "ordertid_stangd", "tidsstampel"}
 LIGATYPER = {"liga_skapad", "medlem", "order", "order_forseglad", "order_oppnad", "order_makulerad", "fyllning"}
 
 
-def synlig(h: Handelse, liga_id: str, anvandare_id: str | None, senaste_fyllning: int, medlemmar: set[str]) -> bool:
+def synlig(h: Handelse, liga: Liga, anvandare_id: str | None, medlemmar: set[str]) -> bool:
     if h.typ in OPPNA_TYPER:
         return True
     d = h.data or {}
-    if h.typ in LIGATYPER and d.get("liga_id") == liga_id:
-        return h.nr <= senaste_fyllning or h.typ in ("liga_skapad", "medlem") or d.get("anvandare_id") == anvandare_id
+    if h.typ in LIGATYPER and d.get("liga_id") == liga.id:
+        if h.typ in ("liga_skapad", "medlem", "fyllning"):
+            return True
+        o = liga.ordrar.get(d.get("order_id"))
+        agare = d.get("anvandare_id") or (o.anvandare_id if o else None)
+        tillfalle = d.get("tillfalle") or (o.tillfalle if o else None)
+        return agare == anvandare_id or tillfalle in liga.fyllda
     if h.typ == "losenord_aterstallning":
         return d.get("anvandare_id") in medlemmar
     return False
@@ -33,7 +39,7 @@ def synlig(h: Handelse, liga_id: str, anvandare_id: str | None, senaste_fyllning
 def exportera(labb, liga_id: str, anvandare_id: str | None) -> dict:
     liga = labb.liga(liga_id)
     medlemmar = set(liga.deltagare)
-    poster = [h.som_dict(dold=not synlig(h, liga_id, anvandare_id, liga.senaste_fyllning_nr, medlemmar))
+    poster = [h.som_dict(dold=not synlig(h, liga, anvandare_id, medlemmar))
               for h in kedja.alla(labb.db)]
     stamplar = []
     for p in poster:

@@ -18,7 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerificationError, VerifyMismatchError
+from argon2.exceptions import VerificationError
 
 from portfoljlabbet import Fel, db as dbmod, forsegling, kalender, kedja, universum
 from portfoljlabbet.config import Konfig, konfig as las_konfig
@@ -31,7 +31,23 @@ from portfoljlabbet.tid import STOCKHOLM, fran_iso, iso, nu
 HISTORIKDAGAR = 25
 MAX_ANTAL = 10_000_000
 SMEKNAMN = re.compile(r"^[A-Za-z0-9åäöÅÄÖ_\-]{2,20}$")
+MAX_LOSENORD = 256
 _ph = PasswordHasher()
+# Argon2 tar 64 MB minne per beräkning. Högst två åt gången, så att en våg av
+# inloggningsförsök inte kan tömma serverns minne.
+_argon = threading.BoundedSemaphore(2)
+
+
+def _hasha(losenord: str) -> str:
+    with _argon:
+        return _ph.hash(losenord)
+
+
+def _kontrollera_losenord(losenord: str) -> None:
+    if len(losenord) < 10:
+        raise Fel("Lösenordet ska vara minst 10 tecken.")
+    if len(losenord) > MAX_LOSENORD:
+        raise Fel(f"Lösenordet får vara högst {MAX_LOSENORD} tecken.")
 
 
 def _h(s: str) -> str:
@@ -197,26 +213,27 @@ class Labb:
     def skapa_anvandare(self, smeknamn: str, losenord: str, admin: bool = False) -> str:
         if not SMEKNAMN.match(smeknamn):
             raise Fel("Smeknamnet ska vara 2–20 tecken: bokstäver, siffror, - och _.")
-        if len(losenord) < 10:
-            raise Fel("Lösenordet ska vara minst 10 tecken.")
+        _kontrollera_losenord(losenord)
         if self.db.execute("SELECT 1 FROM anvandare WHERE smeknamn = ?", (smeknamn,)).fetchone():
             raise Fel("Smeknamnet är upptaget.")
         aid = "u_" + secrets.token_hex(8)
         self.db.execute("INSERT INTO anvandare (id, smeknamn, losenord, admin, skapad) VALUES (?, ?, ?, ?, ?)",
-                        (aid, smeknamn, _ph.hash(losenord), int(admin), iso(nu())))
+                        (aid, smeknamn, _hasha(losenord), int(admin), iso(nu())))
         return aid
 
     def logga_in(self, smeknamn: str, losenord: str) -> str:
-        nyckel = smeknamn.lower()
+        r = self.db.execute("SELECT * FROM anvandare WHERE smeknamn = ? AND borttagen IS NULL", (smeknamn,)).fetchone()
+        if r is None or len(losenord) > MAX_LOSENORD:
+            raise Fel("Fel smeknamn eller lösenord.")
+        # Spärren gäller kontot (bara befintliga konton räknas, så listan kan inte växa obegränsat).
+        nyckel = r["id"]
         nar = nu()
         fel = [t for t in self._inloggningsfel.get(nyckel, []) if nar - t < timedelta(minutes=15)]
         if len(fel) >= 10:
             raise Fel("För många misslyckade försök. Vänta en kvart.")
-        r = self.db.execute("SELECT * FROM anvandare WHERE smeknamn = ? AND borttagen IS NULL", (smeknamn,)).fetchone()
         try:
-            if r is None:
-                raise VerifyMismatchError
-            _ph.verify(r["losenord"], losenord)
+            with _argon:
+                _ph.verify(r["losenord"], losenord)
         except VerificationError:
             fel.append(nar)
             self._inloggningsfel[nyckel] = fel
@@ -243,9 +260,8 @@ class Labb:
         self.db.execute("DELETE FROM session WHERE token_hash = ?", (_h(token),))
 
     def byt_losenord(self, anvandare_id: str, nytt: str) -> None:
-        if len(nytt) < 10:
-            raise Fel("Lösenordet ska vara minst 10 tecken.")
-        self.db.execute("UPDATE anvandare SET losenord = ? WHERE id = ?", (_ph.hash(nytt), anvandare_id))
+        _kontrollera_losenord(nytt)
+        self.db.execute("UPDATE anvandare SET losenord = ? WHERE id = ?", (_hasha(nytt), anvandare_id))
         self.db.execute("DELETE FROM session WHERE anvandare_id = ?", (anvandare_id,))
 
     def ny_api_nyckel(self, anvandare_id: str, namn: str) -> str:

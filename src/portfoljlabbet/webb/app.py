@@ -145,9 +145,28 @@ async def sakerhetshuvuden(request: Request, call_next):
     svar.headers["X-Content-Type-Options"] = "nosniff"
     svar.headers["Referrer-Policy"] = "no-referrer"
     svar.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-    if request.url.path.startswith(("/api/", "/liga/", "/konto")):
+    if labb().konfig.saker_cookie:
+        svar.headers["Strict-Transport-Security"] = "max-age=31536000"
+    if request.url.path.startswith(("/api/", "/liga/", "/konto", "/inbjudan/", "/aterstall/")):
         svar.headers["Cache-Control"] = "no-store"
     return svar
+
+
+def eget_ursprung(request: Request) -> bool:
+    """Webbläsare skickar Origin med varje POST. Kommer formuläret från en annan sajt
+    avvisas det, även inloggningen (som saknar CSRF-token eftersom ingen session finns än)."""
+    ursprung = request.headers.get("origin")
+    if ursprung is None:
+        return request.headers.get("sec-fetch-site") in (None, "same-origin", "none")
+    return ursprung in (labb().konfig.bas_url, f"{request.url.scheme}://{request.headers.get('host', '')}")
+
+
+@app.middleware("http")
+async def samma_ursprung(request: Request, call_next):
+    if request.method not in ("GET", "HEAD", "OPTIONS") and not request.url.path.startswith("/api/") \
+            and not eget_ursprung(request):
+        return HTMLResponse("<p>Formuläret skickades från en annan webbplats och avvisades.</p>", status_code=403)
+    return await call_next(request)
 
 
 # ---------- sessioner ----------
@@ -187,6 +206,12 @@ def satt_session(svar: Response, anvandare_id: str) -> Response:
     token, _ = labb().ny_session(anvandare_id)
     svar.set_cookie(cookienamn(), token, max_age=30 * 86400, httponly=True, samesite="lax",
                     secure=labb().konfig.saker_cookie, path="/")
+    return svar
+
+
+def rensa_session(svar: Response) -> Response:
+    """En __Host-kaka kan bara skrivas över med Secure satt, annars ignorerar webbläsaren raderingen."""
+    svar.delete_cookie(cookienamn(), path="/", secure=labb().konfig.saker_cookie, httponly=True, samesite="lax")
     return svar
 
 
@@ -270,9 +295,7 @@ def logga_in(request: Request, smeknamn: str = Form(""), losenord: str = Form(""
 def logga_ut(request: Request, csrf: str = Form(""), s=Depends(kraver_inloggning)):
     kolla_csrf(s, csrf)
     labb().avsluta_session(request.cookies.get(cookienamn()))
-    svar = RedirectResponse("/", status_code=303)
-    svar.delete_cookie(cookienamn(), path="/")
-    return svar
+    return rensa_session(RedirectResponse("/", status_code=303))
 
 
 @app.get("/inbjudan/{kod}", response_class=HTMLResponse)
@@ -593,18 +616,23 @@ def export(liga_id: str, s=Depends(kraver_inloggning)):
                     headers={"Content-Disposition": f'attachment; filename="export-{liga_id}.json"'})
 
 
-@app.get("/konto", response_class=HTMLResponse)
-def konto_sida(request: Request, s=Depends(kraver_inloggning), ny_nyckel: str | None = None):
+def konto_vy(request: Request, s, ny_nyckel: str | None = None, fel: str | None = None) -> HTMLResponse:
     nycklar = labb().db.execute("SELECT * FROM api_nyckel WHERE anvandare_id = ? AND aterkallad IS NULL ORDER BY id",
                                 (s["anvandare_id"],)).fetchall()
-    return sida(request, "konto.html", s, nycklar=nycklar, ny_nyckel=ny_nyckel)
+    return sida(request, "konto.html", s, status=400 if fel else 200, nycklar=nycklar, ny_nyckel=ny_nyckel, fel=fel)
+
+
+@app.get("/konto", response_class=HTMLResponse)
+def konto_sida(request: Request, s=Depends(kraver_inloggning)):
+    # Den nya nyckeln visas bara i svaret på POST, aldrig via en adress som någon annan kan skicka.
+    return konto_vy(request, s)
 
 
 @app.post("/konto/nyckel")
 def ny_nyckel(request: Request, namn: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
     kolla_csrf(s, csrf)
     nyckel = labb().ny_api_nyckel(s["anvandare_id"], namn.strip())
-    return konto_sida(request, s, ny_nyckel=nyckel)
+    return konto_vy(request, s, ny_nyckel=nyckel)
 
 
 @app.post("/konto/nyckel/{nyckel_id}/aterkalla")
@@ -624,7 +652,7 @@ def byt_losenord(request: Request, nuvarande: str = Form(""), nytt: str = Form("
             raise Fel("De nya lösenorden är inte lika.")
         labb().byt_losenord(s["anvandare_id"], nytt)
     except Fel as e:
-        return sida(request, "konto.html", s, status=400, fel=str(e), nycklar=[])
+        return konto_vy(request, s, fel=str(e))
     return satt_session(RedirectResponse("/konto?ok=losen", status_code=303), s["anvandare_id"])
 
 
@@ -632,11 +660,9 @@ def byt_losenord(request: Request, nuvarande: str = Form(""), nytt: str = Form("
 def ta_bort(request: Request, bekrafta: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
     kolla_csrf(s, csrf)
     if bekrafta != s["smeknamn"]:
-        return sida(request, "konto.html", s, status=400, fel="Skriv ditt smeknamn för att bekräfta.", nycklar=[])
+        return konto_vy(request, s, fel="Skriv ditt smeknamn för att bekräfta.")
     labb().ta_bort_konto(s["anvandare_id"])
-    svar = RedirectResponse("/", status_code=303)
-    svar.delete_cookie(cookienamn(), path="/")
-    return svar
+    return rensa_session(RedirectResponse("/", status_code=303))
 
 
 @app.get("/aterstall/{kod}", response_class=HTMLResponse)
