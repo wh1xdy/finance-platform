@@ -115,7 +115,11 @@ class Yahoo:
         ra: dict[str, str] = {}
         fel: dict[str, str] = {}
         kurser: dict[str, list[list]] = {}
-        p1, p2 = int(fran.timestamp()), int(till.timestamp()) + 60
+        # Yahoo anger volym 0 för första stapeln i ett svar och lägger till en ofullständig stapel för
+        # pågående minut (med udda tidsstämpel): fråga från en halvtimme tidigare och behåll bara hela,
+        # avslutade minuter från och med `fran`.
+        start, p2 = int(fran.timestamp()), int(till.timestamp()) + 60
+        p1 = start - 1800
         with httpx.Client(headers={"User-Agent": ANVANDARAGENT}, timeout=20) as klient:
             for ticker, symbol in symboler.items():
                 try:
@@ -135,7 +139,8 @@ class Yahoo:
                     oppna, vol = q.get("open") or [], q.get("volume") or []
                     kurser[ticker] = [[int(t), _pris(oppna[i]), int(vol[i] or 0) if i < len(vol) else 0]
                                       for i, t in enumerate(res.get("timestamp") or [])
-                                      if i < len(oppna) and oppna[i] is not None and p1 <= t < p2]
+                                      if i > 0 and i < len(oppna) and oppna[i] is not None and t % 60 == 0
+                                      and start <= t < p2]
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     fel[ticker] = f"kunde inte tolka svaret: {e}"
         return MinutSvar(self.namn, kurser, json.dumps(ra, sort_keys=True).encode(), "json", fel)

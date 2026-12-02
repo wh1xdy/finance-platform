@@ -221,9 +221,22 @@ function orderpanel() {
     if (!bekraftad) {
       bekraftad = true;
       form.classList.add("bekrafta");
-      knapp.textContent = `Försegla och ${s === "kop" ? "köp" : "sälj"} ${q} st ${ds.ticker}`;
-      status.textContent = "Kontrollera ordern. Den går att makulera fram till ordertiden.";
+      if (ds.lopande) {
+        knapp.textContent = `${s === "kop" ? "Köp" : "Sälj"} ${q} st ${ds.ticker}`;
+        status.textContent = "Kontrollera ordern. Den fylls efter ungefär en minut och kan inte ångras.";
+      } else {
+        knapp.textContent = `Försegla och ${s === "kop" ? "köp" : "sälj"} ${q} st ${ds.ticker}`;
+        status.textContent = "Kontrollera ordern. Den går att makulera fram till ordertiden.";
+      }
       knapp.focus();
+      return;
+    }
+    if (ds.lopande) {
+      knapp.disabled = true;
+      form.elements.sida.value = s;
+      form.elements.antal.value = String(q);
+      for (const el of form.querySelectorAll("#mangd, input[name=sida_lokal], input[name=enhet]")) el.disabled = true;
+      form.submit();
       return;
     }
     if (!window.labbetTlock) { status.textContent = "Krypteringen har inte laddats. Ladda om sidan."; return; }

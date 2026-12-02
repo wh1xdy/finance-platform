@@ -27,7 +27,7 @@ from portfoljlabbet.webb import graf, vy
 from portfoljlabbet.motor import Liga
 from portfoljlabbet import sektorer, statistik
 from portfoljlabbet.statistik import preliminar, topplista
-from portfoljlabbet.tid import STOCKHOLM, lokal, nu
+from portfoljlabbet.tid import STOCKHOLM, fran_iso, lokal, nu
 from portfoljlabbet.tjanst import Labb
 
 HAR = Path(__file__).parent
@@ -127,8 +127,16 @@ def mdkr(x) -> str:
     return tal(v / 1e6, 0) + " mnkr"
 
 
+def lokaltid(x) -> str:
+    return lokal(fran_iso(x))[11:16] if x else ""
+
+
+def lokaldag(x) -> str:
+    return lokal(fran_iso(x))[:10] if x else ""
+
+
 mallar.env.filters.update(kr=kr, tal=tal, procent=procent, kr_tecken=kr_tecken, riktning=riktning, datum=datum,
-                          mdkr=mdkr)
+                          mdkr=mdkr, lokaltid=lokaltid, lokaldag=lokaldag)
 mallar.env.globals.update(version=__version__, commit=COMMIT)
 
 SIDA = {"kop": "Köp", "salj": "Sälj"}
@@ -137,6 +145,7 @@ STATUS = {"oppen": "Väntar på fyllning", "fylld": "Fylld", "delvis": "Delvis f
           "makulerad": "Makulerad", "utgangen": "Utgången"}
 OK = {"order": "Ordern är förseglad och lagd. Den öppnas efter ordertiden och fylls vid stängningen.", "makulerad": "Ordern är makulerad.",
       "overford": "Överföringen är registrerad. Den genomförs vid nästa stängning, före dagens affärer.",
+      "lopande": "Ordern är lagd. Den fylls till första avslutet efter ungefär en minut, när börsen är öppen.",
       "med": "Du är med i ligan.", "losen": "Lösenordet är bytt.", "nyckel": "Nyckeln är återkallad."}
 mallar.env.globals.update(SIDA=SIDA, STATUS=STATUS, MARKNADSNAMN=MARKNADSNAMN)
 
@@ -203,9 +212,10 @@ def kolla_csrf(s, csrf: str) -> None:
 
 
 def sida(request: Request, mall: str, s=None, status: int = 200, **ctx) -> HTMLResponse:
-    ctx.update(request=request, s=s, ok=OK.get(request.query_params.get("ok", "")))
+    ctx.update(request=request, s=s, ok=OK.get(request.query_params.get("ok", "")),
+               idag=nu().astimezone(STOCKHOLM).date().isoformat())
     l = ctx.get("liga")
-    if l is not None and "ordertid_iso" not in ctx and mall != "inbjudan.html":
+    if l is not None and "ordertid_iso" not in ctx and mall != "inbjudan.html" and not l.lopande:
         tider = [t.ordertid(l.minuter_fore) for m in l.marknader if (t := labb().nasta(l, m))]
         if tider:
             ctx.update(ordertid=lokal(min(tider)), ordertid_iso=min(tider).isoformat())
@@ -247,8 +257,8 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
     nasta = labb().nasta(l, l.huvudmarknad)
     ordrar = sorted((o for o in l.ordrar.values() if o.anvandare_id == anvandare_id), key=lambda o: -o.nr)
     serie = vy.varde_serie(l, anvandare_id)
-    ordertider = sorted(((MARKNADSNAMN[m], t) for m in l.marknader if (t := labb().nasta(l, m))),
-                        key=lambda x: x[1].ordertid(l.minuter_fore))
+    ordertider = [] if l.lopande else sorted(((MARKNADSNAMN[m], t) for m in l.marknader if (t := labb().nasta(l, m))),
+                                             key=lambda x: x[1].ordertid(l.minuter_fore))
     serie = [("Start" if d == "start" else d, v) for d, v in serie]
     return {
         # Tidsviktad avkastning: överföringar ändrar värdet men inte avkastningen.
@@ -404,6 +414,12 @@ def live_json(liga_id: str, s=Depends(kraver_inloggning)):
     return st
 
 
+def oversikt_med_fel(request: Request, l: Liga, s, fel: str) -> HTMLResponse:
+    """Översikten med ett felmeddelande (när en order eller makulering avvisas)."""
+    return sida(request, "liga.html", s, status=400, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
+                aktiv="oversikt", live=live_vy(l, s, False), fel=fel)
+
+
 def tillbaka_till(liga_id: str, tillbaka: str, ok: str) -> str:
     """Bara sökvägar inom ligan, så att formuläret inte kan skicka vidare någon annanstans."""
     bas = f"/liga/{liga_id}"
@@ -422,9 +438,23 @@ def forseglad_order(request: Request, liga_id: str, order_id: str = Form(""), ru
         labb().lagg_forseglade(liga_id, s["anvandare_id"], [{"order_id": order_id, "runda": runda,
                                                             "chiffer": chiffer, "marknad": marknad}], "webb")
     except Fel as e:
-        return sida(request, "liga.html", s, status=400, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
-                    aktiv="oversikt", fel=str(e))
+        return oversikt_med_fel(request, l, s, str(e))
     return RedirectResponse(tillbaka_till(liga_id, tillbaka, "order"), status_code=303)
+
+
+@app.post("/liga/{liga_id}/order")
+def lopande_order(request: Request, liga_id: str, ticker: str = Form(""), sida_: str = Form("", alias="sida"),
+                  antal: int = Form(0), tillbaka: str = Form(""), csrf: str = Form(""), s=Depends(kraver_inloggning)):
+    """Order i ligor med löpande fyllning: skickas i klartext (en kopia får ändå ett senare pris)."""
+    kolla_csrf(s, csrf)
+    l = min_liga(liga_id, s)
+    if not l.lopande:
+        raise HTTPException(400, "Ligan fyller vid stängningen: order förseglas i webbläsaren.")
+    try:
+        labb().lagg_ordrar(liga_id, s["anvandare_id"], [{"ticker": ticker, "sida": sida_, "antal": antal}], "webb")
+    except Fel as e:
+        return oversikt_med_fel(request, l, s, str(e))
+    return RedirectResponse(tillbaka_till(liga_id, tillbaka, "lopande"), status_code=303)
 
 
 @app.post("/liga/{liga_id}/order/{order_id}/makulera")
@@ -435,8 +465,7 @@ def makulera(request: Request, liga_id: str, order_id: str, tillbaka: str = Form
     try:
         labb().makulera(liga_id, s["anvandare_id"], order_id)
     except Fel as e:
-        return sida(request, "liga.html", s, status=400, **liga_vy(l, s["anvandare_id"]), tl=topplista_vy(l),
-                    aktiv="oversikt", fel=str(e))
+        return oversikt_med_fel(request, l, s, str(e))
     return RedirectResponse(tillbaka_till(liga_id, tillbaka, "makulerad"), status_code=303)
 
 

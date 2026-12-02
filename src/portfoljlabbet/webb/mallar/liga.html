@@ -60,6 +60,7 @@
   </ul>
   <p class="dampad liten">Order fylls till stängningskursen och förseglas, så att ingen kan se dem innan dess.</p>
   {% endif %}
+  {% if liga.lopande %}<p class="dampad liten">Order fylls löpande: till första avslutet ungefär en minut efter att du lagt dem, när börsen är öppen. De kan inte ångras.</p>{% endif %}
   {% if liga.parametrar.overforingar %}<p class="liten"><a href="/liga/{{ liga.id }}/overfor">Skicka pengar till en annan deltagare</a></p>{% endif %}
 </section>
 {% endif %}

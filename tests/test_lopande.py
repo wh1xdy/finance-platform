@@ -160,3 +160,53 @@ def test_usa_med_valuta_ur_minutdatan(labb, ligafil, klocka):
     rad = next(r for r in labb.liga(lid).affarer if r["order_id"] == k.order_id)
     assert (rad["stangning"], rad["valutakurs"], rad["valuta"]) == ("300", "10", "USD")
     assert granskning.kontrollera_allt(labb) == []
+
+
+def test_lopande_order_i_webben(labb, ligafil, klocka):
+    import re
+
+    from fastapi.testclient import TestClient
+
+    from portfoljlabbet.webb import app as webbapp
+
+    lid, a, _ = forbered(labb, ligafil, klocka, **LOPANDE)
+    klocka(stockholm(2026, 12, 7, 11, 0))
+    webbapp.satt_labb(labb)
+    try:
+        k = TestClient(webbapp.app)
+        k.post("/logga-in", data={"smeknamn": "Alex", "losenord": "hemligt-losen-1"})
+        sida = k.get(f"/liga/{lid}/aktie/AAA").text
+        assert 'data-lopande="1"' in sida and "kan inte ångras" in sida and "data-runda" not in sida
+        csrf = re.search(r'name="csrf" value="([^"]+)"', sida).group(1)
+        r = k.post(f"/liga/{lid}/order", data={"ticker": "AAA", "sida": "kop", "antal": "5", "csrf": csrf,
+                                               "tillbaka": f"/liga/{lid}/aktie/AAA"})
+        assert "Ordern är lagd" in r.text and "Fylls till första avslutet från kl. 11:01" in r.text
+        assert "Makulera" not in k.get(f"/liga/{lid}").text
+        assert "Löpande" in k.get(f"/liga/{lid}/regler").text
+        assert k.post(f"/liga/{lid}/forseglad", data={"csrf": csrf, "order_id": "f_" + "0" * 16, "runda": "1",
+                                                      "chiffer": "x"}).status_code == 400
+    finally:
+        webbapp.satt_labb(None)
+
+
+def test_yahoos_minutdata_tolkas_ratt(monkeypatch):
+    """Yahoo: första stapeln i svaret har volym 0 och sista är en ofullständig stapel för pågående minut."""
+    import json as _json
+
+    import httpx
+
+    from portfoljlabbet.kurser.yahoo import Yahoo
+
+    start = datetime(2026, 12, 2, 15, 29, tzinfo=timezone.utc)
+    s0 = int(start.timestamp())
+    svar = {"chart": {"result": [{"timestamp": [s0 - 1800, s0 - 60, s0, s0 + 60, s0 + 101],
+                                  "indicators": {"quote": [{"open": [330.0, 338.1, 338.5, None, 338.5],
+                                                            "volume": [0, 9000, 4857, None, 0]}]}}]}}
+
+    class Svar:
+        status_code = 200
+        text = _json.dumps(svar)
+
+    monkeypatch.setattr(httpx.Client, "get", lambda self, url, params=None: Svar())
+    m = Yahoo(paus=0).hamta_minuter({"VOLV B": "VOLV-B.ST"}, start, start)
+    assert m.kurser["VOLV B"] == [[s0, "338.5", 4857]]
