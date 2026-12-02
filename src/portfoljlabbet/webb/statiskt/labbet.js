@@ -286,7 +286,22 @@ function live() {
   document.addEventListener("visibilitychange", hamta);
 }
 
+// ---------- aktielistan minns sitt urval ----------
+// Fliken Aktier (och tillbaka-länken) öppnar samma sortering och screening som sist.
+function urval() {
+  const nyckel = (vag) => `labbet-urval:${vag}`;
+  if (/\/aktier$/.test(location.pathname)) {
+    try { localStorage.setItem(nyckel(location.pathname), location.search); } catch { /* privat läge */ }
+  }
+  for (const a of document.querySelectorAll('a[href$="/aktier"]')) {
+    let sparad = "";
+    try { sparad = localStorage.getItem(nyckel(a.getAttribute("href"))) || ""; } catch { /* privat läge */ }
+    if (sparad) a.setAttribute("href", a.getAttribute("href") + sparad);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  urval();
   filter();
   nedrakning();
   forseglade();

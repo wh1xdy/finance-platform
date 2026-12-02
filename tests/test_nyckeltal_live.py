@@ -162,3 +162,55 @@ def test_engangspost_och_investerat_kapital():
     # ROIC på eget kapital + nettoskuld (snitt), inte Yahoos InvestedCapital (300 i testdatan).
     n = marknad.berakna([["2026-11-30", 90.0]], [], rapport(), {"SEK": 1.0}, date(2026, 12, 1))
     assert n["roic"] == pytest.approx(60 * 0.8 / (200 + 40))
+
+
+def test_screening_med_flera_nyckeltal(labb, ligafil, klocka):
+    """Albin: flera nyckeltal samtidigt, högt eller lågt, med valfri gräns."""
+    import json
+    import re
+
+    from portfoljlabbet.marknad import SCHEMA
+
+    lid, _, _ = forbered(labb, ligafil, klocka)
+    labb.db.execute(SCHEMA)
+    nyckeltal = {
+        "AAA": {"pe": 10.0, "roic": 0.20, "borsvarde": 50e9},
+        "BBB B": {"pe": 14.0, "roic": 0.30, "borsvarde": 5e9},
+        "CCC": {"pe": 30.0, "roic": 0.40, "borsvarde": 80e9},
+    }
+    for ticker, n in nyckeltal.items():
+        labb.db.execute("INSERT INTO marknadsdata VALUES (?, ?, ?)", (ticker, "2026-12-07", json.dumps({"nyckeltal": n})))
+    klocka(stockholm(2026, 12, 7, 12))
+    webbapp.satt_labb(labb)
+    try:
+        k = TestClient(webbapp.app)
+        k.post("/logga-in", data={"smeknamn": "Alex", "losenord": "hemligt-losen-1"})
+        bas = f"/liga/{lid}/aktier"
+
+        def ordning(fraga):
+            sida = k.get(f"{bas}?{fraga}").text
+            return re.findall(r'<span class="ticker">([^<]+)</span>', sida), sida
+
+        # Sammanvägt: lågt P/E och hög ROIC. AAA (bäst P/E, sämst ROIC) och BBB B (mitten på båda) får lika
+        # snitt; CCC (bäst ROIC, sämst P/E) också. Gräns P/E ≤ 15 tar bort CCC.
+        tickers, sida = ordning("pe=lag&pe_grans=15&roic=hog")
+        assert tickers == ["AAA", "BBB B"] or tickers == ["BBB B", "AAA"]
+        assert "P/E lågt ≤ 15" in sida and "ROIC högt" in sida
+        assert 'aria-current="true">Sammanvägt' in sida
+        # Gräns i procent: ROIC minst 25 %.
+        assert ordning("roic=hog&roic_grans=25")[0] == ["CCC", "BBB B"]
+        # Börsvärde i mdkr med decimalkomma: AAA 0,5 + 1, CCC 1 + 0, BBB B 0 + 0,5.
+        assert ordning("borsvarde=hog&borsvarde_grans=4,5&pe=lag")[0] == ["AAA", "CCC", "BBB B"]
+        assert ordning("borsvarde=hog&borsvarde_grans=5,5&pe=lag")[0] == ["AAA", "CCC"]
+        # Tre nyckeltal: CCC är bäst på två av tre.
+        assert ordning("roic=hog&borsvarde=hog&pe=lag")[0][0] == "CCC"
+        # Formulärets tomma fält ger en ren adress.
+        r = k.get(f"{bas}?pe=lag&pe_grans=&roic=&roic_grans=12&ps=", follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == f"{bas}?pe=lag"
+        # Felaktig gräns ger ett meddelande i stället för att tyst ignoreras.
+        r = k.get(f"{bas}?pe=lag&pe_grans=femton")
+        assert r.status_code == 400 and "Gränsen för P/E är inte ett tal" in r.text
+        # Aktier utan något av nyckeltalen räknas och visas inte.
+        assert "saknar något av nyckeltalen" in ordning("ps=lag")[1]
+    finally:
+        webbapp.satt_labb(None)

@@ -59,8 +59,13 @@ def test_formular_fran_annan_sajt_avvisas(labb, klient):  # noqa: F811
     data = {"smeknamn": "Alex", "losenord": "hemligt-losen-1"}
     assert klient.post("/logga-in", data=data, headers={"Origin": "https://ond.example"}).status_code == 403
     assert klient.post("/logga-in", data=data, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert klient.post("/logga-in", data=data, headers={"Origin": "null"}).status_code == 403
+    # Så skickar en riktig webbläsare sajtens eget formulär (Origin kan vara null beroende på policy).
+    r = klient.post("/logga-in", data=data, headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"})
+    assert "Mina ligor" in r.text
     r = klient.post("/logga-in", data=data, headers={"Origin": "http://testserver"})
     assert "Mina ligor" in r.text
+    assert klient.get("/").headers["referrer-policy"] == "same-origin"
     # API:et använder nycklar, inte kakor, och påverkas inte.
     assert klient.get("/api/v1/ligor", headers={"Origin": "https://ond.example"}).status_code == 401
 

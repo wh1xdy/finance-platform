@@ -6,8 +6,11 @@ för båda: en order från en bot och en order från mobilen går genom
 from __future__ import annotations
 
 import json
+import math
 import secrets
+from dataclasses import dataclass
 from datetime import date, timedelta
+from urllib.parse import urlencode
 from decimal import Decimal
 from pathlib import Path
 
@@ -143,7 +146,9 @@ async def sakerhetshuvuden(request: Request, call_next):
                                                "script-src 'self'; form-action 'self'; frame-ancestors 'none'; "
                                                "base-uri 'none'")
     svar.headers["X-Content-Type-Options"] = "nosniff"
-    svar.headers["Referrer-Policy"] = "no-referrer"
+    # same-origin, inte no-referrer: med no-referrer skickar webbläsaren Origin: null även för
+    # sajtens egna formulär, och då går de inte att skilja från andras.
+    svar.headers["Referrer-Policy"] = "same-origin"
     svar.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if labb().konfig.saker_cookie:
         svar.headers["Strict-Transport-Security"] = "max-age=31536000"
@@ -153,12 +158,15 @@ async def sakerhetshuvuden(request: Request, call_next):
 
 
 def eget_ursprung(request: Request) -> bool:
-    """Webbläsare skickar Origin med varje POST. Kommer formuläret från en annan sajt
-    avvisas det, även inloggningen (som saknar CSRF-token eftersom ingen session finns än)."""
+    """Kommer formuläret från en annan sajt avvisas det, även inloggningen (som saknar CSRF-token
+    eftersom ingen session finns än). Sec-Fetch-Site sätts av webbläsaren och går inte att förfalska
+    från en annan sida; äldre webbläsare saknar den, och då jämförs Origin."""
+    plats = request.headers.get("sec-fetch-site")
+    if plats is not None:
+        return plats in ("same-origin", "none")
     ursprung = request.headers.get("origin")
-    if ursprung is None:
-        return request.headers.get("sec-fetch-site") in (None, "same-origin", "none")
-    return ursprung in (labb().konfig.bas_url, f"{request.url.scheme}://{request.headers.get('host', '')}")
+    return ursprung is None or ursprung in (labb().konfig.bas_url,
+                                            f"{request.url.scheme}://{request.headers.get('host', '')}")
 
 
 @app.middleware("http")
@@ -444,42 +452,22 @@ SORTERINGAR = {
 }
 
 
-def extremvarde(sortera: str, a: dict) -> bool:
-    """Värden som nästan alltid beror på engångsposter eller bolagstyp (investmentbolag, milstolpsintäkter).
-    De visas, men sorteras sist så att de inte toppar listan."""
-    n = a["n"]
-    if sortera == "pe":
-        return n.get("engangspost") or (n.get("pe") or 0) < 3
-    if sortera == "tillvaxt":
-        return (n.get("oms_tillvaxt_ar") or 0) > 3
-    if sortera == "roic":
-        return (n.get("roic") or 0) > 3 or n.get("engangspost")
-    if sortera == "evebit":
-        return (n.get("ev_ebit") or 0) < 1
-    return False
+# Värden som nästan alltid beror på engångsposter eller bolagstyp (investmentbolag, milstolpsintäkter).
+# De visas, men sorteras sist så att de inte toppar listan.
+EXTREM = {
+    "pe": lambda v, n: n.get("engangspost") or v < 3,
+    "peg": lambda v, n: n.get("engangspost"),
+    "roe": lambda v, n: n.get("engangspost"),
+    "vinstmarginal": lambda v, n: n.get("engangspost"),
+    "roic": lambda v, n: n.get("engangspost") or v > 3,
+    "oms_tillvaxt_ar": lambda v, n: v > 3,
+    "ev_ebit": lambda v, n: v < 1,
+}
 
 
-@app.get("/liga/{liga_id}/aktier", response_class=HTMLResponse)
-def aktier_sida(request: Request, liga_id: str, sortera: str = "storst", marknad: str = "",
-                s=Depends(kraver_inloggning)):
-    l = min_liga(liga_id, s)
-    if sortera not in SORTERINGAR:
-        sortera = "storst"
-    if marknad not in l.marknader:
-        marknad = ""
-    _, nyckel, omvant, rubrik, fmt = SORTERINGAR[sortera]
-    urval = [a for a in aktielista(l) if not marknad or a["marknad"] == marknad]
-    rimliga = [a for a in urval if nyckel(a) is not None and not extremvarde(sortera, a)]
-    aktier = sorted(rimliga, key=nyckel, reverse=omvant) + [a for a in urval if a not in rimliga]
-    kolumn = {"storst": "borsvarde", "upp": "borsvarde", "ned": "borsvarde", "namn": "borsvarde", "pe": "pe",
-              "evebit": "ev_ebit", "roic": "roic", "direkt": "direktavkastning", "tillvaxt": "oms_tillvaxt_ar"}[sortera]
-    mina = set(l.deltagare[s["anvandare_id"]].innehav)
-    t = labb().tillstand()
-    dagar = vy.handelsdagar_med_kurser(t)
-    return sida(request, "aktier.html", s, liga=l, aktier=aktier, mina=mina, sortera=sortera, marknad=marknad,
-                kolumn=kolumn, kolumn_rubrik=rubrik, kolumn_format=fmt,
-                sorteringar={k: v[0] for k, v in SORTERINGAR.items()}, kursdag=dagar[-1] if dagar else None,
-                aktiv="aktier")
+def extrem(nyckel: str, n: dict) -> bool:
+    v = n.get(nyckel)
+    return v is not None and nyckel in EXTREM and bool(EXTREM[nyckel](v, n))
 
 
 # Perioder i kalenderdagar, som hos mäklarna: "1 år" = från samma datum i fjol.
@@ -525,6 +513,142 @@ NYCKELTAL = [
         ("lagsta_52v", "Lägsta 52 veckor", "pris", ""),
     ]),
 ]
+
+
+KOLUMN = {"storst": "borsvarde", "upp": "borsvarde", "ned": "borsvarde", "namn": "borsvarde", "pe": "pe",
+          "evebit": "ev_ebit", "roic": "roic", "direkt": "direktavkastning", "tillvaxt": "oms_tillvaxt_ar"}
+
+
+@dataclass(frozen=True)
+class Villkor:
+    """Ett nyckeltal i screeningen: högt eller lågt är bra, med en valfri gräns i visningsenhet
+    (15 betyder 15 % för procenttal och 15 mdkr för belopp)."""
+    nyckel: str
+    hog: bool
+    grans: float | None = None
+
+    @property
+    def format(self) -> str:
+        return SKARMBARA[self.nyckel][1]
+
+    @property
+    def namn(self) -> str:
+        return SKARMBARA[self.nyckel][0]
+
+    @property
+    def kort(self) -> str:
+        return KORTNAMN.get(self.nyckel, self.namn)
+
+    def klarar(self, v: float) -> bool:
+        if self.grans is None:
+            return True
+        g = self.grans * SKALA[self.format]
+        return v >= g if self.hog else v <= g
+
+    def text(self) -> str:
+        t = f"{self.kort} {'högt' if self.hog else 'lågt'}"
+        if self.grans is not None:
+            enhet = ENHET[self.format]
+            t += f" {'≥' if self.hog else '≤'} {f'{self.grans:g}'.replace('.', ',').replace('-', '−')}" + \
+                (f" {enhet}" if enhet else "")
+        return t
+
+
+# Nyckeltal som går att jämföra mellan aktier (inte belopp i aktiens egen valuta).
+SKARMBAR = [(grupp, [(n, namn, fmt) for n, namn, fmt, _ in rader if fmt != "pris"]) for grupp, rader in NYCKELTAL]
+SKARMBARA = {n: (namn, fmt) for _, rader in SKARMBAR for n, namn, fmt in rader}
+KORTNAMN = {"direktavkastning": "Direktavk.", "borsvarde": "Börsvärde", "ev": "EV", "pek": "P/B",
+            "bruttomarginal": "Bruttomarg.", "rorelsemarginal": "Rörelsemarg.", "vinstmarginal": "Vinstmarg.",
+            "oms_tillvaxt_kvartal": "Oms. kvartal", "oms_tillvaxt_ar": "Oms. helår", "vinst_tillvaxt_ar": "Vinst helår",
+            "nettoskuld_ebitda": "ND/EBITDA"}
+SKALA = {"x": 1, "procent": 0.01, "tecken": 0.01, "mdkr": 1e9}
+ENHET = {"x": "", "procent": "%", "tecken": "%", "mdkr": "mdkr"}
+
+
+def las_villkor(params) -> tuple[list[Villkor], list[str]]:
+    villkor, fel = [], []
+    for n, (namn, _) in SKARMBARA.items():
+        if params.get(n) not in ("hog", "lag"):
+            continue
+        text = params.get(f"{n}_grans", "").strip().replace(" ", "").replace(",", ".").replace("−", "-").rstrip("%")
+        grans = None
+        if text:
+            try:
+                grans = float(text)
+                if not math.isfinite(grans):
+                    raise ValueError
+            except ValueError:
+                fel.append(f"Gränsen för {namn} är inte ett tal.")
+        villkor.append(Villkor(n, params[n] == "hog", grans))
+    return villkor, fel
+
+
+def fraga(villkor: list[Villkor], **extra: str) -> str:
+    par = [(k, v) for k, v in extra.items() if v]
+    for v in villkor:
+        par.append((v.nyckel, "hog" if v.hog else "lag"))
+        if v.grans is not None:
+            par.append((f"{v.nyckel}_grans", f"{v.grans:g}"))
+    return urlencode(par)
+
+
+def screena(urval: list[dict], villkor: list[Villkor]) -> tuple[list[dict], int]:
+    """Aktier som har alla nyckeltalen och klarar gränserna, i sammanvägd rangordning: varje
+    nyckeltal ger en placering (0 = sämst, 1 = bäst) och listan sorteras efter snittet.
+    Extremvärden klarar gränserna men hamnar sist. Svarar också med antalet som saknar något nyckeltal."""
+    med, saknas = [], 0
+    for a in urval:
+        varden = [a["n"].get(v.nyckel) for v in villkor]
+        if any(x is None for x in varden):
+            saknas += 1
+        elif all(v.klarar(x) for v, x in zip(villkor, varden)):
+            med.append(a)
+    rimliga = [a for a in med if not any(extrem(v.nyckel, a["n"]) for v in villkor)]
+    poang = {a["ticker"]: 0.0 for a in rimliga}
+    for v in villkor:
+        ordnade = sorted(rimliga, key=lambda a: a["n"][v.nyckel], reverse=not v.hog)
+        for i, a in enumerate(ordnade):
+            poang[a["ticker"]] += i / max(len(ordnade) - 1, 1)
+    rimliga.sort(key=lambda a: (-poang[a["ticker"]], a["namn"].lower()))
+    return rimliga + [a for a in med if a not in rimliga], saknas
+
+
+@app.get("/liga/{liga_id}/aktier", response_class=HTMLResponse)
+def aktier_sida(request: Request, liga_id: str, sortera: str = "", marknad: str = "",
+                s=Depends(kraver_inloggning)):
+    l = min_liga(liga_id, s)
+    villkor, fel = las_villkor(request.query_params)
+    if marknad not in l.marknader:
+        marknad = ""
+    if sortera not in SORTERINGAR and not (villkor and sortera == "sammanvagt"):
+        sortera = "sammanvagt" if villkor else "storst"
+    if not fel and any(v == "" for _, v in request.query_params.multi_items()):
+        # Formuläret skickar med tomma fält; adressen ska bara innehålla det som används.
+        q = request.query_params.get("q", "")
+        return RedirectResponse(f"{request.url.path}?{fraga(villkor, marknad=marknad, q=q)}", status_code=303)
+    urval = [a for a in aktielista(l) if not marknad or a["marknad"] == marknad]
+    saknas = 0
+    if villkor:
+        urval, saknas = screena(urval, villkor)
+    if sortera == "sammanvagt":
+        aktier = urval
+    else:
+        _, nyckel, omvant, _, _ = SORTERINGAR[sortera]
+        rimliga = [a for a in urval if nyckel(a) is not None and not extrem(KOLUMN[sortera], a["n"])]
+        aktier = sorted(rimliga, key=nyckel, reverse=omvant) + [a for a in urval if a not in rimliga]
+    _, _, _, rubrik, fmt = SORTERINGAR.get(sortera, SORTERINGAR["storst"])
+    sorteringar = ({"sammanvagt": "Sammanvägt"} if villkor else {}) | {k: v[0] for k, v in SORTERINGAR.items()}
+    mina = set(l.deltagare[s["anvandare_id"]].innehav)
+    t = labb().tillstand()
+    dagar = vy.handelsdagar_med_kurser(t)
+    return sida(request, "aktier.html", s, status=400 if fel else 200, fel=" ".join(fel) or None,
+                liga=l, aktier=aktier, mina=mina, sortera=sortera, marknad=marknad,
+                kolumn=KOLUMN.get(sortera, "borsvarde"), kolumn_rubrik=rubrik, kolumn_format=fmt,
+                sorteringar=sorteringar, kursdag=dagar[-1] if dagar else None, aktiv="aktier",
+                villkor=villkor, saknas=saknas, skarmbar=SKARMBAR, enhet=ENHET,
+                valda={v.nyckel: v for v in villkor}, villkorsfraga=fraga(villkor),
+                utan={v.nyckel: fraga([w for w in villkor if w != v], marknad=marknad) for v in villkor},
+                extremnyckel=any(v.nyckel in EXTREM for v in villkor) or sortera in ("pe", "tillvaxt", "roic", "evebit"))
 
 
 @app.get("/liga/{liga_id}/aktie/{ticker}", response_class=HTMLResponse)
