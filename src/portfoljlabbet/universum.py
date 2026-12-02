@@ -48,19 +48,24 @@ NASDAQ100 = "https://api.nasdaq.com/api/quote/list-type/nasdaq100"
 
 
 class _Tabell(HTMLParser):
-    """Läser första tabellen med id="constituents" (S&P 500 på Wikipedia)."""
+    """Läser tabellen med id="constituents" (S&P 500 på Wikipedia), eller med klass="wikitable"
+    och flest rader om inget id anges."""
 
-    def __init__(self):
+    def __init__(self, tabell_id: str | None = "constituents"):
         super().__init__()
+        self.tabell_id = tabell_id
         self.i_tabell = self.i_cell = False
         self.rader: list[list[str]] = []
+        self.tabeller: list[list[list[str]]] = []
         self.rad: list[str] | None = None
         self.text = ""
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "table" and a.get("id") == "constituents":
+        if tag == "table" and (a.get("id") == self.tabell_id if self.tabell_id
+                               else "wikitable" in (a.get("class") or "")):
             self.i_tabell = True
+            self.rader = []
         elif self.i_tabell and tag == "tr":
             self.rad = []
         elif self.i_tabell and tag in ("td", "th") and self.rad is not None:
@@ -69,6 +74,7 @@ class _Tabell(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "table" and self.i_tabell:
             self.i_tabell = False
+            self.tabeller.append(self.rader)
         elif self.i_tabell and tag in ("td", "th") and self.i_cell:
             self.rad.append(self.text.strip())
             self.i_cell = False
@@ -117,6 +123,50 @@ def hamta_usa() -> list[dict]:
                    "yahoo": a["ticker"].replace(".", "-"), "namn": a["namn"], "isin": "",
                    "marknad": "US", "valuta": "USD", "segment": " + ".join(a["index"]), "sektor": a["sektor"]})
     return ut
+
+
+def hamta_oslo(antal: int = 60, dagar: int = 92) -> list[dict]:
+    """De `antal` mest omsatta aktierna på Oslo Børs (ungefär som huvudindexet OSEBX): bolagen ur
+    Wikipedias lista över noterade bolag, rangordnade efter medianomsättning i NOK de senaste
+    `dagar` dagarna enligt Yahoo. Euronexts egna listor ligger bakom ett bot-skydd."""
+    from statistics import median
+
+    from portfoljlabbet.kurser.yahoo import Yahoo
+
+    with httpx.Client(headers={"User-Agent": "sharpe-portfoljlabbet/0.1 (https://github.com/wh1xdy/finance-platform)",
+                               "Accept": "application/json"}, timeout=30) as k:
+        r = k.get(WIKIPEDIA, params={"action": "parse", "page": "List of companies listed on the Oslo Stock Exchange",
+                                     "prop": "text", "format": "json", "formatversion": "2"})
+        r.raise_for_status()
+    p = _Tabell(None)
+    p.feed(r.json()["parse"]["text"])
+    tabell = max(p.tabeller, key=len)
+    bolag = {}
+    for rad in tabell[1:]:
+        if len(rad) >= 2 and ":" in rad[1]:
+            kort = rad[1].split(":", 1)[1].strip().upper()
+            if kort:
+                bolag[kort] = {"namn": rad[0].replace("*", "").strip(), "bransch": rad[3] if len(rad) > 3 else ""}
+    if len(bolag) < 100:
+        raise Fel(f"Bara {len(bolag)} norska bolag hittades; listan har troligen ändrat format.")
+    idag = date.today()
+    svar = Yahoo().hamta({t: t + ".OL" for t in bolag}, idag - timedelta(days=dagar), idag)
+    omsattning = {}
+    for t in bolag:
+        v = [float(d.kurser[t]["stangning"]) * int(d.kurser[t]["volym"]) for d in svar.dagar.values() if t in d.kurser]
+        if len(v) >= 20:
+            omsattning[t] = median(v)
+    valda = sorted(omsattning, key=lambda t: -omsattning[t])[:antal]
+    andra = set()
+    for namn in ("stockholm-large-mid", "usa-sp500-ndx100"):
+        try:
+            andra |= {a["ticker"] for a in ladda(namn)}
+        except Fel:
+            pass
+    # Samma kortnamn som en svensk eller amerikansk aktie får suffixet .OL hos oss.
+    return [{"ticker": t + ".OL" if t in andra else t, "yahoo": t + ".OL", "namn": bolag[t]["namn"], "isin": "",
+             "marknad": "OSL", "valuta": "NOK", "segment": f"topp {antal} efter omsättning",
+             "omsattning_nok": round(omsattning[t])} for t in sorted(valda)]
 
 
 def kontrollera_symboler(aktier: list[dict]) -> tuple[list[dict], list[dict]]:

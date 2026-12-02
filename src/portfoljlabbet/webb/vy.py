@@ -55,7 +55,7 @@ def kurser_alla(t: Tillstand) -> dict[str, Kurs]:
 
 def valutakurser(t: Tillstand) -> dict[str, Decimal]:
     idag = max(handelsdagar_med_kurser(t), default=date.today())
-    return {v: k for v in ("USD",) if (k := t.valutakurs(v, idag)) is not None} | {"SEK": Decimal(1)}
+    return {v: k for v in ("USD", "NOK") if (k := t.valutakurs(v, idag)) is not None} | {"SEK": Decimal(1)}
 
 
 def omsattning(t: Tillstand, ticker: str, dagar: int = 20) -> float | None:

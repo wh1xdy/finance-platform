@@ -24,6 +24,40 @@
   </ul>
 </section>
 
+<section class="sektion" aria-labelledby="sektor-rubrik">
+  <div class="sektion-huvud"><h2 id="sektor-rubrik">Varifrån avkastningen kommer</h2><span class="dampad liten">kronor sedan start</span></div>
+  <div class="bidrag-rutnat">
+  {% for a, namn, rader in sektorbidrag %}
+    <div class="bidrag{{ ' egen' if a == s.anvandare_id }}">
+      <h3>{{ namn }}{% if a == s.anvandare_id %} <span class="dampad">(du)</span>{% endif %}</h3>
+      {% if rader %}
+      <ul class="bidrag-lista">
+        {% for sektor, kr_ in rader[:5] %}<li><span>{{ sektor }}</span><span class="tal {{ kr_|riktning }}">{{ kr_|kr_tecken(0) }}</span></li>{% endfor %}
+      </ul>
+      {% if rader|length > 5 %}<p class="dampad liten">och {{ rader|length - 5 }} sektorer till</p>{% endif %}
+      {% else %}<p class="dampad liten">Inga affärer än.</p>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <p class="dampad liten">Resultat per sektor: sålt minus köpt (med courtage och växling) plus utdelningar och innehavens värde vid senaste stängningen. Sektor enligt Yahoo.</p>
+</section>
+
+<section class="sektion" aria-labelledby="hallbar-rubrik">
+  <div class="sektion-huvud"><h2 id="hallbar-rubrik">Mest hållbar portfölj</h2></div>
+  <ol class="topplista hallbarhet">
+  {% for a, namn, h in hallbarhet %}
+    <li class="{{ 'egen' if a == s.anvandare_id }}">
+      <span class="plats">{% if h.snitt is not none %}{{ loop.index }}{% else %}–{% endif %}</span>
+      <span class="namn"><span>{{ namn }}{% if a == s.anvandare_id %} <span class="dampad">(du)</span>{% endif %}</span>
+        {% if h.snitt %}<span class="under">{% for k, namn_k in kategorier.items() %}{% if h.per_kategori[k] %}{{ namn_k }} {{ h.per_kategori[k]|procent(0) }} {% endif %}{% endfor %}</span>{% endif %}</span>
+      <span class="sharpe"><span class="etikett">i snitt</span>{% if h.snitt is not none %}{{ h.snitt|procent(1) }}{% else %}–{% endif %}</span>
+      <span class="avk dampad">{% if h.nu is not none %}nu {{ h.nu|procent(0) }}{% endif %}</span>
+    </li>
+  {% endfor %}
+  </ol>
+  <p class="dampad liten">Andel av aktieinnehavet i fossil energi (olja, gas, kol), tobak och spel, i snitt över handelsdagarna. Lägst andel vinner. Måttet bygger på bolagens bransch enligt Yahoo och är grovt: det säger inget om hur bolagen i andra branscher sköter sig. Den som inte äger aktier rankas inte.</p>
+</section>
+
 <section class="sektion" aria-labelledby="matt-rubrik">
   <h2 id="matt-rubrik">Alla mått</h2>
   <div class="rulla">

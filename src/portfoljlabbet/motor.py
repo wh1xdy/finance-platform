@@ -125,6 +125,8 @@ class Liga:
     senaste_fyllning_nr: int = 0
     overforingar: dict[str, Overforing] = field(default_factory=dict)
     floden: dict[str, dict[str, Decimal]] = field(default_factory=dict)  # datum -> deltagare -> netto in
+    bolagshandelser: list[dict] = field(default_factory=list)  # utdelningar och splittar, med datum
+    ranta: dict[str, Decimal] = field(default_factory=dict)  # deltagare -> summa ränta på kassan
 
     @property
     def start(self) -> date:
@@ -158,6 +160,15 @@ class Liga:
     @property
     def marknader(self) -> list[str]:
         return self.parametrar.get("marknader", ["STO"])
+
+    @property
+    def huvudmarknad(self) -> str:
+        """Stockholm om ligan har den, annars den första. För visning och API:ets äldre fält."""
+        return "STO" if "STO" in self.marknader else self.marknader[0]
+
+    @property
+    def marknader_visning(self) -> list[str]:
+        return sorted(self.marknader, key=["STO", "OSL", "US"].index)
 
     def marknad(self, ticker: str) -> str:
         return self.universum[ticker].get("marknad", "STO")
@@ -494,12 +505,12 @@ class Tillstand:
 
         if giltig:
             st = self.stangningar[t.nyckel]
-            # Överföringar som lades före ordertiden, före dagens affärer. Tillfällesnycklarna sorteras
-            # i tidsordning (datum, sedan stangning före stangning_us), så en överföring som inte kunde
-            # genomföras vid sitt tillfälle tas med vid nästa.
+            # Överföringar som lades före ordertiden, före dagens affärer. En överföring som inte kunde
+            # genomföras vid sitt tillfälle (ogiltigt tillfälle) tas med vid nästa, oavsett marknad.
             flyttade = []
             for o in sorted(liga.overforingar.values(), key=lambda o: o.nr):
-                if o.status != "vantar" or o.tillfalle > t.nyckel or o.nr > st.sista_nr:
+                if (o.status != "vantar" or o.nr > st.sista_nr
+                        or Tillfalle.fran_nyckel(o.tillfalle).stangning() > t.stangning()):
                     continue
                 ok = kassa[o.fran] >= o.belopp
                 if ok:
@@ -612,6 +623,9 @@ class Tillstand:
         if res.data.get("dagens_ranta"):
             liga.ranta_dagar.add(res.data["datum"])
         liga.affarer.extend(dict(r, datum=res.data["datum"]) for r in res.data["affarer"])
+        liga.bolagshandelser.extend(dict(b, datum=res.data["datum"]) for b in res.data["bolagshandelser"])
+        for a, r in res.data["ranta"].items():
+            liga.ranta[a] = liga.ranta.get(a, D(0)) + D(r)
         if res.data["varden"]:
             # Ett värde per dag: dagens sista tillfälle (USA stänger efter Stockholm) ersätter det första.
             if liga.varden and liga.varden[-1][0] == res.data["datum"]:

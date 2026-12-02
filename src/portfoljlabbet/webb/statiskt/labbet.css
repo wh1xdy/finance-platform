@@ -157,6 +157,19 @@ h1 .ticker { font-size: 0.8rem; vertical-align: 0.2em; margin-left: 0.25rem; }
 .ligasida main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 .ligasida .fot { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 
+/* ---------- sektorer och hållbarhet ---------- */
+
+.bidrag-rutnat { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
+.bidrag { padding: 0.85rem 1rem; background: var(--yta); border: 1px solid var(--linje); border-radius: var(--radie); }
+.bidrag.egen { border-color: var(--accent); }
+.bidrag h3 { font-size: 0.9375rem; margin: 0 0 0.4rem; }
+.bidrag-lista { list-style: none; margin: 0; padding: 0; }
+.bidrag-lista li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--linje); font-size: 0.875rem; }
+.bidrag-lista li:last-child { border-bottom: 0; }
+.hallbarhet .namn { display: flex; flex-direction: column; white-space: normal; }
+.hallbarhet .under { font-weight: 400; }
+.hallbarhet .avk { font-weight: 500; }
+
 /* ---------- screening ---------- */
 
 .screening { margin-top: 0.25rem; }

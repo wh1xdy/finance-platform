@@ -14,7 +14,7 @@
   {% if liga.marknader|length > 1 %}
   <nav class="chips marknader" aria-label="Marknad">
     <a href="?sortera={{ sortera }}{{ vf }}" {% if not marknad %}aria-current="true"{% endif %}>Alla</a>
-    {% for m in liga.marknader %}<a href="?sortera={{ sortera }}&amp;marknad={{ m }}{{ vf }}" {% if m == marknad %}aria-current="true"{% endif %}>{{ MARKNADSNAMN[m] }}</a>{% endfor %}
+    {% for m in liga.marknader_visning %}<a href="?sortera={{ sortera }}&amp;marknad={{ m }}{{ vf }}" {% if m == marknad %}aria-current="true"{% endif %}>{{ MARKNADSNAMN[m] }}</a>{% endfor %}
   </nav>
   {% endif %}
   <nav class="chips" aria-label="Sortera">
@@ -54,7 +54,7 @@
   </nav>
   {% endif %}
   {% if extremnyckel %}<p class="dampad liten">Extremvärden (t.ex. P/E under 3 eller tillväxt över 300 %) beror nästan alltid på engångsposter eller investmentbolag och sorteras sist.</p>{% endif %}
-  <p class="dampad liten">{{ aktier|length }} aktier{% if villkor and saknas %} ({{ saknas }} saknar något av nyckeltalen och visas inte){% endif %}{% if not marknad or marknad == 'STO' %} · Stockholm: Large och Mid Cap{% endif %}{% if 'US' in liga.marknader and (not marknad or marknad == 'US') %} · USA: S&amp;P 500 och Nasdaq-100, priser i USD{% endif %}.</p>
+  <p class="dampad liten">{{ aktier|length }} aktier{% if villkor and saknas %} ({{ saknas }} saknar något av nyckeltalen och visas inte){% endif %}{% if not marknad or marknad == 'STO' %} · Stockholm: Large och Mid Cap{% endif %}{% if 'OSL' in liga.marknader and (not marknad or marknad == 'OSL') %} · Oslo: de 60 mest omsatta, priser i NOK{% endif %}{% if 'US' in liga.marknader and (not marknad or marknad == 'US') %} · USA: S&amp;P 500 och Nasdaq-100, priser i USD{% endif %}.</p>
 </div>
 
 <div class="lista-ram{% if villkor %} skarm{% endif %}">
@@ -65,7 +65,7 @@
   <ul class="aktierader aktielista" id="aktielista">
     {% for a in aktier %}
     <li data-sok="{{ a.namn|lower }} {{ a.ticker|lower }}"><a href="/liga/{{ liga.id }}/aktie/{{ a.ticker|urlencode }}">
-      <span class="rad-namn"><strong>{{ a.namn }}</strong><span class="under"><span class="ticker">{{ a.ticker }}</span>{% if a.marknad == 'US' %} <span class="flagga">USA</span>{% endif %}{% if a.ticker in mina %} <span class="aga">Äger</span>{% endif %}</span></span>
+      <span class="rad-namn"><strong>{{ a.namn }}</strong><span class="under"><span class="ticker">{{ a.ticker }}</span>{% if a.marknad == 'US' %} <span class="flagga">USA</span>{% elif a.marknad == 'OSL' %} <span class="flagga">NOR</span>{% endif %}{% if a.ticker in mina %} <span class="aga">Äger</span>{% endif %}</span></span>
       {% if villkor %}
       {% for v in villkor %}<span class="tal matt">{{ varde(a.n.get(v.nyckel), v.format) }}{% if a.n.get('engangspost') and v.nyckel in ('pe', 'peg', 'roe', 'roic', 'vinstmarginal') %}*{% endif %}</span>{% endfor %}
       {% else %}

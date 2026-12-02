@@ -35,11 +35,14 @@ function filter() {
     if (!lista) continue;
     const rader = [...lista.querySelectorAll("[data-sok], tbody tr")];
     const tomt = document.querySelector("[data-inga-traffar]");
+    // "take two" hittar "Take-Two", "volvo b" hittar "VOLV B": skiljetecken räknas som mellanslag.
+    const norm = (s) => s.toLowerCase().replace(/[^0-9a-zåäöæøéü]+/g, " ").trim();
     const kor = () => {
-      const q = falt.value.trim().toLowerCase();
+      const q = norm(falt.value);
       let synliga = 0;
       for (const r of rader) {
-        const traff = !q || (r.dataset.sok || r.textContent.toLowerCase()).includes(q);
+        const text = norm(r.dataset.sok || r.textContent);
+        const traff = !q || text.includes(q) || text.replace(/ /g, "").includes(q.replace(/ /g, ""));
         r.hidden = !traff;
         if (traff) synliga++;
       }

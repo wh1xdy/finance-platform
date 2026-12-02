@@ -21,12 +21,18 @@ from zoneinfo import ZoneInfo
 from portfoljlabbet.tid import STOCKHOLM
 
 NEW_YORK = ZoneInfo("America/New_York")
+OSLO = ZoneInfo("Europe/Oslo")
 NORMAL_STANGNING = time(17, 30)
 HALVDAG_STANGNING = time(13, 0)
 US_STANGNING = time(16, 0)
 US_HALVDAG = time(13, 0)
-TYP = {"STO": "stangning", "US": "stangning_us"}
+# Euronext Oslo Børs: kontinuerlig handel till 16.20, slutauktion 16.20–16.25 som sätter slutkursen.
+# Halvdag: handel till 13.00, auktion 13.00–13.05 (Euronext, halvdagsschemat 27 mars 2024).
+OSL_STANGNING = time(16, 25)
+OSL_HALVDAG = time(13, 5)
+TYP = {"STO": "stangning", "US": "stangning_us", "OSL": "stangning_osl"}
 MARKNAD = {v: k for k, v in TYP.items()}
+TIDSZON = {"STO": STOCKHOLM, "US": NEW_YORK, "OSL": OSLO}
 
 
 def pask(ar: int) -> date:
@@ -100,9 +106,28 @@ def us_halvdagar(ar: int) -> set[date]:
     return {d for d in dagar if d.weekday() < 5 and d not in us_stangda_dagar(ar)}
 
 
+def osl_stangda_dagar(ar: int) -> set[date]:
+    """Euronext Oslo Børs: nyår, skärtorsdag, långfredag, annandag påsk, 1 maj, 17 maj, Kristi himmelsfärd,
+    annandag pingst, julafton, juldagen, annandag jul och nyårsafton (stämmer med Euronexts kalender
+    för 2026 och 2027, kontrollerad 2026-12-02)."""
+    p = pask(ar)
+    return {
+        date(ar, 1, 1), p - timedelta(days=3), p - timedelta(days=2), p + timedelta(days=1), date(ar, 5, 1),
+        date(ar, 5, 17), p + timedelta(days=39), p + timedelta(days=50),
+        date(ar, 12, 24), date(ar, 12, 25), date(ar, 12, 26), date(ar, 12, 31),
+    }
+
+
+def osl_halvdagar(ar: int) -> set[date]:
+    """Onsdagen före påsk."""
+    return {pask(ar) - timedelta(days=4)}
+
+
 def handelsdag(d: date, marknad: str = "STO") -> bool:
     if marknad == "US":
         return d.weekday() < 5 and d not in us_stangda_dagar(d.year)
+    if marknad == "OSL":
+        return d.weekday() < 5 and d not in osl_stangda_dagar(d.year)
     return d.weekday() < 5 and d not in stangda_dagar(d.year)
 
 
@@ -110,6 +135,9 @@ def stangningstid(d: date, marknad: str = "STO") -> datetime:
     if marknad == "US":
         t = US_HALVDAG if d in us_halvdagar(d.year) else US_STANGNING
         return datetime.combine(d, t, tzinfo=NEW_YORK)
+    if marknad == "OSL":
+        t = OSL_HALVDAG if d in osl_halvdagar(d.year) else OSL_STANGNING
+        return datetime.combine(d, t, tzinfo=OSLO)
     t = HALVDAG_STANGNING if d in halvdagar(d.year) else NORMAL_STANGNING
     return datetime.combine(d, t, tzinfo=STOCKHOLM)
 

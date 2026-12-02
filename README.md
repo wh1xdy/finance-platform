@@ -3,9 +3,21 @@
 Namnet kommer från Sharpekvoten, som topplistan rangordnar efter.
 
 En öppen simulator för att öva på aktieinvesteringar med påhittat kapital. Vänner
-tävlar i ligor med riktiga stängningskurser från Stockholmsbörsen. Topplistan
-mäter riskjusterad avkastning (Sharpe), och varje order och värdering går att
-granska i efterhand, även när den som driver sajten själv är med och spelar.
+tävlar i ligor med riktiga stängningskurser från Stockholmsbörsen, Oslo Børs och
+de amerikanska börserna (S&P 500 och Nasdaq-100). Topplistan mäter riskjusterad
+avkastning (Sharpe), och varje order och värdering går att granska i efterhand,
+även när den som driver sajten själv är med och spelar.
+
+En liga kan ha en slutdag eller vara öppen: då pågår den tills vidare, nya
+deltagare kan gå med när som helst och topplistan kan visas för den senaste
+månaden eller tre månaderna. Med parametern `overforingar` kan deltagarna skicka
+pengar till varandra; de följer samma ordertid som order och avkastningen räknas
+tidsviktat, så en överföring ändrar värdet men inte någons avkastning eller Sharpe.
+
+Utöver topplistan visar sajten varifrån avkastningen kommit (resultat per sektor)
+och vem som har den mest hållbara portföljen: minst andel av aktieinnehavet i
+fossil energi, tobak och spel, i snitt över tiden. Sektor och bransch kommer från
+Yahoo; måttet är grovt och inget ESG-betyg.
 
 Inga riktiga pengar används och ingenting kan vinnas eller förloras.
 
@@ -45,7 +57,7 @@ Bottar kan skicka öppna order via API:et (`/order`) eller förseglade (`/forseg
 | Operatören påstår ett fördelaktigt fyllningspris | `fyllning` är bara ett påstående; motorn räknar alltid om ur reglerna, och omräkningen gäller |
 | Operatören ändrar kostnaderna för att gynna sin bot | Parametrarna låses i `liga_skapad`; det finns ingen funktion för att ändra dem; varje deltagare godkänner deras hash |
 | Operatören tar över ett konto | Återställning av lösenord loggas synligt för ligan |
-| Någon kopierar en annans order innan de fylls | Webbens order är tidslåst krypterade (drand); exporten visar andras ofyllda order bara som hashar |
+| Någon kopierar en annans order innan de fylls | Webbens order är tidslåst krypterade (drand); exporten visar andras order bara som hashar tills deras eget tillfälle fyllts |
 | Operatören påstår fel innehåll i en förseglad order | Kryptotexten ligger i kedjan; `--tlock` öppnar den på nytt och jämför |
 | Kursdatan manipuleras | Källans råa svar arkiveras med SHA-256 i händelsen; vem som helst kan jämföra med källan |
 

@@ -51,15 +51,16 @@ def universum():
 
 
 @universum.command("hamta")
-@click.option("--marknad", type=click.Choice(["sto", "usa"]), default="sto")
+@click.option("--marknad", type=click.Choice(["sto", "usa", "osl"]), default="sto")
 @click.option("--namn", default=None)
 def universum_hamta(marknad, namn):
     """Hämta urvalet och kontrollera symbolerna mot Yahoo.
-    sto: Large Cap + Mid Cap från Nasdaq Nordic. usa: S&P 500 (Wikipedia) + Nasdaq-100 (Nasdaq)."""
+    sto: Large Cap + Mid Cap från Nasdaq Nordic. usa: S&P 500 (Wikipedia) + Nasdaq-100 (Nasdaq).
+    osl: de 60 mest omsatta på Oslo Børs (Wikipedia + omsättning från Yahoo)."""
     from portfoljlabbet import universum as u
 
-    namn = namn or ("stockholm-large-mid" if marknad == "sto" else "usa-sp500-ndx100")
-    aktier = u.hamta_nasdaq() if marknad == "sto" else u.hamta_usa()
+    namn = namn or {"sto": "stockholm-large-mid", "usa": "usa-sp500-ndx100", "osl": "oslo-60"}[marknad]
+    aktier = {"sto": u.hamta_nasdaq, "usa": u.hamta_usa, "osl": u.hamta_oslo}[marknad]()
     ok, fel = u.kontrollera_symboler(aktier)
     for a in fel:
         click.echo(f"Utan kurser hos Yahoo, utesluten: {a['ticker']} ({a['yahoo']})")
@@ -153,8 +154,12 @@ def marknadsdata(paus, kopiera_fran):
         if not l.slutfort():
             aktier += l.parametrar["universum"]["aktier"]
     if not aktier:
-        from portfoljlabbet import universum as u
-        aktier = u.ladda("stockholm-large-mid") + u.ladda("usa-sp500-ndx100")
+        from portfoljlabbet import Fel, universum as u
+        for namn in ("stockholm-large-mid", "usa-sp500-ndx100", "oslo-60"):
+            try:
+                aktier += u.ladda(namn)
+            except Fel:
+                pass
     marknad.hamta(labb.db, {a["ticker"]: a["yahoo"] for a in aktier}, paus,
                   valutor_per_ticker={a["ticker"]: a.get("valuta", "SEK") for a in aktier})
 
@@ -179,7 +184,7 @@ def status(kor_verifiering):
             stampel = min((tid for hnr, tid in t.stamplar if st and hnr >= st.nr), default=None)
             meta = t.kursmeta.get((tf.datum, tf.marknad))
             kurser = "–" if meta is None else "ingen handel" if meta.get("ingen_handel") else \
-                f"{len(t.kurser.get(tf.datum, {}))} kurser" + (f", USD {meta['valutor']['USD']}" if meta.get("valutor") else "")
+                f"{len(t.kurser.get(tf.datum, {}))} kurser" + "".join(f", {v} {x}" for v, x in (meta.get("valutor") or {}).items())
             fyll = "ej fylld än"
             if tf.nyckel in l.fyllda:
                 d = next(kedja.alla(labb.db, l.fyllda[tf.nyckel] - 1)).data

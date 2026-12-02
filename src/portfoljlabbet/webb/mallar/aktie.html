@@ -6,6 +6,7 @@
 <div class="aktiesida">
 <section class="aktie-huvud">
   <h1>{{ aktie.namn }}{% if aktie.namn|upper != ticker %} <span class="ticker">{{ ticker }}</span>{% endif %}</h1>
+  {% if profil.sektor %}<p class="dampad liten">{{ sektor_sv or profil.sektor }}{% if profil.bransch %} · {{ profil.bransch }}{% endif %}{% if kategori %} · <span class="markering">{{ kategori }}</span>{% endif %}</p>{% endif %}
   <p class="stort-tal" data-graf-varde>{{ k.kurs|tal(2) }} <span class="enhet">{{ valuta }}</span></p>
   <p class="forandringar">
     {% if k.forandring is not none %}<span><span class="{{ k.forandring|riktning }}">{{ k.forandring|procent(2, true) }}</span> <span class="dampad">senaste dagen</span></span>{% endif %}

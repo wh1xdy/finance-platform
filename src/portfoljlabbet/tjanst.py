@@ -626,7 +626,7 @@ class Labb:
         if loggat:
             self.stampla_tyst(logg)
 
-    VALUTASYMBOLER = {"US": {"USD": "USDSEK=X"}}
+    VALUTASYMBOLER = {"US": {"USD": "USDSEK=X"}, "OSL": {"NOK": "NOKSEK=X"}}
 
     def registrera_kurser(self, symboler: dict[str, str], dagar: list[date], idag: date, logg=print,
                           marknad: str = "STO") -> bool:

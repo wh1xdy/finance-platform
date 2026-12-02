@@ -25,7 +25,7 @@ from portfoljlabbet import live as livemodul
 from portfoljlabbet import marknad as marknadsdata
 from portfoljlabbet.webb import graf, vy
 from portfoljlabbet.motor import Liga
-from portfoljlabbet import statistik
+from portfoljlabbet import sektorer, statistik
 from portfoljlabbet.statistik import preliminar, topplista
 from portfoljlabbet.tid import STOCKHOLM, lokal, nu
 from portfoljlabbet.tjanst import Labb
@@ -132,7 +132,7 @@ mallar.env.filters.update(kr=kr, tal=tal, procent=procent, kr_tecken=kr_tecken, 
 mallar.env.globals.update(version=__version__, commit=COMMIT)
 
 SIDA = {"kop": "Köp", "salj": "Sälj"}
-MARKNADSNAMN = {"STO": "Stockholm", "US": "USA"}
+MARKNADSNAMN = {"STO": "Stockholm", "US": "USA", "OSL": "Oslo"}
 STATUS = {"oppen": "Väntar på fyllning", "fylld": "Fylld", "delvis": "Delvis fylld", "avvisad": "Avvisad",
           "makulerad": "Makulerad", "utgangen": "Utgången"}
 OK = {"order": "Ordern är förseglad och lagd. Den öppnas efter ordertiden och fylls vid stängningen.", "makulerad": "Ordern är makulerad.",
@@ -244,16 +244,18 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
     rader = vy.innehav(l, anvandare_id, t, kurser)
     varde = dl.kassa + sum((r["varde"] for r in rader), Decimal(0))
     dag, dag_kr = vy.dagsforandring(l, anvandare_id)
-    nasta = labb().nasta(l, l.marknader[0])
+    nasta = labb().nasta(l, l.huvudmarknad)
     ordrar = sorted((o for o in l.ordrar.values() if o.anvandare_id == anvandare_id), key=lambda o: -o.nr)
     serie = vy.varde_serie(l, anvandare_id)
-    ordertider = [(MARKNADSNAMN[m], t) for m in l.marknader if (t := labb().nasta(l, m))]
+    ordertider = sorted(((MARKNADSNAMN[m], t) for m in l.marknader if (t := labb().nasta(l, m))),
+                        key=lambda x: x[1].ordertid(l.minuter_fore))
     serie = [("Start" if d == "start" else d, v) for d, v in serie]
     return {
         # Tidsviktad avkastning: överföringar ändrar värdet men inte avkastningen.
         "liga": l, "kassa": dl.kassa, "varde": varde, "avkastning": statistik.index(l, anvandare_id) - 1,
         "avkastning_kr": varde - l.startkapital - vy.overfort(l, anvandare_id), "overfort": vy.overfort(l, anvandare_id),
         "overforingar": mina_overforingar(l, anvandare_id, vantande=True),
+        "sektorer": sektorer.per_sektor(l, labb().tillstand(), marknadsdata.las_profiler(labb().db), anvandare_id),
         "innehav": rader, "dag": dag, "dag_kr": dag_kr,
         "nasta": nasta, "ordertider": [(namn, lokal(t.ordertid(l.minuter_fore)), t.datum) for namn, t in ordertider],
         "oppna": [o for o in ordrar if o.status == "oppen"], "senaste": [o for o in ordrar if o.status != "oppen"][:20],
@@ -432,9 +434,15 @@ def makulera(request: Request, liga_id: str, order_id: str, tillbaka: str = Form
 @app.get("/liga/{liga_id}/topplista", response_class=HTMLResponse)
 def topplista_sida(request: Request, liga_id: str, period: str = "alla", s=Depends(kraver_inloggning)):
     l = min_liga(liga_id, s)
-    serier = vy.index_serier(l, labb().smeknamn(), s["anvandare_id"])
+    namn = labb().smeknamn()
+    serier = vy.index_serier(l, namn, s["anvandare_id"])
+    t, profiler = labb().tillstand(), marknadsdata.las_profiler(labb().db)
     return sida(request, "topplista.html", s, liga=l, tl=topplista_vy(l, period), aktiv="topplista", serier=serier,
                 perioder={k: v[0] for k, v in PERIODER.items()},
+                hallbarhet=[(a, namn.get(a, "?"), h) for a, h in sektorer.hallbarhetslista(l, t, profiler)],
+                kategorier={k: v[0] for k, v in sektorer.KATEGORIER.items()},
+                sektorbidrag=[(a, namn.get(a, "?"), sektorer.per_sektor(l, t, profiler, a))
+                              for a, _ in sorted(l.deltagare.items(), key=lambda x: namn.get(x[0], "").lower())],
                 live=live_vy(l, s, False),
                 graf=graf.linje(serier, format="index", etikett="Portföljvärde som index, start = 100",
                                 fmt=lambda v: tal(v, 0), fmt_x=datum))
@@ -757,6 +765,8 @@ def aktie_sida(request: Request, liga_id: str, ticker: str, intervall: str = "3m
                          "köp- och säljkurs. Halva betalar du som slippage.")] if grupp == "Aktien" else []))
                    for grupp, rader in NYCKELTAL],
         marknad_hamtad=md.get("hamtad"),
+        profil=md.get("profil") or {}, sektor_sv=sektorer.SEKTORER.get((md.get("profil") or {}).get("sektor", ""), ""),
+        kategori=sektorer.KATEGORIER.get(sektorer.kategori({ticker: md.get("profil") or {}}, ticker) or "", ("",))[0],
         rad=rad, kassa=l.deltagare[aid].kassa, spread=spread, nasta=nasta,
         ordertid=lokal(nasta.ordertid(l.minuter_fore)) if nasta else None,
         ordertid_iso=nasta.ordertid(l.minuter_fore).isoformat() if nasta else None,
@@ -934,8 +944,8 @@ def _liga_json(l: Liga) -> dict:
     return {"liga_id": l.id, "namn": l.namn, "parametrar": p, "parametrar_hash": l.parametrar_hash,
             "antal_aktier": len(l.universum), "marknader": marknader,
             "valutakurser": {k: str(v) for k, v in vy.valutakurser(t).items()},
-            "nasta_tillfalle": marknader[l.marknader[0]]["nasta_tillfalle"],
-            "ordertid": marknader[l.marknader[0]]["ordertid"]}
+            "nasta_tillfalle": marknader[l.huvudmarknad]["nasta_tillfalle"],
+            "ordertid": marknader[l.huvudmarknad]["ordertid"]}
 
 
 @app.get("/api/v1/ligor")
@@ -952,8 +962,11 @@ def api_liga_info(liga_id: str, aid: str = Depends(api_anvandare)):
 def api_aktier(liga_id: str, aid: str = Depends(api_anvandare)):
     """Ligans aktieurval med senaste registrerade stängningskurs och modellerad spread för nästa tillfälle."""
     l = api_liga(liga_id, aid)
+    profiler = marknadsdata.las_profiler(labb().db)
     return [dict(a, kurs=str(a["kurs"]) if a["kurs"] is not None else None, spread_bps=str(a["spread_bps"]),
-                 kurs_sek=str(a["kurs_sek"]) if a["kurs_sek"] is not None else None)
+                 kurs_sek=str(a["kurs_sek"]) if a["kurs_sek"] is not None else None,
+                 sektor=(profiler.get(a["ticker"]) or {}).get("sektor"),
+                 bransch=(profiler.get(a["ticker"]) or {}).get("bransch"))
             for a in aktielista(l)]
 
 

@@ -19,14 +19,14 @@ from decimal import Decimal
 import httpx
 
 from portfoljlabbet import statistik
-from portfoljlabbet.kalender import NEW_YORK, handelsdag, stangningstid
+from portfoljlabbet.kalender import TIDSZON, handelsdag, stangningstid
 from portfoljlabbet.kurser.yahoo import ANVANDARAGENT
 from portfoljlabbet.motor import Liga, Tillstand
 from portfoljlabbet.tid import STOCKHOLM, nu
 
 SPARK = "https://query1.finance.yahoo.com/v7/finance/spark"
-VALUTASYMBOL = {"USD": "USDSEK=X"}
-OPPNING = {"STO": (9, 0), "US": (9, 30)}
+VALUTASYMBOL = {"USD": "USDSEK=X", "NOK": "NOKSEK=X"}
+OPPNING = {"STO": (9, 0), "US": (9, 30), "OSL": (9, 0)}
 
 
 class Livekurser:
@@ -69,7 +69,7 @@ class Livekurser:
 def oppna_marknader(nar: datetime, marknader: list[str]) -> list[str]:
     ut = []
     for m in marknader:
-        d = nar.astimezone(STOCKHOLM if m == "STO" else NEW_YORK).date()
+        d = nar.astimezone(TIDSZON[m]).date()
         if not handelsdag(d, m):
             continue
         slut = stangningstid(d, m)

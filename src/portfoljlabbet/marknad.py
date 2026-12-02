@@ -290,6 +290,19 @@ def _hamta_json(klient: httpx.Client, url: str, params: dict) -> dict | None:
 
 
 RAPPORTER_GILTIGA_DAGAR = 7
+PROFIL_GILTIG_DAGAR = 90
+SOK_URL = "https://query2.finance.yahoo.com/v1/finance/search"
+
+
+def hamta_profil(k: httpx.Client, symbol: str) -> dict | None:
+    """Sektor och bransch ur Yahoos öppna sökning (samma klassning för alla marknader)."""
+    svar = _hamta_json(k, SOK_URL, {"q": symbol, "quotesCount": 3, "newsCount": 0})
+    if svar is None:
+        return None
+    for q in svar.get("quotes") or []:
+        if q.get("symbol", "").upper() == symbol.upper():
+            return {"sektor": q.get("sector") or "", "bransch": q.get("industry") or ""}
+    return {"sektor": "", "bransch": ""}
 
 
 def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
@@ -361,8 +374,15 @@ def hamta(db, symboler: dict[str, str], paus: float = 1.0, logg=print,
                     valutakurs(valuta)
             handel = (valutor_per_ticker or {}).get(ticker, "SEK")
             fx = dict(valutor, _handel=valutakurs(handel) if handel != "SEK" else 1.0)
+            profil = sparad.get("profil")
+            if not profil or profil.get("hamtad", "") < (idag - timedelta(days=PROFIL_GILTIG_DAGAR)).isoformat():
+                ny = hamta_profil(k, symbol)
+                anrop += 1
+                time.sleep(paus)
+                if ny is not None:
+                    profil = dict(ny, hamtad=idag.isoformat())
             data = {"historik": historik, "utdelningar": utd, "tidsserie": tidsserie, "rapporter_hamtade": rapporter,
-                    "typer": sparad.get("typer"), "valuta": handel, "splittar": splittar,
+                    "typer": sparad.get("typer"), "valuta": handel, "splittar": splittar, "profil": profil,
                     "nyckeltal": berakna(historik, utd, tidsserie, fx, idag, splittar)}
             db.execute("INSERT OR REPLACE INTO marknadsdata VALUES (?, ?, ?)", (ticker, iso(nu()), json.dumps(data)))
             klar += 1
@@ -378,6 +398,16 @@ def las(db, ticker: str) -> dict | None:
     d = json.loads(r["data"])
     d["hamtad"] = r["hamtad"]
     return d
+
+
+def las_profiler(db) -> dict[str, dict]:
+    """Sektor och bransch per aktie (tomt om de inte hämtats än)."""
+    db.execute(SCHEMA)
+    ut = {}
+    for r in db.execute("SELECT ticker, json_extract(data, '$.profil') AS p FROM marknadsdata"):
+        if r["p"]:
+            ut[r["ticker"]] = json.loads(r["p"])
+    return ut
 
 
 def las_nyckeltal(db) -> dict[str, dict]:
