@@ -7,8 +7,9 @@ Avkastning per aktie = försäljningar − köp (med courtage och växling) + ut
 kontant vid split + innehavets värde vid senaste stängning. Summan över alla aktier plus
 räntan på kassan är portföljens värde minus startkapital och överföringar.
 
-Hållbarhet: hur stor andel av aktieinnehavet som i snitt (över handelsdagarna) har legat i
-fossil energi, tobak eller spel enligt bransch. Ett grovt mått, inte ett ESG-betyg.
+Två mätare, 0–100, ur hur stor andel av aktieinnehavet som i snitt (över handelsdagarna) har
+legat i vissa branscher: hållbarhet (fossil energi, tobak, spel) och etik (vapen och försvar).
+100 betyder inget alls i de branscherna. Grova mått, inte ESG-betyg.
 """
 
 from __future__ import annotations
@@ -35,6 +36,12 @@ KATEGORIER = {
                                  "Oil & Gas Drilling", "Thermal Coal", "Coking Coal"}),
     "tobak": ("Tobak", {"Tobacco"}),
     "spel": ("Spel", {"Gambling", "Resorts & Casinos"}),
+    # Yahoos bransch omfattar även civil flygindustri (Boeing, GE Aerospace).
+    "forsvar": ("Vapen och försvar", {"Aerospace & Defense"}),
+}
+MATARE = {
+    "hallbarhet": ("Hållbarhet", ("fossil", "tobak", "spel")),
+    "etik": ("Etik", ("forsvar",)),
 }
 
 
@@ -84,16 +91,16 @@ def per_sektor(liga: Liga, t: Tillstand, profiler: dict[str, dict], anvandare_id
     return sorted(((s, v.quantize(D("0.01"))) for s, v in summa.items()), key=lambda x: -abs(x[1]))
 
 
-def hallbarhet(liga: Liga, t: Tillstand, profiler: dict[str, dict], anvandare_id: str) -> dict:
-    """Andel av aktieinnehavet i fossil energi, tobak och spel: snitt över handelsdagarna och nu.
-    Dagar utan aktier räknas inte. {"snitt", "nu", "per_kategori" (snitt), "dagar"}."""
+def andelar(liga: Liga, t: Tillstand, profiler: dict[str, dict], anvandare_id: str) -> dict:
+    """Andel av aktieinnehavet per kategori: snitt över handelsdagarna och nu. Dagar utan aktier
+    räknas inte. {"dagar", "snitt": {kategori: andel}, "nu": {kategori: andel} eller None}."""
     affarer = sorted((a for a in liga.affarer if a["anvandare_id"] == anvandare_id and a.get("antal")),
                      key=lambda a: a["datum"])
     splittar = [b for b in liga.bolagshandelser if b["anvandare_id"] == anvandare_id and b.get("typ") == "split"]
     innehav: dict[str, int] = {}
     i = 0
-    andelar, kategorier = [], {k: [] for k in KATEGORIER}
-    nu = None
+    summa = {k: 0.0 for k in KATEGORIER}
+    n, nu = 0, None
     for d, v, _ in liga.varden:
         if anvandare_id not in v:
             continue
@@ -115,18 +122,31 @@ def hallbarhet(liga: Liga, t: Tillstand, profiler: dict[str, dict], anvandare_id
             if (k := kategori(profiler, ticker)) is not None:
                 flaggat[k] += varde
         if totalt > 0:
-            nu = float(sum(flaggat.values()) / totalt)
-            andelar.append(nu)
+            n += 1
+            nu = {k: float(flaggat[k] / totalt) for k in KATEGORIER}
             for k in KATEGORIER:
-                kategorier[k].append(float(flaggat[k] / totalt))
+                summa[k] += nu[k]
         else:
             nu = None
-    n = len(andelar)
-    return {"snitt": sum(andelar) / n if n else None, "nu": nu, "dagar": n,
-            "per_kategori": {k: (sum(x) / n if n else None) for k, x in kategorier.items()}}
+    return {"dagar": n, "snitt": {k: summa[k] / n for k in KATEGORIER} if n else None, "nu": nu}
 
 
-def hallbarhetslista(liga: Liga, t: Tillstand, profiler: dict[str, dict]) -> list[tuple[str, dict]]:
-    """Deltagarna, minst andel i fossil energi, tobak och spel först. De utan aktier sist."""
-    rader = [(a, hallbarhet(liga, t, profiler, a)) for a in liga.deltagare]
-    return sorted(rader, key=lambda x: (x[1]["snitt"] is None, x[1]["snitt"] or 0.0))
+def matare(a: dict, grupp: str) -> dict:
+    """Mätarens poäng 0–100 (100 = inget i gruppens branscher) i snitt och nu, och andelen per kategori."""
+    kategorier = MATARE[grupp][1]
+    snitt = sum(a["snitt"][k] for k in kategorier) if a["snitt"] else None
+    nu = sum(a["nu"][k] for k in kategorier) if a["nu"] else None
+    return {"poang": None if snitt is None else round(100 * (1 - snitt)),
+            "poang_nu": None if nu is None else round(100 * (1 - nu)),
+            "andel": snitt, "per_kategori": {k: a["snitt"][k] for k in kategorier} if a["snitt"] else {},
+            "dagar": a["dagar"]}
+
+
+def matarlistor(liga: Liga, t: Tillstand, profiler: dict[str, dict]) -> dict[str, list[tuple[str, dict]]]:
+    """Per mätare: deltagarna med högst poäng först. De utan aktier sist (rankas inte)."""
+    alla = {a: andelar(liga, t, profiler, a) for a in liga.deltagare}
+    ut = {}
+    for grupp in MATARE:
+        rader = [(a, matare(x, grupp)) for a, x in alla.items()]
+        ut[grupp] = sorted(rader, key=lambda r: (r[1]["andel"] is None, r[1]["andel"] or 0.0))
+    return ut

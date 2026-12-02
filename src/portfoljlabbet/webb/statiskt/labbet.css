@@ -166,9 +166,24 @@ h1 .ticker { font-size: 0.8rem; vertical-align: 0.2em; margin-left: 0.25rem; }
 .bidrag-lista { list-style: none; margin: 0; padding: 0; }
 .bidrag-lista li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--linje); font-size: 0.875rem; }
 .bidrag-lista li:last-child { border-bottom: 0; }
-.hallbarhet .namn { display: flex; flex-direction: column; white-space: normal; }
-.hallbarhet .under { font-weight: 400; }
-.hallbarhet .avk { font-weight: 500; }
+.matare { display: block; width: 64px; height: auto; flex: none; }
+.matare.stor { width: 128px; }
+.matare path { fill: none; stroke-width: 11; }
+.matare-bana { stroke: var(--yta-3); }
+.matare-varde.hog { stroke: var(--upp); }
+.matare-varde.mellan { stroke: var(--varning); }
+.matare-varde.lag { stroke: var(--ned); }
+.matare-tal { font: 700 21px var(--sans); fill: var(--text); font-variant-numeric: tabular-nums; }
+.matar-rutnat { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+.matar-lista h3 { font-size: 1rem; margin: 0 0 0.15rem; }
+.matar-rader { list-style: none; margin: 0.5rem 0 0; padding: 0; border-top: 1px solid var(--linje); }
+.matar-rader li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.4rem 0.25rem; border-bottom: 1px solid var(--linje); }
+.matar-rader .plats { font-weight: 700; color: var(--dampad); }
+.matar-rader .namn { display: flex; flex-direction: column; font-weight: 560; min-width: 0; }
+.matar-rader .under { font-weight: 400; }
+.matar-rader .egen { background: var(--accent-svag); border-radius: var(--radie-liten); }
+.mina-matare { display: flex; gap: 1.5rem; justify-content: space-around; padding: 0.5rem 0; }
+.mina-matare > div { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
 
 /* ---------- screening ---------- */
 

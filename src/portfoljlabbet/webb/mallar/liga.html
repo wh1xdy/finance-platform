@@ -1,4 +1,5 @@
 {% extends "liga_bas.html" %}
+{% from "_matare.html" import matare %}
 {% block titel %}{{ liga.namn }} – Sharpe{% endblock %}
 {% block innehall %}
 <div class="oversikt">
@@ -69,6 +70,16 @@
   {% include "_oppna.html" %}
 </section>
 {% endif %}
+
+<section class="sektion" aria-labelledby="matar-rubrik">
+  <div class="sektion-huvud"><h2 id="matar-rubrik">Hållbarhet och etik</h2><a class="till-hoger liten" href="/liga/{{ liga.id }}/topplista#hallbar-rubrik">Jämför</a></div>
+  <div class="mina-matare">
+    {% for g, m in mina_matare.items() %}
+    <div>{{ matare(m.poang, matarnamn[g], true) }}<span class="etikett">{{ matarnamn[g] }}</span></div>
+    {% endfor %}
+  </div>
+  <p class="dampad liten">Hållbarhet: andel i fossil energi, tobak och spel. Etik: andel i vapen och försvar. 100 = inget alls.</p>
+</section>
 
 {% if sektorer %}
 <section class="sektion" aria-labelledby="sekt-rubrik">

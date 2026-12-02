@@ -255,7 +255,7 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
         "liga": l, "kassa": dl.kassa, "varde": varde, "avkastning": statistik.index(l, anvandare_id) - 1,
         "avkastning_kr": varde - l.startkapital - vy.overfort(l, anvandare_id), "overfort": vy.overfort(l, anvandare_id),
         "overforingar": mina_overforingar(l, anvandare_id, vantande=True),
-        "sektorer": sektorer.per_sektor(l, labb().tillstand(), marknadsdata.las_profiler(labb().db), anvandare_id),
+        **sektorvy(l, anvandare_id),
         "innehav": rader, "dag": dag, "dag_kr": dag_kr,
         "nasta": nasta, "ordertider": [(namn, lokal(t.ordertid(l.minuter_fore)), t.datum) for namn, t in ordertider],
         "oppna": [o for o in ordrar if o.status == "oppen"], "senaste": [o for o in ordrar if o.status != "oppen"][:20],
@@ -265,6 +265,15 @@ def liga_vy(l: Liga, anvandare_id: str) -> dict:
                            ton="upp" if varde >= l.startkapital else "ned", etikett="Portföljvärde per handelsdag",
                            fmt=lambda v: kr(v, 0), fmt_x=datum),
     }
+
+
+def sektorvy(l: Liga, anvandare_id: str) -> dict:
+    """Avkastning per sektor och de två mätarna för en deltagare."""
+    t, profiler = labb().tillstand(), marknadsdata.las_profiler(labb().db)
+    andelar = sektorer.andelar(l, t, profiler, anvandare_id)
+    return {"sektorer": sektorer.per_sektor(l, t, profiler, anvandare_id),
+            "mina_matare": {g: sektorer.matare(andelar, g) for g in sektorer.MATARE},
+            "matarnamn": {g: v[0] for g, v in sektorer.MATARE.items()}}
 
 
 def min_liga(liga_id: str, s) -> Liga:
@@ -439,7 +448,9 @@ def topplista_sida(request: Request, liga_id: str, period: str = "alla", s=Depen
     t, profiler = labb().tillstand(), marknadsdata.las_profiler(labb().db)
     return sida(request, "topplista.html", s, liga=l, tl=topplista_vy(l, period), aktiv="topplista", serier=serier,
                 perioder={k: v[0] for k, v in PERIODER.items()},
-                hallbarhet=[(a, namn.get(a, "?"), h) for a, h in sektorer.hallbarhetslista(l, t, profiler)],
+                matarlistor={g: [(a, namn.get(a, "?"), m) for a, m in rader]
+                             for g, rader in sektorer.matarlistor(l, t, profiler).items()},
+                matarnamn={g: v[0] for g, v in sektorer.MATARE.items()},
                 kategorier={k: v[0] for k, v in sektorer.KATEGORIER.items()},
                 sektorbidrag=[(a, namn.get(a, "?"), sektorer.per_sektor(l, t, profiler, a))
                               for a, _ in sorted(l.deltagare.items(), key=lambda x: namn.get(x[0], "").lower())],

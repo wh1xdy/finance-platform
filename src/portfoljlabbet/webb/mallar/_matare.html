@@ -1,0 +1,7 @@
+{% macro matare(poang, etikett, stor=false) -%}
+<svg class="matare{{ ' stor' if stor }}" viewBox="0 0 100 58" role="img" aria-label="{{ etikett }}: {% if poang is not none %}{{ poang }} av 100{% else %}inga aktier än{% endif %}">
+  <path class="matare-bana" d="M9 50 A41 41 0 0 1 91 50" pathLength="100"/>
+  {% if poang %}<path class="matare-varde {{ 'hog' if poang >= 80 else ('mellan' if poang >= 50 else 'lag') }}" d="M9 50 A41 41 0 0 1 91 50" pathLength="100" stroke-dasharray="{{ poang }} 100"/>{% endif %}
+  <text x="50" y="50" text-anchor="middle" class="matare-tal">{{ poang if poang is not none else '–' }}</text>
+</svg>
+{%- endmacro %}

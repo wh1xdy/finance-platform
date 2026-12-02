@@ -77,14 +77,22 @@ def test_avkastning_per_sektor_och_hallbarhet(labb, ligafil, klocka):
     varde = liga.varden[-1][1][a]
     assert float(sum(rader.values())) == pytest.approx(float(varde - liga.startkapital - vy.overfort(liga, a)), abs=0.05)
     assert rader["Teknik"] > 0  # AAA steg 1 kr per dag
-    # Hållbarhet: dag 1 och 2 hälften i olja ungefär, dag 3 bara olja.
-    h = sektorer.hallbarhet(liga, t, profiler, a)
-    assert h["dagar"] == 3 and h["nu"] == pytest.approx(1.0)
+    # Hållbarhet: dag 1 och 2 ungefär hälften i olja, dag 3 bara olja.
+    andel = sektorer.andelar(liga, t, profiler, a)
+    h = sektorer.matare(andel, "hallbarhet")
+    assert h["dagar"] == 3 and h["poang_nu"] == 0
     eq = 100 * 250 * 0.9
     dag1 = eq / (eq + 100 * float(t.kurs("AAA", date(2026, 12, 7))))
-    assert h["per_kategori"]["fossil"] == pytest.approx(h["snitt"])
-    assert dag1 < h["snitt"] < 1
-    lista = sektorer.hallbarhetslista(liga, t, profiler)
-    assert lista[-1][0] == b and lista[-1][1]["snitt"] is None  # bara kassa: rankas inte
+    assert dag1 < h["andel"] < 1 and h["poang"] == round(100 * (1 - h["andel"]))
+    assert h["per_kategori"]["fossil"] == pytest.approx(h["andel"])
+    # Etik: inget i vapen och försvar.
+    assert sektorer.matare(andel, "etik")["poang"] == 100
+    # Räknas AAA som försvar blir etikpoängen 100 minus AAA:s andel i snitt.
+    forsvar = dict(profiler, AAA={"sektor": "Industrials", "bransch": "Aerospace & Defense"})
+    e = sektorer.matare(sektorer.andelar(liga, t, forsvar, a), "etik")
+    assert 0 < e["poang"] < 100 and e["poang_nu"] == 100  # AAA är såld
+    listor = sektorer.matarlistor(liga, t, profiler)
+    assert set(listor) == {"hallbarhet", "etik"}
+    assert listor["hallbarhet"][-1][0] == b and listor["hallbarhet"][-1][1]["poang"] is None  # bara kassa
     assert sektorer.sektor(profiler, "OKAND") == "Okänd sektor"
     assert liga.ranta[a] > Decimal(0)
