@@ -16,7 +16,7 @@ from decimal import Decimal
 
 import httpx
 
-from portfoljlabbet.kurser import Dag, Svar
+from portfoljlabbet.kurser import Dag, MinutSvar, Svar
 from portfoljlabbet.tid import STOCKHOLM
 
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -108,3 +108,34 @@ class Yahoo:
             if d in senast:
                 dag.senast_handlad = sorted(senast[d])[len(senast[d]) // 2]
         return Svar(self.namn, dagar, json.dumps(ra, sort_keys=True).encode(), "json", fel)
+
+    def hamta_minuter(self, symboler: dict[str, str], fran: datetime, till: datetime) -> MinutSvar:
+        """Yahoos minutdata (senaste veckan). Stockholm och USA är nästan i realtid, Oslo cirka 15
+        minuter efter. Staplens öppningspris är minutens första avslut."""
+        ra: dict[str, str] = {}
+        fel: dict[str, str] = {}
+        kurser: dict[str, list[list]] = {}
+        p1, p2 = int(fran.timestamp()), int(till.timestamp()) + 60
+        with httpx.Client(headers={"User-Agent": ANVANDARAGENT}, timeout=20) as klient:
+            for ticker, symbol in symboler.items():
+                try:
+                    r = klient.get(URL.format(symbol=symbol), params={"period1": p1, "period2": p2, "interval": "1m",
+                                                                      "includePrePost": "false"})
+                except httpx.HTTPError as e:
+                    fel[ticker] = str(e)
+                    continue
+                time.sleep(self.paus)
+                if r.status_code != 200:
+                    fel[ticker] = f"HTTP {r.status_code}"
+                    continue
+                ra[symbol] = r.text
+                try:
+                    res = json.loads(r.text)["chart"]["result"][0]
+                    q = (res.get("indicators", {}).get("quote") or [{}])[0]
+                    oppna, vol = q.get("open") or [], q.get("volume") or []
+                    kurser[ticker] = [[int(t), _pris(oppna[i]), int(vol[i] or 0) if i < len(vol) else 0]
+                                      for i, t in enumerate(res.get("timestamp") or [])
+                                      if i < len(oppna) and oppna[i] is not None and p1 <= t < p2]
+                except (KeyError, IndexError, TypeError, ValueError) as e:
+                    fel[ticker] = f"kunde inte tolka svaret: {e}"
+        return MinutSvar(self.namn, kurser, json.dumps(ra, sort_keys=True).encode(), "json", fel)

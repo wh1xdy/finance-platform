@@ -110,8 +110,13 @@ def bygg_parametrar(fil: dict, idag: date) -> dict:
     granser = [Decimal(g) for g, _ in k["spread_nivaer"]]
     if granser != sorted(granser, reverse=True) or granser[-1] != 0:
         raise Fel("spread_nivaer ska ha fallande omsättningsgränser och sluta med 0.")
-    if p["fyllning"].get("typ") != "stangning" or not 0 < int(p["fyllning"]["minuter_fore"]) <= 240:
-        raise Fel("Fyllningen ska vara typ stangning med minuter_fore mellan 1 och 240.")
+    if p["fyllning"].get("typ") not in ("stangning", "lopande") or not 0 < int(p["fyllning"]["minuter_fore"]) <= 240:
+        raise Fel("Fyllningen ska vara typ stangning eller lopande, med minuter_fore mellan 1 och 240.")
+    if p["fyllning"]["typ"] == "lopande":
+        # Löpande: första avslutet i första hela minuten minst min_sekunder efter ordertidsstämpeln.
+        p["fyllning"].setdefault("min_sekunder", 30)
+        if not 10 <= int(p["fyllning"]["min_sekunder"]) <= 3600:
+            raise Fel("min_sekunder ska vara mellan 10 och 3600.")
     if p["order"].get("blankning") or not p["order"].get("hela_aktier", True):
         raise Fel("Blankning och delar av aktier finns inte ännu.")
     r = Decimal(p["riskfri_ranta_ar"])
@@ -451,19 +456,28 @@ class Labb:
                 t = nasta[liga.marknad(ticker)]
                 if t is None:
                     raise Fel("Ligan har slutat – inga fler order.")
-                rena.append({"liga_id": liga_id, "anvandare_id": anvandare_id, "order_id": "o_" + secrets.token_hex(8),
-                             "ticker": ticker, "sida": sida, "antal": antal, "tillfalle": t.nyckel, "kanal": kanal,
-                             "ref": str(o.get("ref", ""))[:64]})
+                d = {"liga_id": liga_id, "anvandare_id": anvandare_id, "order_id": "o_" + secrets.token_hex(8),
+                     "ticker": ticker, "sida": sida, "antal": antal, "kanal": kanal, "ref": str(o.get("ref", ""))[:64]}
+                if not liga.lopande:
+                    d["tillfalle"] = t.nyckel
+                rena.append(d)
             kvitton = []
+            typ = "order_lopande" if liga.lopande else "order"
             with dbmod.transaktion(self.db):
                 for d in rena:
-                    h = kedja.logga(self.db, "order", d)
+                    h = kedja.logga(self.db, typ, d)
                     kvitton.append(Kvitto(d["order_id"], h.nr, h.tid, h.hash, h.innehall, d))
+            if liga.lopande:
+                # Stämpeln bevisar när ordern fanns och bestämmer fyllningstiden: stämpla direkt.
+                self.stampla_tyst()
             self.tillstand()
             return kvitton
 
     def forsegling_info(self, liga: Liga, marknad: str = "STO") -> dict | None:
-        """Runda och kedja som nästa tillfälles förseglade order på marknaden ska krypteras till."""
+        """Runda och kedja som nästa tillfälles förseglade order på marknaden ska krypteras till.
+        Ligor med löpande fyllning förseglar inte: den som kopierar en order får ändå ett senare pris."""
+        if liga.lopande:
+            return None
         t = self.nasta(liga, marknad)
         if t is None:
             return None
@@ -478,6 +492,8 @@ class Labb:
             liga = self.liga(liga_id)
             if anvandare_id not in liga.deltagare:
                 raise Fel("Du är inte med i ligan.")
+            if liga.lopande:
+                raise Fel("Ligan har löpande fyllning: skicka vanliga order (de fylls efter cirka en minut).")
             if not 1 <= len(ordrar) <= 500:
                 raise Fel("En begäran får innehålla 1–500 order.")
             oppna = sum(1 for o in liga.ordrar.values() if o.anvandare_id == anvandare_id and o.status == "oppen")
@@ -541,6 +557,8 @@ class Labb:
             o = liga.ordrar.get(order_id)
             if o is None or o.anvandare_id != anvandare_id:
                 raise Fel("Ordern finns inte.")
+            if o.lopande:
+                raise Fel("En order med löpande fyllning kan inte makuleras: den fylls efter cirka en minut.")
             if o.status != "oppen" or o.makulerad_nr is not None:
                 raise Fel("Ordern är inte öppen.")
             if self.order_last(liga, o.nr):
@@ -604,6 +622,9 @@ class Labb:
             if saknas and symboler:
                 loggat |= self.registrera_kurser(symboler, saknas, idag, logg, m)
 
+        # 2b. Löpande fyllning: stämpla order som saknar stämpel och hämta minutdata för dem som väntar.
+        loggat |= self.registrera_minuter(aktiva, logg)
+
         # 3. Öppna förseglade order, fyll och värdera tillfällena i tidsordning.
         loggat |= self.oppna_forseglade(logg)
         t = self.tillstand()
@@ -627,6 +648,47 @@ class Labb:
             self.stampla_tyst(logg)
 
     VALUTASYMBOLER = {"US": {"USD": "USDSEK=X"}, "OSL": {"NOK": "NOKSEK=X"}}
+
+    def registrera_minuter(self, aktiva: list[Liga], logg=print) -> bool:
+        """Löpande fyllning. Order utan stämpel stämplas. För order vars fyllningstid passerat hämtas
+        minutdata för just de aktierna (och valutan) och registreras som `minutkurser` med källans råa
+        svar arkiverat; motorn fyller dem när första avslutet efter fyllningstiden finns."""
+        lopande = [l for l in aktiva if l.lopande]
+        if not lopande:
+            return False
+        if any(o.lopande and o.status == "oppen" and not o.fylls_fran for l in lopande for o in l.ordrar.values()):
+            self.stampla_tyst(logg)
+        t = self.tillstand()
+        loggat = False
+        for m in sorted({m for l in lopande for m in l.marknader}):
+            vantar = [(l, o) for l in lopande if m in l.marknader for o in l.ordrar.values()
+                      if o.lopande and o.status == "oppen" and o.fylls_fran and l.marknad(o.ticker) == m
+                      and fran_iso(o.fylls_fran) <= nu() - timedelta(seconds=60)]
+            if not vantar:
+                continue
+            dag = min(l.lopande_dag(o) for l, o in vantar)
+            pa_dagen = [(l, o) for l, o in vantar if l.lopande_dag(o) == dag]
+            fran = min(fran_iso(o.fylls_fran) for _, o in pa_dagen)
+            till = min(nu(), kalender.stangningstid(dag, m))
+            symboler = {o.ticker: l.universum[o.ticker]["yahoo"] for l, o in pa_dagen}
+            symboler.update({f"_FX_{v}": sym for v, sym in self.VALUTASYMBOLER.get(m, {}).items()
+                             if any(l.valuta(o.ticker) == v for l, o in pa_dagen)})
+            svar = self.kalla.hamta_minuter(symboler, fran, till)
+            if svar.fel:
+                logg(f"Minutdata ({m}): fel för " + ", ".join(sorted(svar.fel)[:10]))
+            # Registrera bara om något kan fyllas: ett avslut efter någon orders fyllningstid.
+            nytt = any(e >= int(fran_iso(o.fylls_fran).timestamp()) and v > 0
+                       for _, o in pa_dagen for e, _, v in svar.kurser.get(o.ticker, []))
+            if not nytt:
+                continue
+            sha, rel = self.arkivera(svar.ra, svar.ra_typ)
+            self.logga("minutkurser", {"datum": dag.isoformat(), "marknad": m, "kalla": svar.kalla, "ra_sha256": sha,
+                                       "ra_fil": rel, "kurser": svar.kurser})
+            t = self.tillstand()
+            efter = sum(1 for l, o in pa_dagen if t.ligor[l.id].ordrar[o.order_id].status == "oppen")
+            logg(f"Minutdata {dag} ({m}): {len(pa_dagen) - efter} löpande order fyllda, {efter} väntar.")
+            loggat = True
+        return loggat
 
     def registrera_kurser(self, symboler: dict[str, str], dagar: list[date], idag: date, logg=print,
                           marknad: str = "STO") -> bool:

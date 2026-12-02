@@ -142,6 +142,32 @@ def stangningstid(d: date, marknad: str = "STO") -> datetime:
     return datetime.combine(d, t, tzinfo=STOCKHOLM)
 
 
+OPPNING = {"STO": time(9, 0), "OSL": time(9, 0), "US": time(9, 30)}
+
+
+def oppningstid(d: date, marknad: str = "STO") -> datetime:
+    """När den löpande handeln börjar (lokal tid på börsen)."""
+    return datetime.combine(d, OPPNING[marknad], tzinfo=TIDSZON[marknad])
+
+
+def lopande_fyllningstid(bevis: datetime, marknad: str, min_sekunder: int) -> datetime:
+    """Löpande fyllning: första hela minut minst `min_sekunder` efter tidsstämpeln som bevisar att
+    ordern fanns. Utanför börsens öppettider (eller efter stängningen) blir det nästa öppning.
+    Priset är första avslutet från och med den minuten, så det kan aldrig ha varit känt när
+    ordern stämplades."""
+    t = bevis + timedelta(seconds=min_sekunder)
+    if t.second or t.microsecond:
+        t = t.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    d = t.astimezone(TIDSZON[marknad]).date()
+    for _ in range(30):
+        if handelsdag(d, marknad):
+            if t < stangningstid(d, marknad):
+                return max(t, oppningstid(d, marknad))
+        d += timedelta(days=1)
+        t = datetime.combine(d, time(0), tzinfo=TIDSZON[marknad])
+    raise ValueError("ingen handelsdag inom 30 dagar")
+
+
 def handelsdagar(fran: date, till: date, marknad: str = "STO") -> list[date]:
     ut, d = [], fran
     while d <= till:

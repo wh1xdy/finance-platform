@@ -11,7 +11,7 @@ import secrets
 from portfoljlabbet import forsegling, stampel, tid
 from portfoljlabbet.config import Konfig
 from portfoljlabbet.kalender import stangningstid
-from portfoljlabbet.kurser import Dag, Svar
+from portfoljlabbet.kurser import Dag, MinutSvar, Svar
 from portfoljlabbet.tjanst import Labb
 from portfoljlabbet.tid import STOCKHOLM
 
@@ -32,6 +32,34 @@ class FalskKalla:
         self.meta: dict[date, dict] = {}
         self.stangt: set[date] = set()
         self.anrop = 0
+        # Minutdata: ticker -> {epok: (pris, volym)}. Utan värde: AAA 200 + minuter sedan 09:00 / 100,
+        # AAPL 300, valutor fasta; CCC handlas aldrig (illikvid).
+        self.minuter: dict[str, dict[int, tuple[str, int]]] = {}
+        self.minutanrop = 0
+
+    def hamta_minuter(self, symboler, fran, till):
+        self.minutanrop += 1
+        ut = {}
+        t = int(fran.timestamp()) // 60 * 60
+        while t <= int(till.timestamp()):
+            for tk in symboler:
+                if tk in self.minuter:
+                    if t in self.minuter[tk]:
+                        p, v = self.minuter[tk][t]
+                        ut.setdefault(tk, []).append([t, p, v])
+                    continue
+                if tk == "CCC":
+                    continue
+                lokal = datetime.fromtimestamp(t, timezone.utc).astimezone(STOCKHOLM)
+                if tk == "AAA" and 9 <= lokal.hour and (lokal.hour, lokal.minute) < (17, 30):
+                    pris = 200 + ((lokal.hour - 9) * 60 + lokal.minute) / 100
+                    ut.setdefault(tk, []).append([t, f"{pris:.2f}", 1000])
+                elif tk == "AAPL":
+                    ut.setdefault(tk, []).append([t, "300", 5000])
+                elif tk.startswith("_FX_"):
+                    ut.setdefault(tk, []).append([t, "10" if tk == "_FX_USD" else "0.9", 0])
+            t += 60
+        return MinutSvar(self.namn, ut, b'{"falsk": "minuter"}', "json", {})
 
     def hamta(self, symboler, fran, till):
         self.anrop += 1

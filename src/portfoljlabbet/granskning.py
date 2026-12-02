@@ -16,9 +16,9 @@ from portfoljlabbet.kedja import Handelse
 from portfoljlabbet.motor import Liga, Tillstand
 from portfoljlabbet.statistik import topplista
 
-OPPNA_TYPER = {"kurser", "ordertid_stangd", "tidsstampel"}
+OPPNA_TYPER = {"kurser", "ordertid_stangd", "tidsstampel", "minutkurser"}
 LIGATYPER = {"liga_skapad", "medlem", "order", "order_forseglad", "order_oppnad", "order_makulerad", "fyllning",
-             "overforing"}
+             "overforing", "order_lopande"}
 
 
 def synlig(h: Handelse, liga: Liga, anvandare_id: str | None, medlemmar: set[str]) -> bool:
@@ -30,6 +30,8 @@ def synlig(h: Handelse, liga: Liga, anvandare_id: str | None, medlemmar: set[str
             return True
         o = liga.ordrar.get(d.get("order_id"))
         agare = d.get("anvandare_id") or (o.anvandare_id if o else None)
+        if o is not None and o.lopande:
+            return agare == anvandare_id or o.status != "oppen"
         tillfalle = d.get("tillfalle") or (o.tillfalle if o else None)
         return agare == anvandare_id or d.get("till") == anvandare_id or tillfalle in liga.fyllda
     if h.typ == "losenord_aterstallning":

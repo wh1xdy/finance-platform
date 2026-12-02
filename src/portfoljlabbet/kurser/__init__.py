@@ -8,7 +8,7 @@ vem som helst med tillgång till källan kontrollera att kurserna inte ändrats.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol
 
 from portfoljlabbet import Fel
@@ -33,11 +33,26 @@ class Svar:
     fel: dict[str, str] = field(default_factory=dict)  # ticker -> felbeskrivning
 
 
+@dataclass
+class MinutSvar:
+    """Minutstaplar för löpande fyllning: ticker -> [[epok (staplens början, UTC), första avslutets pris,
+    volym]]. Minuter utan avslut saknas eller har volym 0."""
+    kalla: str
+    kurser: dict[str, list[list]]
+    ra: bytes
+    ra_typ: str
+    fel: dict[str, str] = field(default_factory=dict)
+
+
 class Kurskalla(Protocol):
     namn: str
 
     def hamta(self, symboler: dict[str, str], fran: date, till: date) -> Svar:
         """symboler: vår ticker -> källans symbol. Returnerar dagar fran..till (inklusive)."""
+        ...
+
+    def hamta_minuter(self, symboler: dict[str, str], fran: datetime, till: datetime) -> MinutSvar:
+        """Minutstaplar (öppningspris = första avslutet i minuten) mellan fran och till."""
         ...
 
 

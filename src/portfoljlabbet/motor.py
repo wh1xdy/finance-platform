@@ -20,21 +20,26 @@ En liga utan `slut` är öppen: den pågår tills vidare och nya deltagare kan g
 när som helst. Överföringar mellan deltagare (`overforing`, bara om parametern
 `overforingar` är satt) följer samma ordertid som order och genomförs vid
 fyllningen, efter räntan och före affärerna.
+
+Löpande fyllning (parametern fyllning.typ = "lopande"): en order (`order_lopande`) fylls till första
+avslutet i första hela minuten minst `min_sekunder` efter den externa tidsstämpeln som täcker den,
+enligt minutdata (`minutkurser`). Blir det inget avslut fylls den till dagens stängningskurs.
+Löpande order kan inte makuleras. Utdelningar och splittar räknas på innehavet vid dagens början.
 """
 
 from __future__ import annotations
 
 import statistics
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
 
 from datetime import timedelta
 
 from portfoljlabbet import forsegling
-from portfoljlabbet.kalender import Tillfalle, handelsdagar
+from portfoljlabbet.kalender import TIDSZON, Tillfalle, handelsdagar, lopande_fyllningstid
 from portfoljlabbet.kedja import Handelse, innehallshash, kanonisk
-from portfoljlabbet.tid import fran_iso
+from portfoljlabbet.tid import fran_iso, iso
 
 D = Decimal
 ORE = D("0.01")
@@ -78,6 +83,8 @@ class Order:
     forseglad: bool = False
     runda: int | None = None
     oppnad: bool = False
+    lopande: bool = False
+    fylls_fran: str | None = None  # löpande: fyllningstiden (UTC) ur tidsstämpeln
 
     def som_dict(self) -> dict:
         return {k: getattr(self, k) for k in self.__dataclass_fields__}
@@ -140,6 +147,20 @@ class Liga:
     @property
     def slut(self) -> date:
         return date.max if self.oppen else date.fromisoformat(self.parametrar["slut"])
+
+    @property
+    def lopande(self) -> bool:
+        return self.parametrar["fyllning"].get("typ") == "lopande"
+
+    @property
+    def min_sekunder(self) -> int:
+        return int(self.parametrar["fyllning"].get("min_sekunder", 30))
+
+    def lopande_dag(self, o: "Order") -> date | None:
+        """Handelsdagen (på aktiens börs) då en löpande order ska fyllas."""
+        if not o.fylls_fran:
+            return None
+        return fran_iso(o.fylls_fran).astimezone(TIDSZON[self.marknad(o.ticker)]).date()
 
     @property
     def minuter_fore(self) -> int:
@@ -214,6 +235,8 @@ class Tillstand:
         self.stangningar: dict[str, Stangning] = {}
         self.stamplar: list[tuple[int, str]] = []  # (stämplad händelse, TSA:s tid)
         self.avvikelser: list[str] = []
+        # (datum, marknad) -> ticker -> {epok: (pris, volym)}. Första värdet för en minut gäller.
+        self.minutkurser: dict[tuple[str, str], dict[str, dict[int, tuple[str, int]]]] = {}
         self.nr = 0
         self.huvud_hash = "0" * 64
         self._universum_cache: dict[str, dict] = {}
@@ -266,6 +289,17 @@ class Tillstand:
         liga.ordrar[d["order_id"]] = Order(d["order_id"], h.nr, h.tid, d["liga_id"], d["anvandare_id"], d["ticker"],
                                            d["sida"], int(d["antal"]), d["tillfalle"], d.get("kanal", ""),
                                            d.get("ref", ""))
+
+    def _order_lopande(self, h: Handelse, d: dict) -> None:
+        liga = self.ligor.get(d["liga_id"])
+        if liga is None or not liga.lopande or d["anvandare_id"] not in liga.deltagare:
+            return self._avvikelse(h, "löpande order utanför en liga med löpande fyllning")
+        antal = d.get("antal")
+        if (d["ticker"] not in liga.universum or d["sida"] not in ("kop", "salj") or not isinstance(antal, int)
+                or isinstance(antal, bool) or not 1 <= antal <= 10_000_000 or d["order_id"] in liga.ordrar):
+            return self._avvikelse(h, "ogiltig order")
+        liga.ordrar[d["order_id"]] = Order(d["order_id"], h.nr, h.tid, d["liga_id"], d["anvandare_id"], d["ticker"],
+                                           d["sida"], antal, "", d.get("kanal", ""), d.get("ref", ""), lopande=True)
 
     def _order_forseglad(self, h: Handelse, d: dict) -> None:
         liga = self.ligor.get(d["liga_id"])
@@ -352,6 +386,58 @@ class Tillstand:
 
     def _tidsstampel(self, h: Handelse, d: dict) -> None:
         self.stamplar.append((int(d["handelse"]), d["tid"]))
+        bevis = fran_iso(d["tid"])
+        for liga in self.ligor.values():
+            if not liga.lopande:
+                continue
+            for o in liga.ordrar.values():
+                if o.lopande and o.fylls_fran is None and o.nr <= int(d["handelse"]):
+                    t = lopande_fyllningstid(max(bevis, fran_iso(o.tid)), liga.marknad(o.ticker), liga.min_sekunder)
+                    o.fylls_fran = iso(t)
+
+    def _minutkurser(self, h: Handelse, d: dict) -> None:
+        lagrad = self.minutkurser.setdefault((d["datum"], d["marknad"]), {})
+        for ticker, staplar in (d.get("kurser") or {}).items():
+            t = lagrad.setdefault(ticker, {})
+            for epok, pris, volym in staplar:
+                t.setdefault(int(epok), (str(pris), int(volym)))
+        for liga in self.ligor.values():
+            if liga.lopande and d["marknad"] in liga.marknader:
+                self._fyll_lopande(liga, d["datum"], d["marknad"])
+
+    def _vantande_lopande(self, liga: Liga, marknad: str, till: date) -> list[Order]:
+        return [o for o in liga.ordrar.values() if o.lopande and o.status == "oppen" and o.fylls_fran
+                and liga.marknad(o.ticker) == marknad and liga.lopande_dag(o) <= till]
+
+    def _fyll_lopande(self, liga: Liga, datum: str, marknad: str) -> None:
+        """Fyll löpande order vars fyllningsminut finns i minutdatan: första avslutet från och med
+        fyllningstiden. Säljorder före köp när flera har samma fyllningstid."""
+        staplar = self.minutkurser.get((datum, marknad), {})
+        dag = date.fromisoformat(datum)
+        kassa = {a: dl.kassa for a, dl in liga.deltagare.items()}
+        innehav = {a: dict(dl.innehav) for a, dl in liga.deltagare.items()}
+        aktuella = [o for o in self._vantande_lopande(liga, marknad, dag) if liga.lopande_dag(o) == dag]
+        for o in sorted(aktuella, key=lambda o: (o.fylls_fran, o.sida != "salj", o.nr)):
+            fran = int(fran_iso(o.fylls_fran).timestamp())
+            avslut = next(((e, p) for e, (p, v) in sorted(staplar.get(o.ticker, {}).items()) if e >= fran and v > 0),
+                          None)
+            if avslut is None:
+                continue
+            valuta = liga.valuta(o.ticker)
+            if valuta == "SEK":
+                vk = D(1)
+            else:
+                x = next((p for e, (p, _) in sorted(staplar.get(f"_FX_{valuta}", {}).items()) if e >= fran), None)
+                if x is None:
+                    continue
+                vk = D(x)
+            rad, status = self._affar(liga, o, D(avslut[1]), vk, dag, kassa, innehav)
+            rad.update(lopande=True, tid=iso(datetime.fromtimestamp(avslut[0], timezone.utc)))
+            liga.affarer.append(dict(rad, datum=datum))
+            for k, v in status.items():
+                setattr(o, k, v)
+        for a, dl in liga.deltagare.items():
+            dl.kassa, dl.innehav = kassa[a], innehav[a]
 
     def _kurser(self, h: Handelse, d: dict) -> None:
         dag = date.fromisoformat(d["datum"])
@@ -443,7 +529,7 @@ class Tillstand:
         data: dict = {"liga_id": liga.id, "datum": dag.isoformat(), "tillfalle": t.nyckel, "giltig": False,
                       "orsak": "", "bolagshandelser": [], "ranta": {}, "affarer": [], "kvar": [], "varden": {}}
         status: dict[str, dict] = {}
-        oppna = sorted((o for o in liga.ordrar.values() if o.status == "oppen"
+        oppna = sorted((o for o in liga.ordrar.values() if o.status == "oppen" and not o.lopande
                         and Tillfalle.fran_nyckel(o.tillfalle).typ == t.typ), key=lambda o: o.nr)
         sista_dagen = liga.sista_handelsdagen(dag, marknad)
         valutor = {v: D(x) for v, x in (meta.get("valutor") or {}).items()}
@@ -463,20 +549,27 @@ class Tillstand:
                     data["kvar"].append(o.order_id)
             return _Resultat(data, kassa, innehav, status)
 
-        # Bolagshändelser på ex-dagen, före dagens affärer.
+        # Bolagshändelser på ex-dagen, på innehavet vid dagens början: löpande affärer samma dag
+        # (till priser efter splitten respektive utan utdelning) räknas bort och läggs tillbaka.
+        idag: dict[str, dict[str, int]] = {}
+        for r in liga.affarer:
+            if r.get("lopande") and r["datum"] == dag.isoformat() and r["antal"]:
+                n_ = idag.setdefault(r["anvandare_id"], {})
+                n_[r["ticker"]] = n_.get(r["ticker"], 0) + (r["antal"] if r["sida"] == "kop" else -r["antal"])
         for ticker, (taljare, namnare) in sorted(meta.get("splittar", {}).items()):
             for a in deltagare:
-                q = innehav[a].get(ticker, 0)
+                netto = idag.get(a, {}).get(ticker, 0)
+                q = innehav[a].get(ticker, 0) - netto
                 if q and kurser.get(ticker) and fx(ticker):
                     ny, rest = divmod(q * taljare, namnare)
                     kontant = kr(D(rest) / D(namnare) * D(kurser[ticker]["stangning"]) * fx(ticker))
-                    innehav[a][ticker] = ny
+                    innehav[a][ticker] = ny + netto
                     kassa[a] += kontant
                     data["bolagshandelser"].append({"anvandare_id": a, "ticker": ticker, "typ": "split",
                                                     "fore": q, "efter": ny, "kontant": s(kontant)})
         for ticker, belopp in sorted(meta.get("utdelningar", {}).items()):
             for a in deltagare:
-                q = innehav[a].get(ticker, 0)
+                q = innehav[a].get(ticker, 0) - idag.get(a, {}).get(ticker, 0)
                 if q and fx(ticker):
                     u = kr(q * D(belopp) * fx(ticker))
                     kassa[a] += u
@@ -496,12 +589,6 @@ class Tillstand:
 
         giltig, orsak = self.giltighet(liga, t)
         data["giltig"], data["orsak"] = giltig, orsak
-        k = p["kostnader"]
-        bps, minimum = D(k["courtage_bps"]), D(k["courtage_min_kr"])
-        vbps = D(k.get("vaxling_bps", "0"))
-
-        def courtage(belopp: Decimal) -> Decimal:
-            return max(minimum, kr(belopp * bps / TIOTUSEN)) if belopp > 0 else D(0)
 
         if giltig:
             st = self.stangningar[t.nyckel]
@@ -529,60 +616,25 @@ class Tillstand:
         aktuella_id = {o.order_id for o in aktuella}
         # Säljorder först, så att köp kan använda frigjord kassa. Inom sidan i kedjeordning.
         for o in sorted(aktuella, key=lambda o: (o.sida != "salj", o.nr)):
-            a = o.anvandare_id
             kurs = kurser.get(o.ticker)
             valutakurs = fx(o.ticker)
             if not kurs or not valutakurs:
                 aktuella_id.discard(o.order_id)
                 continue
-            utlandsk = liga.valuta(o.ticker) != "SEK"
-            stang = D(kurs["stangning"])
-            halv = self.spread_bps(liga, o.ticker, dag) / 2
-            rad = {"order_id": o.order_id, "anvandare_id": a, "ticker": o.ticker, "sida": o.sida,
-                   "begart": o.antal, "stangning": s(stang), "slippage_bps": s(halv)}
-
-            def kostnad(q: int, px: Decimal) -> tuple[Decimal, Decimal, Decimal, Decimal]:
-                lokal = kr(q * px)
-                belopp = kr(lokal * valutakurs) if utlandsk else lokal
-                vx = kr(belopp * vbps / TIOTUSEN) if utlandsk and belopp > 0 else D(0)
-                return lokal, belopp, vx, courtage(belopp)
-
-            if o.sida == "salj":
-                q = min(o.antal, innehav[a].get(o.ticker, 0))
-                px = pris(stang * (1 - halv / TIOTUSEN))
-                lokal, belopp, vx, c = kostnad(q, px)
-                if q:
-                    innehav[a][o.ticker] -= q
-                    if innehav[a][o.ticker] == 0:
-                        del innehav[a][o.ticker]
-                    kassa[a] += belopp - vx - c
-            else:
-                px = pris(stang * (1 + halv / TIOTUSEN))
-                per_aktie = px * valutakurs * (1 + (bps + (vbps if utlandsk else 0)) / TIOTUSEN)
-                q = int((kassa[a] / per_aktie).to_integral_value(ROUND_FLOOR)) if per_aktie > 0 else 0
-                q = max(0, min(o.antal, q))
-                while q > 0 and sum(kostnad(q, px)[1:]) > kassa[a]:
-                    q -= 1
-                lokal, belopp, vx, c = kostnad(q, px)
-                if q:
-                    innehav[a][o.ticker] = innehav[a].get(o.ticker, 0) + q
-                    kassa[a] -= belopp + vx + c
-            if utlandsk:
-                rad.update({"valuta": liga.valuta(o.ticker), "valutakurs": s(valutakurs), "belopp_lokal": s(lokal),
-                            "vaxling": s(vx)})
-            if q == 0:
-                st_ = "avvisad"
-                kom = "inget innehav att sälja" if o.sida == "salj" else "otillräcklig kassa"
-            elif q < o.antal:
-                st_ = "delvis"
-                kom = "mindre innehav än begärt" if o.sida == "salj" else "kassan räckte till en del"
-            else:
-                st_, kom = "fylld", ""
-            rad.update({"antal": q, "pris": s(px), "belopp": s(belopp), "courtage": s(c), "status": st_,
-                        "kommentar": kom})
+            rad, status[o.order_id] = self._affar(liga, o, D(kurs["stangning"]), valutakurs, dag, kassa, innehav)
             data["affarer"].append(rad)
-            status[o.order_id] = {"status": st_, "fylld_antal": q, "pris": s(px), "belopp": s(belopp),
-                                  "courtage": s(c + vx), "kommentar": kom, "fylld_datum": dag.isoformat()}
+
+        # Löpande order som inte fick något avslut under dagen fylls till stängningskursen, som alltid
+        # ligger efter fyllningstiden. Gäller oavsett tillfällets giltighet (ordern bevisades i förväg).
+        if liga.lopande:
+            for o in sorted(self._vantande_lopande(liga, marknad, dag), key=lambda o: (o.fylls_fran, o.sida != "salj", o.nr)):
+                kurs = kurser.get(o.ticker)
+                valutakurs = fx(o.ticker)
+                if not kurs or not valutakurs:
+                    continue
+                rad, status[o.order_id] = self._affar(liga, o, D(kurs["stangning"]), valutakurs, dag, kassa, innehav)
+                rad["lopande"] = True
+                data["affarer"].append(rad)
 
         for o in oppna:
             if o.order_id in status:
@@ -603,6 +655,65 @@ class Tillstand:
                     varde += q * k_ * f_
             data["varden"][a] = {"kassa": s(kassa[a]), "totalt": s(kr(varde))}
         return _Resultat(data, kassa, innehav, status)
+
+    def _affar(self, liga: Liga, o: Order, stang: Decimal, valutakurs: Decimal, dag: date,
+               kassa: dict[str, Decimal], innehav: dict[str, dict[str, int]]) -> tuple[dict, dict]:
+        """En affär till kursen `stang` (aktiens valuta) med modellerad slippage, courtage och växling.
+        Ändrar kassa och innehav. Svarar med affärsraden och orderns nya status."""
+        k = liga.parametrar["kostnader"]
+        bps, minimum = D(k["courtage_bps"]), D(k["courtage_min_kr"])
+        vbps = D(k.get("vaxling_bps", "0"))
+
+        def courtage(belopp: Decimal) -> Decimal:
+            return max(minimum, kr(belopp * bps / TIOTUSEN)) if belopp > 0 else D(0)
+
+        a = o.anvandare_id
+        utlandsk = liga.valuta(o.ticker) != "SEK"
+        halv = self.spread_bps(liga, o.ticker, dag) / 2
+        rad = {"order_id": o.order_id, "anvandare_id": a, "ticker": o.ticker, "sida": o.sida,
+               "begart": o.antal, "stangning": s(stang), "slippage_bps": s(halv)}
+
+        def kostnad(q: int, px: Decimal) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+            lokal = kr(q * px)
+            belopp = kr(lokal * valutakurs) if utlandsk else lokal
+            vx = kr(belopp * vbps / TIOTUSEN) if utlandsk and belopp > 0 else D(0)
+            return lokal, belopp, vx, courtage(belopp)
+
+        if o.sida == "salj":
+            q = min(o.antal, innehav[a].get(o.ticker, 0))
+            px = pris(stang * (1 - halv / TIOTUSEN))
+            lokal, belopp, vx, c = kostnad(q, px)
+            if q:
+                innehav[a][o.ticker] -= q
+                if innehav[a][o.ticker] == 0:
+                    del innehav[a][o.ticker]
+                kassa[a] += belopp - vx - c
+        else:
+            px = pris(stang * (1 + halv / TIOTUSEN))
+            per_aktie = px * valutakurs * (1 + (bps + (vbps if utlandsk else 0)) / TIOTUSEN)
+            q = int((kassa[a] / per_aktie).to_integral_value(ROUND_FLOOR)) if per_aktie > 0 else 0
+            q = max(0, min(o.antal, q))
+            while q > 0 and sum(kostnad(q, px)[1:]) > kassa[a]:
+                q -= 1
+            lokal, belopp, vx, c = kostnad(q, px)
+            if q:
+                innehav[a][o.ticker] = innehav[a].get(o.ticker, 0) + q
+                kassa[a] -= belopp + vx + c
+        if utlandsk:
+            rad.update({"valuta": liga.valuta(o.ticker), "valutakurs": s(valutakurs), "belopp_lokal": s(lokal),
+                        "vaxling": s(vx)})
+        if q == 0:
+            st_ = "avvisad"
+            kom = "inget innehav att sälja" if o.sida == "salj" else "otillräcklig kassa"
+        elif q < o.antal:
+            st_ = "delvis"
+            kom = "mindre innehav än begärt" if o.sida == "salj" else "kassan räckte till en del"
+        else:
+            st_, kom = "fylld", ""
+        rad.update({"antal": q, "pris": s(px), "belopp": s(belopp), "courtage": s(c), "status": st_,
+                    "kommentar": kom})
+        return rad, {"status": st_, "fylld_antal": q, "pris": s(px), "belopp": s(belopp),
+                     "courtage": s(c + vx), "kommentar": kom, "fylld_datum": dag.isoformat()}
 
     def _genomfor(self, liga: Liga, res: _Resultat, nr: int) -> None:
         for a, dl in liga.deltagare.items():
