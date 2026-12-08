@@ -304,9 +304,12 @@ def topplista_vy(l: Liga, period: str = "alla") -> dict:
     namn = labb().smeknamn()
     dagar = PERIODER.get(period, PERIODER["alla"])[1]
     fran = (date.fromisoformat(l.varden[-1][0]) - timedelta(days=dagar)).isoformat() if dagar and l.varden else None
-    rader = topplista(l, fran)
+    efter = statistik.rankning(l)
+    rader = topplista(l, fran, efter)
+    andra = topplista(l, fran, "sharpe" if efter == "avkastning" else "avkastning")
     min_dagar = int(l.parametrar.get("min_dagar_for_rankning", 20))
     return {"rader": [(m, namn.get(m.anvandare_id, "?")) for m in rader], "period": period if dagar else "alla",
+            "efter": efter, "andra": [(m, namn.get(m.anvandare_id, "?")) for m in andra],
             "preliminar": preliminar(l) if not fran else max((m.dagar for m in rader), default=0) < min_dagar,
             "dagar": len(l.varden), "krav": float(Decimal(l.parametrar["min_investeringsgrad"]))}
 

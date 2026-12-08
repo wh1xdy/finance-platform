@@ -3,7 +3,8 @@
 {% block titel %}Topplista – {{ liga.namn }}{% endblock %}
 {% block innehall %}
 <div class="sektion-huvud"><h1>Topplista</h1>{% if tl.preliminar %}<span class="markering">preliminär</span>{% endif %}</div>
-<p class="ingress">Rangordnad efter Sharpekvot: avkastning utöver räntan på kassan, i förhållande till hur mycket portföljen svänger. Jämn utveckling slår vilda chansningar.</p>
+{% if tl.efter == 'avkastning' %}<p class="ingress">Rangordnad efter avkastning: hur mycket portföljen har ökat, tidsviktat så att överföringar inte räknas. Sharpe, avkastningen i förhållande till hur mycket portföljen svänger, har en egen lista.</p>
+{% else %}<p class="ingress">Rangordnad efter Sharpekvot: avkastning utöver räntan på kassan, i förhållande till hur mycket portföljen svänger. Jämn utveckling slår vilda chansningar.</p>{% endif %}
 <nav class="chips" aria-label="Period">
   {% for k, namn in perioder.items() %}<a href="?period={{ k }}" {% if k == tl.period %}aria-current="true"{% endif %}>{{ namn }}</a>{% endfor %}
 </nav>
@@ -11,8 +12,13 @@
 {% include "_live.html" %}
 
 <section class="sektion" aria-labelledby="sharpe-rubrik">
-  <div class="sektion-huvud"><h2 id="sharpe-rubrik">Ställning efter Sharpe</h2><span class="dampad liten">{{ perioder[tl.period]|lower }}</span></div>
+  <div class="sektion-huvud"><h2 id="sharpe-rubrik">{{ 'Mest pengar' if tl.efter == 'avkastning' else 'Ställning efter Sharpe' }}</h2><span class="dampad liten">{{ perioder[tl.period]|lower }}</span></div>
   {% include "_topplista.html" %}
+</section>
+
+<section class="sektion" aria-labelledby="andra-rubrik">
+  <div class="sektion-huvud"><h2 id="andra-rubrik">{{ 'Bäst Sharpe' if tl.efter == 'avkastning' else 'Mest pengar' }}</h2><span class="dampad liten">{{ 'avkastning i förhållande till risk' if tl.efter == 'avkastning' else 'tidsviktad avkastning' }}</span></div>
+  {% with lista=tl.andra, efter=('sharpe' if tl.efter == 'avkastning' else 'avkastning') %}{% include "_topplista.html" %}{% endwith %}
 </section>
 
 <section class="sektion" aria-labelledby="utv-rubrik">

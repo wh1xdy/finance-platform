@@ -91,9 +91,17 @@ def matt(liga: Liga, anvandare_id: str, fran: str | None = None) -> Matt:
                 grad >= krav or not investerade)
 
 
-def topplista(liga: Liga, fran: str | None = None) -> list[Matt]:
-    """Rangordnad efter Sharpe. De som inte uppfyller investeringskravet hamnar sist."""
+def rankning(liga: Liga) -> str:
+    """Ligans huvudlista: "sharpe" (standard, och för ligor skapade före parametern) eller "avkastning"."""
+    return liga.parametrar.get("rankning", "sharpe")
+
+
+def topplista(liga: Liga, fran: str | None = None, efter: str | None = None) -> list[Matt]:
+    """Efter Sharpe: de som inte uppfyller investeringskravet hamnar sist. Efter avkastning: högst
+    tidsviktad avkastning först (överföringar räknas inte), Sharpe avgör vid lika."""
     alla = [matt(liga, a, fran) for a in liga.deltagare]
+    if (efter or rankning(liga)) == "avkastning":
+        return sorted(alla, key=lambda m: (-m.avkastning, -(m.sharpe if m.sharpe is not None else -1e9)))
     return sorted(alla, key=lambda m: (not m.uppfyller_krav, -(m.sharpe if m.sharpe is not None else -1e9),
                                        -m.avkastning))
 

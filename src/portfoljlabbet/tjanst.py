@@ -77,6 +77,8 @@ def standardparametrar() -> dict:
         "overforingar": False,
         # Aktie utan kurs så här många handelsdagar i följd räknas som avnoterad och blir kassa.
         "avnotering_dagar": 10,
+        # Huvudlistan: "sharpe" eller "avkastning" (den andra visas som extra lista).
+        "rankning": "sharpe",
     }
 
 
@@ -100,6 +102,8 @@ def bygg_parametrar(fil: dict, idag: date) -> dict:
         raise Fel("Slutdagen måste vara efter startdagen.")
     if not isinstance(p["overforingar"], bool):
         raise Fel("overforingar ska vara true eller false.")
+    if p["rankning"] not in ("sharpe", "avkastning"):
+        raise Fel("rankning ska vara sharpe eller avkastning.")
     if not isinstance(p["avnotering_dagar"], int) or not 3 <= p["avnotering_dagar"] <= 60:
         raise Fel("avnotering_dagar ska vara ett heltal mellan 3 och 60.")
     if start < idag:

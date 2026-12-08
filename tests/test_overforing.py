@@ -181,3 +181,26 @@ def test_overforing_i_webben_och_api(labb, ligafil, klocka):
         assert k.get(f"/api/v1/ligor/{lid}/portfolj", headers=h).json()["overfort"] == "-2500.00"
     finally:
         webbapp.satt_labb(None)
+
+
+def test_rankning_efter_avkastning(labb, ligafil, klocka):
+    from portfoljlabbet.webb import app as webbapp
+    from fastapi.testclient import TestClient
+
+    lid, a, b = forbered(labb, ligafil, klocka, slut=None, rankning='"avkastning"', riskfri_ranta_ar='"0.02"')
+    klocka(stockholm(2026, 12, 7, 10))
+    labb.lagg_ordrar(lid, a, [{"ticker": "AAA", "sida": "kop", "antal": 500}], "webb")  # AAA stiger varje dag
+    for d in (7, 8, 9):
+        kor_dag(labb, klocka, date(2026, 12, d))
+    liga = labb.liga(lid)
+    assert statistik.rankning(liga) == "avkastning"
+    assert [m.anvandare_id for m in statistik.topplista(liga)][0] == a
+    webbapp.satt_labb(labb)
+    try:
+        k = TestClient(webbapp.app)
+        k.post("/logga-in", data={"smeknamn": "Kompis", "losenord": "hemligt-losen-2"})
+        sida = k.get(f"/liga/{lid}/topplista").text
+        assert "Mest pengar" in sida and "Bäst Sharpe" in sida
+        assert "Allt utanför sajten är tillåtet" in k.get(f"/liga/{lid}/regler").text
+    finally:
+        webbapp.satt_labb(None)
