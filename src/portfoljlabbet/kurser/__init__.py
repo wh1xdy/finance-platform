@@ -31,6 +31,9 @@ class Svar:
     ra: bytes  # källans råa svar, arkiveras
     ra_typ: str  # filändelse, t.ex. "json"
     fel: dict[str, str] = field(default_factory=dict)  # ticker -> felbeskrivning
+    # Dag -> antal aktier som har en stapel den dagen men ingen stängningskurs. Då har det handlats
+    # men källan har inte kursen ännu, och dagen får inte registreras som "ingen handel".
+    utan_kurs: dict[date, int] = field(default_factory=dict)
 
 
 @dataclass

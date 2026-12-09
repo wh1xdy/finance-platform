@@ -733,6 +733,9 @@ class Labb:
             if valutor and dag and tackning >= 0.05 and len(fx) < len(valutor):
                 logg(f"Kurser för {d} ({marknad}): valutakurs saknas – väntar.")
                 break
+            if tackning < 0.05 and d < idag and svar.utan_kurs.get(d, 0) >= max(1, len(symboler) // 2):
+                logg(f"Kurser för {d} ({marknad}): källan har staplar men inga stängningskurser – väntar.")
+                break
             if tackning < 0.05 and d < idag:
                 data = {"datum": d.isoformat(), "marknad": marknad, "kalla": svar.kalla, "ra_sha256": sha,
                         "ra_fil": rel, "ingen_handel": True}

@@ -37,6 +37,7 @@ class FalskKalla:
         self.minuter: dict[str, dict[int, tuple[str, int]]] = {}
         self.minutanrop = 0
         self.borta: dict[str, date] = {}  # ticker -> första dagen utan kurs (avnoterad)
+        self.utan_kurs: set[date] = set()  # dagar med staplar men utan stängningskurs (Yahoos null)
 
     def hamta_minuter(self, symboler, fran, till):
         self.minutanrop += 1
@@ -66,8 +67,11 @@ class FalskKalla:
         self.anrop += 1
         dagar = {}
         d = fran
+        utan: dict[date, int] = {}
         while d <= till:
-            if d.weekday() < 5 and d not in self.stangt:
+            if d in self.utan_kurs:
+                utan[d] = len(symboler)
+            elif d.weekday() < 5 and d not in self.stangt:
                 i = (d - date(2026, 11, 1)).days
                 kurser = {"AAA": {"stangning": str(100 + i), "volym": 6_000_000},
                           "BBB B": {"stangning": "50", "volym": 100_000},
@@ -87,7 +91,7 @@ class FalskKalla:
                     setattr(dag, k, v)
                 dagar[d] = dag
             d += timedelta(days=1)
-        return Svar(self.namn, dagar, b'{"falsk": true}', "json", {})
+        return Svar(self.namn, dagar, b'{"falsk": true}', "json", {}, utan)
 
 
 def stockholm(y, m, d, hh=10, mm=0) -> datetime:

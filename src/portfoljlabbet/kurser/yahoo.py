@@ -36,17 +36,30 @@ def _utc(ts: int) -> str:
 
 
 def tolka(ticker: str, text: str, fran: date, till: date, dagar: dict[date, Dag],
-          slut: dict[date, list[str]], senast: dict[date, list[str]]) -> None:
+          slut: dict[date, list[str]], senast: dict[date, list[str]],
+          utan_kurs: dict[date, int] | None = None) -> None:
     res = json.loads(text)["chart"]["result"][0]
     meta = res.get("meta", {})
     ts = res.get("timestamp") or []
     q = (res.get("indicators", {}).get("quote") or [{}])[0]
     stang, vol = q.get("close") or [], q.get("volume") or []
+    # Yahoo lämnar ibland senaste dagsstapeln utan stängningskurs (close = null) långt efter
+    # stängningen, för Stockholm och Oslo till och med nästa morgon. Stängningskursen står då i
+    # meta.regularMarketPrice med tidpunkten för sista avslutet (stängningsauktionen) i
+    # regularMarketTime. Den används bara för stapeln samma dag; råsvaret arkiveras som vanligt.
+    meta_dag = _dag(meta["regularMarketTime"]) if meta.get("regularMarketTime") else None
     for i, t in enumerate(ts):
         d = _dag(t)
-        if not (fran <= d <= till) or i >= len(stang) or stang[i] is None:
+        if not (fran <= d <= till):
             continue
-        dagar.setdefault(d, Dag(d)).kurser[ticker] = {"stangning": _pris(stang[i]),
+        pris = stang[i] if i < len(stang) else None
+        if pris is None and d == meta_dag and meta.get("regularMarketPrice") is not None:
+            pris = meta["regularMarketPrice"]
+        if pris is None:
+            if utan_kurs is not None:
+                utan_kurs[d] = utan_kurs.get(d, 0) + 1
+            continue
+        dagar.setdefault(d, Dag(d)).kurser[ticker] = {"stangning": _pris(pris),
                                                       "volym": int(vol[i] or 0) if i < len(vol) else 0}
     regular = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
     if regular.get("start") and regular.get("end"):
@@ -78,6 +91,7 @@ class Yahoo:
         dagar: dict[date, Dag] = {}
         slut: dict[date, list[str]] = {}
         senast: dict[date, list[str]] = {}
+        utan_kurs: dict[date, int] = {}
         with httpx.Client(headers={"User-Agent": ANVANDARAGENT}, timeout=20) as klient:
             for ticker, symbol in symboler.items():
                 text = None
@@ -98,7 +112,7 @@ class Yahoo:
                     continue
                 ra[symbol] = text
                 try:
-                    tolka(ticker, text, fran, till, dagar, slut, senast)
+                    tolka(ticker, text, fran, till, dagar, slut, senast, utan_kurs)
                     fel.pop(ticker, None)
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     fel[ticker] = f"kunde inte tolka svaret: {e}"
@@ -107,7 +121,7 @@ class Yahoo:
                 dag.handelns_slut = Counter(slut[d]).most_common(1)[0][0]
             if d in senast:
                 dag.senast_handlad = sorted(senast[d])[len(senast[d]) // 2]
-        return Svar(self.namn, dagar, json.dumps(ra, sort_keys=True).encode(), "json", fel)
+        return Svar(self.namn, dagar, json.dumps(ra, sort_keys=True).encode(), "json", fel, utan_kurs)
 
     def hamta_minuter(self, symboler: dict[str, str], fran: datetime, till: datetime) -> MinutSvar:
         """Yahoos minutdata (senaste veckan). Stockholm och USA är nästan i realtid, Oslo cirka 15
