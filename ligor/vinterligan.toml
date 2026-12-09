@@ -2,7 +2,7 @@
 # Allt här låses i kedjan när ligan skapas och kan aldrig ändras.
 
 namn = "Vinterligan 2026/27"
-start = "2026-12-07"
+start = "2026-12-09"
 # Ingen slut: ligan är öppen, pågår tills vidare och nya deltagare kan gå med när som helst.
 startkapital = "100000"
 # Deltagarna kan skicka pengar till varandra. Avkastning och Sharpe räknas tidsviktat.
