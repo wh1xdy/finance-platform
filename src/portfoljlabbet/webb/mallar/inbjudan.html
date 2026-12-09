@@ -2,18 +2,20 @@
 {% block titel %}Inbjudan – {{ liga.namn }}{% endblock %}
 {% block innehall %}
 {% set p = liga.parametrar %}{% set k = p.kostnader %}
+{% set borser = {'STO': 'Stockholmsbörsen', 'OSL': 'Oslo Børs', 'US': 'de amerikanska börserna'} %}{% set namn = [] %}{% for m in liga.marknader_visning %}{% set _ = namn.append(borser[m]) %}{% endfor %}
 <div class="inbjudan">
 <section>
   <p class="etikett">Du är inbjuden till</p>
   <h1>{{ liga.namn }}</h1>
-  <p class="ingress">Handla aktier på Stockholmsbörsen med påhittade pengar och tävla mot dina vänner. Topplistan mäter avkastning i förhållande till risk, inte vem som chansar mest.</p>
+  <p class="ingress">Handla aktier på {% if namn|length > 1 %}{{ namn[:-1]|join(', ') }} och {{ namn[-1] }}{% else %}{{ namn[0] }}{% endif %} med påhittade pengar och tävla mot dina vänner. {% if p.rankning == 'avkastning' %}Topplistan visar vem som tjänat mest, och en egen lista visar vem som tjänat mest i förhållande till risken (Sharpe).{% else %}Topplistan mäter avkastning i förhållande till risk, inte vem som chansar mest.{% endif %}</p>
   <dl class="nyckeltal-rutnat">
     <div><dt>Period</dt><dd>{% if liga.oppen %}från {{ p.start|datum }}, ingen slutdag{% else %}{{ p.start|datum }} – {{ p.slut|datum }}{% endif %}</dd></div>
     <div><dt>Startkapital</dt><dd>{{ p.startkapital|kr(0) }}</dd></div>
-    <div><dt>Aktier</dt><dd>{{ p.universum.aktier|length }} st, Large och Mid Cap</dd></div>
+    <div><dt>Aktier</dt><dd>{{ p.universum.aktier|length }} st{% if liga.marknader|length > 1 %} i {{ liga.marknader|length }} länder{% else %}, Large och Mid Cap{% endif %}</dd></div>
     <div><dt>Kostnad per affär</dt><dd>{{ (k.courtage_bps|float / 100)|tal(2) }} % + slippage</dd></div>
   </dl>
-  <p class="dampad liten">Alla order fylls till dagens stängningskurs om de läggs före kl. 17:15. Reglerna är låsta och gäller alla på samma sätt.</p>
+  {% if liga.lopande %}<p class="dampad liten">Order fylls löpande till marknadspriset ungefär en minut efter att de lagts. Reglerna är låsta och gäller alla på samma sätt.</p>
+  {% else %}<p class="dampad liten">Alla order fylls till stängningskursen på aktiens börs. Lägg dem före kl. {% for n, tid, dag in ordertider %}{{ tid[11:] }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %} svensk tid{% if ordertider %} den {{ ordertider[0][2]|datum }}{% endif %}. Reglerna är låsta och gäller alla på samma sätt.</p>{% endif %}
   <details class="utfallbar">
     <summary>Alla regler och kostnader</summary>
     {% include "_regler.html" %}
@@ -27,6 +29,7 @@
       <h2>Gå med som {{ s.smeknamn }}</h2>
     {% else %}
       <h2>Skapa konto</h2>
+      <p class="liten">Har du redan ett konto? <a href="/logga-in?till=/inbjudan/{{ kod }}">Logga in först</a>, så kommer du tillbaka hit.</p>
       <p class="dampad liten">Välj ett smeknamn, inte ditt riktiga namn. Vi sparar bara smeknamnet och ett krypterat lösenord, ingen e-post.</p>
       <label>Smeknamn <input name="smeknamn" value="{{ smeknamn or '' }}" minlength="2" maxlength="20" pattern="[A-Za-z0-9åäöÅÄÖ_\-]+" autocomplete="username" autocapitalize="none" required></label>
       <label>Lösenord, minst 10 tecken <input name="losenord" type="password" minlength="10" autocomplete="new-password" required></label>

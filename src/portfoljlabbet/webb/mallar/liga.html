@@ -40,7 +40,8 @@
   {% else %}
   <div class="tomt">
     <p><strong>Inga innehav än.</strong> Hela startkapitalet ligger i kassan och får {{ (liga.parametrar.riskfri_ranta_ar|float * 100)|tal(1) }} % ränta per år.</p>
-    <p class="dampad">Topplistan mäter avkastning i förhållande till risk. Bara kassa ger Sharpe 0, och den som i snitt har mindre än {{ (liga.parametrar.min_investeringsgrad|float * 100)|tal(0) }} % investerat hamnar längre ner.</p>
+    {% if liga.parametrar.rankning == 'avkastning' %}<p class="dampad">Topplistan visar vem som tjänat mest. Bara kassa ger bara räntan.</p>
+    {% else %}<p class="dampad">Topplistan mäter avkastning i förhållande till risk. Bara kassa ger Sharpe 0, och den som i snitt har mindre än {{ (liga.parametrar.min_investeringsgrad|float * 100)|tal(0) }} % investerat hamnar längre ner.</p>{% endif %}
     <p><a class="knapp primar" href="/liga/{{ liga.id }}/aktier">Hitta aktier</a></p>
   </div>
   {% endif %}

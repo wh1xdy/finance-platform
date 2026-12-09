@@ -6,6 +6,7 @@
   <form method="post" action="/logga-in" class="formular">
     <label>Smeknamn <input name="smeknamn" value="{{ smeknamn or '' }}" autocomplete="username" autocapitalize="none" required></label>
     <label>Lösenord <input name="losenord" type="password" autocomplete="current-password" required></label>
+    {% if till %}<input type="hidden" name="till" value="{{ till }}">{% endif %}
     <button class="primar">Logga in</button>
   </form>
   <p class="dampad">Glömt lösenordet? Be den som driver ligan om en länk för att välja ett nytt.</p>

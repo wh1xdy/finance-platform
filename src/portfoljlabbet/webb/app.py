@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import secrets
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -334,18 +335,26 @@ def start(request: Request):
     return sida(request, "start.html", s, ligor=[liga_vy(l, s["anvandare_id"]) for l in ligor])
 
 
+_TILL = re.compile(r"/(inbjudan|liga)/[A-Za-z0-9_\-/]{1,100}")
+
+
+def sakert_mal(till: str) -> str:
+    """Vart inloggningen får skicka vidare: bara egna sidor för inbjudan och ligor, aldrig en annan sajt."""
+    return till if _TILL.fullmatch(till or "") else ""
+
+
 @app.get("/logga-in", response_class=HTMLResponse)
-def logga_in_sida(request: Request):
-    return sida(request, "logga_in.html")
+def logga_in_sida(request: Request, till: str = ""):
+    return sida(request, "logga_in.html", till=sakert_mal(till))
 
 
 @app.post("/logga-in")
-def logga_in(request: Request, smeknamn: str = Form(""), losenord: str = Form("")):
+def logga_in(request: Request, smeknamn: str = Form(""), losenord: str = Form(""), till: str = Form("")):
     try:
         aid = labb().logga_in(smeknamn.strip(), losenord)
     except Fel as e:
-        return sida(request, "logga_in.html", status=400, fel=str(e), smeknamn=smeknamn)
-    return satt_session(RedirectResponse("/", status_code=303), aid)
+        return sida(request, "logga_in.html", status=400, fel=str(e), smeknamn=smeknamn, till=sakert_mal(till))
+    return satt_session(RedirectResponse(sakert_mal(till) or "/", status_code=303), aid)
 
 
 @app.post("/logga-ut")
@@ -362,7 +371,13 @@ def inbjudan_sida(request: Request, kod: str):
         l = labb().inbjudan(kod)
     except Fel as e:
         return sida(request, "fel.html", s, status=404, fel=str(e))
-    return sida(request, "inbjudan.html", s, liga=l, kod=kod)
+    return sida(request, "inbjudan.html", s, **inbjudan_vy(l, kod))
+
+
+def inbjudan_vy(l: Liga, kod: str) -> dict:
+    tider = sorted(((MARKNADSNAMN[m], t) for m in l.marknader if (t := labb().nasta(l, m))),
+                   key=lambda x: x[1].ordertid(l.minuter_fore))
+    return {"liga": l, "kod": kod, "ordertider": [(namn, lokal(t.ordertid(l.minuter_fore)), t.datum) for namn, t in tider]}
 
 
 @app.post("/inbjudan/{kod}")
@@ -387,7 +402,7 @@ def inbjudan(request: Request, kod: str, godkant: str = Form(""), smeknamn: str 
         aid = labb().skapa_anvandare(smeknamn.strip(), losenord)
         labb().anvand_inbjudan(kod, aid, godkant)
     except Fel as e:
-        return sida(request, "inbjudan.html", s, status=400, liga=l, kod=kod, fel=str(e), smeknamn=smeknamn)
+        return sida(request, "inbjudan.html", s, status=400, fel=str(e), smeknamn=smeknamn, **inbjudan_vy(l, kod))
     return satt_session(RedirectResponse(f"/liga/{l.id}?ok=med", status_code=303), aid)
 
 

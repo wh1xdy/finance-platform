@@ -97,3 +97,40 @@ def test_inloggning_och_ta_bort_konto(labb, klient):
     r = klient.post("/konto/ta-bort", data={"bekrafta": "Alex", "csrf": csrf(sida)})
     assert "Logga in" in r.text
     assert klient.post("/logga-in", data={"smeknamn": "Alex", "losenord": "hemligt-losen-1"}).status_code == 400
+
+
+def test_befintligt_konto_loggar_in_fran_inbjudan(labb, ligafil, klocka, klient):
+    """Den som redan har ett konto och öppnar en inbjudan utan att vara inloggad: smeknamnet är upptaget,
+    men sidan har en inloggningslänk som leder tillbaka till inbjudan, och inbjudan är inte förbrukad."""
+    klocka(stockholm(2026, 12, 2))
+    liga = labb.skapa_liga(ligafil(usa="true", oslo="true", slut=None, rankning='"avkastning"'))
+    labb.skapa_anvandare("Alex", "hemligt-losen-1", admin=True)
+    kod = labb.skapa_inbjudningar(liga.id, 1)[0].rsplit("/", 1)[1]
+
+    r = klient.post(f"/inbjudan/{kod}", data={"smeknamn": "Alex", "losenord": "nytt-losen-99",
+                                              "losenord2": "nytt-losen-99", "godkant": liga.parametrar_hash})
+    assert r.status_code == 400 and "upptaget" in r.text
+    assert f'href="/logga-in?till=/inbjudan/{kod}"' in r.text
+    assert "Stockholmsbörsen, Oslo Børs och de amerikanska börserna" in r.text and "tjänat mest" in r.text
+    assert "Large och Mid Cap" not in r.text and "(Oslo)" in r.text and "(USA)" in r.text
+
+    assert f'name="till" value="/inbjudan/{kod}"' in klient.get(f"/logga-in?till=/inbjudan/{kod}").text
+    r = klient.post("/logga-in", data={"smeknamn": "Alex", "losenord": "hemligt-losen-1",
+                                       "till": f"/inbjudan/{kod}"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/inbjudan/{kod}"
+    sida = klient.get(f"/inbjudan/{kod}").text
+    assert "Gå med som Alex" in sida
+    r = klient.post(f"/inbjudan/{kod}", data={"csrf": csrf(sida), "godkant": liga.parametrar_hash})
+    assert r.status_code == 200 and "Du är med i ligan" in r.text
+    # Rankning efter avkastning: inget investeringskrav i huvudlistan, så ingen nedtoning där.
+    assert "Nedtonade" not in r.text and "ej-krav" not in r.text
+
+
+@pytest.mark.parametrize("till", ["//evil.example/x", "https://evil.example/", "/\\evil.example", "/konto",
+                                  "/inbjudan/x?y=https://evil", "/liga/../../x\n"])
+def test_inloggning_skickar_bara_vidare_till_egna_sidor(labb, klient, till):
+    labb.skapa_anvandare("Alex", "hemligt-losen-1")
+    assert 'name="till"' not in klient.get("/logga-in", params={"till": till}).text
+    r = klient.post("/logga-in", data={"smeknamn": "Alex", "losenord": "hemligt-losen-1", "till": till},
+                    follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/"

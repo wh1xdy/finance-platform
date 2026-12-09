@@ -1,7 +1,7 @@
 {% set efter_ = efter if efter is defined else tl.efter %}{% set rader_ = lista if lista is defined else tl.rader %}
 <ol class="topplista">
 {% for m, namn in rader_ %}
-  <li class="{{ 'egen' if s and m.anvandare_id == s.anvandare_id }}{{ ' ej-krav' if not m.uppfyller_krav }}">
+  <li class="{{ 'egen' if s and m.anvandare_id == s.anvandare_id }}{{ ' ej-krav' if not m.uppfyller_krav and efter_ != 'avkastning' }}">
     <span class="plats">{{ loop.index }}</span>
     <span class="namn">{{ namn }}{% if s and m.anvandare_id == s.anvandare_id %} <span class="dampad">(du)</span>{% endif %}</span>
     {% if efter_ == 'avkastning' %}
@@ -14,4 +14,4 @@
   </li>
 {% endfor %}
 </ol>
-<p class="dampad liten">{% if tl.dagar %}Efter {{ tl.dagar }} handelsdagar.{% else %}Ingen handelsdag än.{% endif %} Nedtonade har i snitt haft mindre än {{ (tl.krav * 100)|tal(0) }} % investerat.</p>
+<p class="dampad liten">{% if tl.dagar %}Efter {{ tl.dagar }} handelsdagar.{% else %}Ingen handelsdag än.{% endif %}{% if efter_ != 'avkastning' %} Nedtonade har i snitt haft mindre än {{ (tl.krav * 100)|tal(0) }} % investerat.{% endif %}</p>
