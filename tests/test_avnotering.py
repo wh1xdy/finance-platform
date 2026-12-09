@@ -97,3 +97,15 @@ def test_api_kurser_och_kursmeta(labb, ligafil, klocka):
         assert meta["STO"]["utdelningar"] == {"AAA": "2"} and meta["US"]["valutor"] == {"USD": "10"}
     finally:
         webbapp.satt_labb(None)
+
+
+def test_luckor_i_historiken_fore_start_avnoterar_inte(labb, ligafil, klocka):
+    """En aktie som saknas i hela historiken före start (tillfälligt fel hos källan) och första dagen
+    avnoteras inte: bara ligans egna handelsdagar räknas."""
+    labb.kalla.borta["CCC"] = date(2026, 11, 1)
+    lid, a, b = forbered(labb, ligafil, klocka, **OPPEN)
+    kor_dag(labb, klocka, date(2026, 12, 7))
+    kor_dag(labb, klocka, date(2026, 12, 8))  # med tre aktier registreras 7 december först nu
+    l = labb.liga(lid)
+    assert "2026-12-07/stangning" in l.fyllda
+    assert "CCC" not in l.avnoterade

@@ -684,12 +684,13 @@ class Tillstand:
 
     def _avnoterade(self, liga: Liga, marknad: str, dag: date) -> list[tuple[str, Decimal | None]]:
         """Aktier på marknaden som saknar kurs de N senaste handelsdagarna (med kurser) till och med dag,
-        och deras sista kända kurs. Bara ligor med parametern avnotering_dagar."""
+        och deras sista kända kurs. Bara ligor med parametern avnotering_dagar. Bara ligans egna dagar
+        räknas: historiken före start (för spreadmodellen) kan ha luckor av tillfälliga fel hos källan."""
         n = liga.parametrar.get("avnotering_dagar")
         if not n:
             return []
         dagar = sorted(d for (d, m), meta in self.kursmeta.items()
-                       if m == marknad and d <= dag and not meta.get("ingen_handel"))[-int(n):]
+                       if m == marknad and liga.start <= d <= dag and not meta.get("ingen_handel"))[-int(n):]
         if len(dagar) < int(n):
             return []
         ut = []
